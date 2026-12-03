@@ -1,0 +1,26 @@
+/**
+ * Donne un rôle à un compte existant (il doit s'être connecté une fois avec son numéro).
+ * Sert à nommer le premier membre de l'équipe Pata ; ensuite, la page d'administration suffit.
+ *
+ * Lancer : npm run nommer -- +243812345678 admin
+ */
+import { eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { normaliserTelephone } from '../auth/telephone.js';
+import { role, vendeurs } from './schema.js';
+
+const [saisie, nouveauRole = 'admin'] = process.argv.slice(2);
+const telephone = normaliserTelephone(saisie ?? '');
+if (!telephone || !(role.enumValues as readonly string[]).includes(nouveauRole)) {
+  console.error(`Usage : npm run nommer -- <téléphone> <${role.enumValues.join('|')}>`);
+  process.exit(1);
+}
+
+const db = drizzle(process.env.DATABASE_URL ?? 'postgres://pata:pata@localhost:5442/pata');
+const [vendeur] = await db
+  .update(vendeurs)
+  .set({ role: nouveauRole as (typeof role.enumValues)[number] })
+  .where(eq(vendeurs.telephone, telephone))
+  .returning({ nom: vendeurs.nom, role: vendeurs.role });
+console.log(vendeur ? `${vendeur.nom ?? telephone} est maintenant « ${vendeur.role} ».` : `Aucun compte pour ${telephone}.`);
+await db.$client.end();

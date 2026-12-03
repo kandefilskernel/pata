@@ -1,0 +1,1143 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bdacb1e0-29bb-4b2a-9556-c5fa9cbeb6ac",
+  "prevIds": [
+    "898a685c-0ef9-4671-94de-f39ec2cbb4ec"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "role"
+      ],
+      "writes": [
+        "s|enum|public.role",
+        "n|enum|public.role",
+        "e|enum|public.role",
+        "n|type|public.role"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "statut_commande"
+      ],
+      "writes": [
+        "s|enum|public.statut_commande",
+        "n|enum|public.statut_commande",
+        "e|enum|public.statut_commande",
+        "n|type|public.statut_commande"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "type_notification"
+      ],
+      "writes": [
+        "s|enum|public.type_notification"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "categories"
+      ],
+      "writes": [
+        "s|tbl|public.categories",
+        "n|tbl|public.categories",
+        "e|tbl|public.categories",
+        "n|rel|public.categories",
+        "n|type|public.categories",
+        "n|rel|public.categories_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commandes_groupees"
+      ],
+      "writes": [
+        "s|tbl|public.commandes_groupees",
+        "n|tbl|public.commandes_groupees",
+        "e|tbl|public.commandes_groupees",
+        "n|rel|public.commandes_groupees",
+        "n|type|public.commandes_groupees",
+        "n|rel|public.commandes_groupees_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.statut_commande"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "participations"
+      ],
+      "writes": [
+        "s|tbl|public.participations",
+        "n|tbl|public.participations",
+        "e|tbl|public.participations",
+        "n|rel|public.participations",
+        "n|type|public.participations",
+        "n|rel|public.participations_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "notifications",
+        "commande_id"
+      ],
+      "writes": [
+        "s|col|public.notifications.commande_id",
+        "n|col|public.notifications.commande_id",
+        "e|col|public.notifications.commande_id"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "vendeurs",
+        "role"
+      ],
+      "writes": [
+        "s|col|public.vendeurs.role",
+        "n|col|public.vendeurs.role",
+        "e|col|public.vendeurs.role"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|enum|public.role"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "vendeurs",
+        "suspendu"
+      ],
+      "writes": [
+        "s|col|public.vendeurs.suspendu",
+        "n|col|public.vendeurs.suspendu",
+        "e|col|public.vendeurs.suspendu"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "categories",
+        "categories_nom_unique"
+      ],
+      "writes": [
+        "s|idx|public.categories_nom_unique",
+        "n|idx|public.categories_nom_unique",
+        "e|idx|public.categories_nom_unique",
+        "n|rel|public.categories_nom_unique"
+      ],
+      "reads": [
+        "n|tbl|public.categories",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "commandes_groupees",
+        "commandes_marche_statut_idx"
+      ],
+      "writes": [
+        "s|idx|public.commandes_marche_statut_idx",
+        "n|idx|public.commandes_marche_statut_idx",
+        "e|idx|public.commandes_marche_statut_idx",
+        "n|rel|public.commandes_marche_statut_idx"
+      ],
+      "reads": [
+        "n|tbl|public.commandes_groupees",
+        "n|sch|public",
+        "n|col|public.commandes_groupees.marche_id",
+        "n|col|public.commandes_groupees.statut"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "commandes_groupees",
+        "commandes_grossiste_idx"
+      ],
+      "writes": [
+        "s|idx|public.commandes_grossiste_idx",
+        "n|idx|public.commandes_grossiste_idx",
+        "e|idx|public.commandes_grossiste_idx",
+        "n|rel|public.commandes_grossiste_idx"
+      ],
+      "reads": [
+        "n|tbl|public.commandes_groupees",
+        "n|sch|public",
+        "n|col|public.commandes_groupees.grossiste_id",
+        "n|col|public.commandes_groupees.statut"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "commandes_groupees",
+        "commandes_statut_limite_idx"
+      ],
+      "writes": [
+        "s|idx|public.commandes_statut_limite_idx",
+        "n|idx|public.commandes_statut_limite_idx",
+        "e|idx|public.commandes_statut_limite_idx",
+        "n|rel|public.commandes_statut_limite_idx"
+      ],
+      "reads": [
+        "n|tbl|public.commandes_groupees",
+        "n|sch|public",
+        "n|col|public.commandes_groupees.statut",
+        "n|col|public.commandes_groupees.date_limite"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "participations",
+        "participations_commande_vendeur_unique"
+      ],
+      "writes": [
+        "s|idx|public.participations_commande_vendeur_unique",
+        "n|idx|public.participations_commande_vendeur_unique",
+        "e|idx|public.participations_commande_vendeur_unique",
+        "n|rel|public.participations_commande_vendeur_unique"
+      ],
+      "reads": [
+        "n|tbl|public.participations",
+        "n|sch|public",
+        "n|col|public.participations.commande_id",
+        "n|col|public.participations.vendeur_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commandes_groupees"
+      ],
+      "writes": [
+        "s|fk|public.commandes_groupees.commandes_groupees_marche_id_marches_id_fkey",
+        "n|fk|public.commandes_groupees.commandes_groupees_marche_id_marches_id_fkey",
+        "e|fk|public.commandes_groupees.commandes_groupees_marche_id_marches_id_fkey",
+        "n|con|public.commandes_groupees.commandes_groupees_marche_id_marches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commandes_groupees",
+        "n|sch|public",
+        "n|tbl|public.marches",
+        "n|sch|public",
+        "n|col|public.commandes_groupees.marche_id",
+        "n|col|public.marches.id",
+        "e|uniqueness|public.marches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commandes_groupees"
+      ],
+      "writes": [
+        "s|fk|public.commandes_groupees.commandes_groupees_createur_id_vendeurs_id_fkey",
+        "n|fk|public.commandes_groupees.commandes_groupees_createur_id_vendeurs_id_fkey",
+        "e|fk|public.commandes_groupees.commandes_groupees_createur_id_vendeurs_id_fkey",
+        "n|con|public.commandes_groupees.commandes_groupees_createur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commandes_groupees",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.commandes_groupees.createur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commandes_groupees"
+      ],
+      "writes": [
+        "s|fk|public.commandes_groupees.commandes_groupees_grossiste_id_vendeurs_id_fkey",
+        "n|fk|public.commandes_groupees.commandes_groupees_grossiste_id_vendeurs_id_fkey",
+        "e|fk|public.commandes_groupees.commandes_groupees_grossiste_id_vendeurs_id_fkey",
+        "n|con|public.commandes_groupees.commandes_groupees_grossiste_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commandes_groupees",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.commandes_groupees.grossiste_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commandes_groupees"
+      ],
+      "writes": [
+        "s|fk|public.commandes_groupees.commandes_groupees_produit_id_produits_id_fkey",
+        "n|fk|public.commandes_groupees.commandes_groupees_produit_id_produits_id_fkey",
+        "e|fk|public.commandes_groupees.commandes_groupees_produit_id_produits_id_fkey",
+        "n|con|public.commandes_groupees.commandes_groupees_produit_id_produits_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commandes_groupees",
+        "n|sch|public",
+        "n|tbl|public.produits",
+        "n|sch|public",
+        "n|col|public.commandes_groupees.produit_id",
+        "n|col|public.produits.id",
+        "e|uniqueness|public.produits.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "notifications"
+      ],
+      "writes": [
+        "s|fk|public.notifications.notifications_commande_id_commandes_groupees_id_fkey",
+        "n|fk|public.notifications.notifications_commande_id_commandes_groupees_id_fkey",
+        "e|fk|public.notifications.notifications_commande_id_commandes_groupees_id_fkey",
+        "n|con|public.notifications.notifications_commande_id_commandes_groupees_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public",
+        "n|tbl|public.commandes_groupees",
+        "n|sch|public",
+        "n|col|public.notifications.commande_id",
+        "n|col|public.commandes_groupees.id",
+        "e|uniqueness|public.commandes_groupees.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "participations"
+      ],
+      "writes": [
+        "s|fk|public.participations.participations_commande_id_commandes_groupees_id_fkey",
+        "n|fk|public.participations.participations_commande_id_commandes_groupees_id_fkey",
+        "e|fk|public.participations.participations_commande_id_commandes_groupees_id_fkey",
+        "n|con|public.participations.participations_commande_id_commandes_groupees_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.participations",
+        "n|sch|public",
+        "n|tbl|public.commandes_groupees",
+        "n|sch|public",
+        "n|col|public.participations.commande_id",
+        "n|col|public.commandes_groupees.id",
+        "e|uniqueness|public.commandes_groupees.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "participations"
+      ],
+      "writes": [
+        "s|fk|public.participations.participations_vendeur_id_vendeurs_id_fkey",
+        "n|fk|public.participations.participations_vendeur_id_vendeurs_id_fkey",
+        "e|fk|public.participations.participations_vendeur_id_vendeurs_id_fkey",
+        "n|con|public.participations.participations_vendeur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.participations",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.participations.vendeur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "categories",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commandes_groupees",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "participations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "role",
+        "values": [
+          "vendeur",
+          "grossiste",
+          "comite",
+          "admin"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "statut_commande",
+        "values": [
+          "ouverte",
+          "envoyee",
+          "livree",
+          "annulee"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "nom",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "marche_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "createur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "grossiste_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "produit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "date_limite",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "statut",
+        "type": "statut_commande",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'ouverte'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "prix_unitaire",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "commande_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "participations",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "participations",
+        "name": "commande_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "participations",
+        "name": "vendeur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "participations",
+        "name": "quantite",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "participations",
+        "name": "mis_a_jour_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vendeurs",
+        "name": "role",
+        "type": "role",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'vendeur'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vendeurs",
+        "name": "suspendu",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "categories_nom_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lower(\"nom\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "commandes_marche_statut_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "marche_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "statut",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "commandes_grossiste_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "grossiste_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "statut",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "commandes_statut_limite_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "statut",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "date_limite",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "participations",
+        "name": "participations_commande_vendeur_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "commande_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "vendeur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "commandes_groupees_marche_id_marches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "marche_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "marches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "commandes_groupees_createur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "createur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "commandes_groupees_grossiste_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "grossiste_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "commandes_groupees_produit_id_produits_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "produit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "produits",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "notifications_commande_id_commandes_groupees_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "commande_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commandes_groupees",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "participations",
+        "name": "participations_commande_id_commandes_groupees_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "commande_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commandes_groupees",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "participations",
+        "name": "participations_vendeur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "vendeur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "categories_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commandes_groupees",
+        "name": "commandes_groupees_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "participations",
+        "name": "participations_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "participations",
+        "name": "participations_quantite_positive",
+        "value": "\"quantite\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"type_notification\"]",
+      "set": {
+        "values": [
+          "demande",
+          "reponse",
+          "rappel_stock",
+          "alerte",
+          "recommandation",
+          "commande"
+        ]
+      }
+    }
+  ]
+}

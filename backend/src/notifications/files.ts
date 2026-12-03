@@ -1,0 +1,49 @@
+/** Files de messages (architecture, section 1) : le travail lourd se fait en arrière-plan. */
+export const FILE_DIFFUSION = 'diffusion';
+export const FILE_TACHES = 'taches';
+
+/** Messages envoyés aux vendeurs, chacun traité en arrière-plan avec réessais. */
+export const MESSAGE = {
+  /** « Prévenir tout le réseau » */
+  diffuser: 'diffuser',
+  /** Un collègue répond « J'en ai » à ma demande */
+  reponse: 'reponse',
+  /** Un collègue m'envoie un client : à confirmer */
+  recommandation: 'recommandation',
+  /** Le collègue a confirmé (ou non) la vente */
+  confirmation: 'confirmation',
+  /** « Il vous reste peu d'huile, 3 vendeurs en ont » */
+  penurie: 'penurie',
+  // Étape 3 : commandes groupées
+  commandeOuverte: 'commande-ouverte',
+  commandeEnvoyee: 'commande-envoyee',
+  commandePrix: 'commande-prix',
+  commandeLivree: 'commande-livree',
+  commandeAnnulee: 'commande-annulee',
+} as const;
+
+export interface TravailCommande {
+  commandeId: string;
+}
+
+export interface TravailDiffusion {
+  demandeId: string;
+}
+export interface TravailReponse {
+  reponseId: string;
+}
+export interface TravailRecommandation {
+  recommandationId: string;
+}
+export interface TravailPenurie {
+  vendeurId: string;
+  produitId: string;
+}
+
+/** Options communes : réessais, et nettoyage de Redis pour qu'il ne grossisse pas sans fin. */
+export const OPTIONS_TRAVAIL = {
+  attempts: 5,
+  backoff: { type: 'exponential', delay: 5_000 },
+  removeOnComplete: 1_000,
+  removeOnFail: 5_000,
+} as const;

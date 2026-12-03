@@ -1,0 +1,1575 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9cbcd463-644a-42fb-b6ee-733d7210265d",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "etat_stock"
+      ],
+      "writes": [
+        "s|enum|public.etat_stock",
+        "n|enum|public.etat_stock",
+        "e|enum|public.etat_stock",
+        "n|type|public.etat_stock"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "langue"
+      ],
+      "writes": [
+        "s|enum|public.langue",
+        "n|enum|public.langue",
+        "e|enum|public.langue",
+        "n|type|public.langue"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "statut_demande"
+      ],
+      "writes": [
+        "s|enum|public.statut_demande",
+        "n|enum|public.statut_demande",
+        "e|enum|public.statut_demande",
+        "n|type|public.statut_demande"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "type_notification"
+      ],
+      "writes": [
+        "s|enum|public.type_notification",
+        "n|enum|public.type_notification",
+        "e|enum|public.type_notification",
+        "n|type|public.type_notification"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "codes_sms"
+      ],
+      "writes": [
+        "s|tbl|public.codes_sms",
+        "n|tbl|public.codes_sms",
+        "e|tbl|public.codes_sms",
+        "n|rel|public.codes_sms",
+        "n|type|public.codes_sms",
+        "n|rel|public.codes_sms_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "demandes"
+      ],
+      "writes": [
+        "s|tbl|public.demandes",
+        "n|tbl|public.demandes",
+        "e|tbl|public.demandes",
+        "n|rel|public.demandes",
+        "n|type|public.demandes",
+        "n|rel|public.demandes_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.statut_demande"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "marches"
+      ],
+      "writes": [
+        "s|tbl|public.marches",
+        "n|tbl|public.marches",
+        "e|tbl|public.marches",
+        "n|rel|public.marches",
+        "n|type|public.marches",
+        "n|rel|public.marches_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "notifications"
+      ],
+      "writes": [
+        "s|tbl|public.notifications",
+        "n|tbl|public.notifications",
+        "e|tbl|public.notifications",
+        "n|rel|public.notifications",
+        "n|type|public.notifications",
+        "n|rel|public.notifications_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.type_notification"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "produits"
+      ],
+      "writes": [
+        "s|tbl|public.produits",
+        "n|tbl|public.produits",
+        "e|tbl|public.produits",
+        "n|rel|public.produits",
+        "n|type|public.produits",
+        "n|rel|public.produits_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "stocks"
+      ],
+      "writes": [
+        "s|tbl|public.stocks",
+        "n|tbl|public.stocks",
+        "e|tbl|public.stocks",
+        "n|rel|public.stocks",
+        "n|type|public.stocks",
+        "n|rel|public.stocks_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.etat_stock"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "vendeurs"
+      ],
+      "writes": [
+        "s|tbl|public.vendeurs",
+        "n|tbl|public.vendeurs",
+        "e|tbl|public.vendeurs",
+        "n|rel|public.vendeurs",
+        "n|type|public.vendeurs",
+        "n|rel|public.vendeurs_pkey",
+        "n|rel|public.vendeurs_telephone_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.langue"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "demandes",
+        "demandes_statut_cree_idx"
+      ],
+      "writes": [
+        "s|idx|public.demandes_statut_cree_idx",
+        "n|idx|public.demandes_statut_cree_idx",
+        "e|idx|public.demandes_statut_cree_idx",
+        "n|rel|public.demandes_statut_cree_idx"
+      ],
+      "reads": [
+        "n|tbl|public.demandes",
+        "n|sch|public",
+        "n|col|public.demandes.statut",
+        "n|col|public.demandes.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "notifications",
+        "notifications_vendeur_idx"
+      ],
+      "writes": [
+        "s|idx|public.notifications_vendeur_idx",
+        "n|idx|public.notifications_vendeur_idx",
+        "e|idx|public.notifications_vendeur_idx",
+        "n|rel|public.notifications_vendeur_idx"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public",
+        "n|col|public.notifications.vendeur_id",
+        "n|col|public.notifications.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "notifications",
+        "notifications_vendeur_demande_unique"
+      ],
+      "writes": [
+        "s|idx|public.notifications_vendeur_demande_unique",
+        "n|idx|public.notifications_vendeur_demande_unique",
+        "e|idx|public.notifications_vendeur_demande_unique",
+        "n|rel|public.notifications_vendeur_demande_unique"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public",
+        "n|col|public.notifications.vendeur_id",
+        "n|col|public.notifications.demande_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "produits",
+        "produits_nom_unique"
+      ],
+      "writes": [
+        "s|idx|public.produits_nom_unique",
+        "n|idx|public.produits_nom_unique",
+        "e|idx|public.produits_nom_unique",
+        "n|rel|public.produits_nom_unique"
+      ],
+      "reads": [
+        "n|tbl|public.produits",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stocks",
+        "stocks_vendeur_produit_unique"
+      ],
+      "writes": [
+        "s|idx|public.stocks_vendeur_produit_unique",
+        "n|idx|public.stocks_vendeur_produit_unique",
+        "e|idx|public.stocks_vendeur_produit_unique",
+        "n|rel|public.stocks_vendeur_produit_unique"
+      ],
+      "reads": [
+        "n|tbl|public.stocks",
+        "n|sch|public",
+        "n|col|public.stocks.vendeur_id",
+        "n|col|public.stocks.produit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stocks",
+        "stocks_produit_etat_idx"
+      ],
+      "writes": [
+        "s|idx|public.stocks_produit_etat_idx",
+        "n|idx|public.stocks_produit_etat_idx",
+        "e|idx|public.stocks_produit_etat_idx",
+        "n|rel|public.stocks_produit_etat_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stocks",
+        "n|sch|public",
+        "n|col|public.stocks.produit_id",
+        "n|col|public.stocks.etat"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vendeurs",
+        "vendeurs_marche_reseau_idx"
+      ],
+      "writes": [
+        "s|idx|public.vendeurs_marche_reseau_idx",
+        "n|idx|public.vendeurs_marche_reseau_idx",
+        "e|idx|public.vendeurs_marche_reseau_idx",
+        "n|rel|public.vendeurs_marche_reseau_idx"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.vendeurs.marche_id",
+        "n|col|public.vendeurs.reseau_actif"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "demandes"
+      ],
+      "writes": [
+        "s|fk|public.demandes.demandes_vendeur_id_vendeurs_id_fkey",
+        "n|fk|public.demandes.demandes_vendeur_id_vendeurs_id_fkey",
+        "e|fk|public.demandes.demandes_vendeur_id_vendeurs_id_fkey",
+        "n|con|public.demandes.demandes_vendeur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.demandes",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.demandes.vendeur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "demandes"
+      ],
+      "writes": [
+        "s|fk|public.demandes.demandes_produit_id_produits_id_fkey",
+        "n|fk|public.demandes.demandes_produit_id_produits_id_fkey",
+        "e|fk|public.demandes.demandes_produit_id_produits_id_fkey",
+        "n|con|public.demandes.demandes_produit_id_produits_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.demandes",
+        "n|sch|public",
+        "n|tbl|public.produits",
+        "n|sch|public",
+        "n|col|public.demandes.produit_id",
+        "n|col|public.produits.id",
+        "e|uniqueness|public.produits.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "notifications"
+      ],
+      "writes": [
+        "s|fk|public.notifications.notifications_vendeur_id_vendeurs_id_fkey",
+        "n|fk|public.notifications.notifications_vendeur_id_vendeurs_id_fkey",
+        "e|fk|public.notifications.notifications_vendeur_id_vendeurs_id_fkey",
+        "n|con|public.notifications.notifications_vendeur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.notifications.vendeur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "notifications"
+      ],
+      "writes": [
+        "s|fk|public.notifications.notifications_demande_id_demandes_id_fkey",
+        "n|fk|public.notifications.notifications_demande_id_demandes_id_fkey",
+        "e|fk|public.notifications.notifications_demande_id_demandes_id_fkey",
+        "n|con|public.notifications.notifications_demande_id_demandes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public",
+        "n|tbl|public.demandes",
+        "n|sch|public",
+        "n|col|public.notifications.demande_id",
+        "n|col|public.demandes.id",
+        "e|uniqueness|public.demandes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stocks"
+      ],
+      "writes": [
+        "s|fk|public.stocks.stocks_vendeur_id_vendeurs_id_fkey",
+        "n|fk|public.stocks.stocks_vendeur_id_vendeurs_id_fkey",
+        "e|fk|public.stocks.stocks_vendeur_id_vendeurs_id_fkey",
+        "n|con|public.stocks.stocks_vendeur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stocks",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.stocks.vendeur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stocks"
+      ],
+      "writes": [
+        "s|fk|public.stocks.stocks_produit_id_produits_id_fkey",
+        "n|fk|public.stocks.stocks_produit_id_produits_id_fkey",
+        "e|fk|public.stocks.stocks_produit_id_produits_id_fkey",
+        "n|con|public.stocks.stocks_produit_id_produits_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stocks",
+        "n|sch|public",
+        "n|tbl|public.produits",
+        "n|sch|public",
+        "n|col|public.stocks.produit_id",
+        "n|col|public.produits.id",
+        "e|uniqueness|public.produits.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "vendeurs"
+      ],
+      "writes": [
+        "s|fk|public.vendeurs.vendeurs_marche_id_marches_id_fkey",
+        "n|fk|public.vendeurs.vendeurs_marche_id_marches_id_fkey",
+        "e|fk|public.vendeurs.vendeurs_marche_id_marches_id_fkey",
+        "n|con|public.vendeurs.vendeurs_marche_id_marches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|tbl|public.marches",
+        "n|sch|public",
+        "n|col|public.vendeurs.marche_id",
+        "n|col|public.marches.id",
+        "e|uniqueness|public.marches.id"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "codes_sms",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "demandes",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "marches",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "notifications",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "produits",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "stocks",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "vendeurs",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "etat_stock",
+      "values": [
+        "j_en_ai",
+        "peu",
+        "fini"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "langue",
+      "values": [
+        "fr",
+        "sw",
+        "ln"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "statut_demande",
+      "values": [
+        "ouverte",
+        "satisfaite",
+        "expiree"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "type_notification",
+      "values": [
+        "demande",
+        "reponse",
+        "rappel_stock",
+        "alerte"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "table": "codes_sms",
+      "name": "telephone",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "codes_sms",
+      "name": "code_hash",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "codes_sms",
+      "name": "expire_le",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "codes_sms",
+      "name": "essais",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "0",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "codes_sms",
+      "name": "envois",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "1",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "codes_sms",
+      "name": "fenetre_debut",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "demandes",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "demandes",
+      "name": "vendeur_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "demandes",
+      "name": "produit_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "demandes",
+      "name": "diffusee_au_reseau",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "false",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "demandes",
+      "name": "statut",
+      "type": "statut_demande",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'ouverte'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "demandes",
+      "name": "photo_article",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "demandes",
+      "name": "cree_le",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "marches",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "marches",
+      "name": "nom",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "marches",
+      "name": "ville",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "marches",
+      "name": "zone",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "notifications",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "notifications",
+      "name": "vendeur_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "notifications",
+      "name": "type",
+      "type": "type_notification",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "notifications",
+      "name": "demande_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "notifications",
+      "name": "lue",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "false",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "notifications",
+      "name": "cree_le",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "produits",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "produits",
+      "name": "nom",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "produits",
+      "name": "categorie",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "produits",
+      "name": "unite",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "stocks",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "stocks",
+      "name": "vendeur_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "stocks",
+      "name": "produit_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "stocks",
+      "name": "etat",
+      "type": "etat_stock",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "stocks",
+      "name": "prix_indicatif",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "stocks",
+      "name": "mis_a_jour_le",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "telephone",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "nom",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "marche_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "categorie_principale",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "emplacement",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "photo_etal",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "langue",
+      "type": "langue",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'fr'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "reseau_actif",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "false",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "heures_ouverture",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "jeton_push",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "cree_le",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "demandes",
+      "name": "demandes_statut_cree_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "statut",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "cree_le",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "notifications",
+      "name": "notifications_vendeur_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "vendeur_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "cree_le",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "notifications",
+      "name": "notifications_vendeur_demande_unique",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "vendeur_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "demande_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "produits",
+      "name": "produits_nom_unique",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "lower(\"nom\")",
+          "isExpression": true,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "stocks",
+      "name": "stocks_vendeur_produit_unique",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "vendeur_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "produit_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "stocks",
+      "name": "stocks_produit_etat_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "produit_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "etat",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "vendeurs_marche_reseau_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "marche_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "reseau_actif",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "demandes",
+      "name": "demandes_vendeur_id_vendeurs_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "vendeur_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "vendeurs",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "demandes",
+      "name": "demandes_produit_id_produits_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "produit_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "produits",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "notifications",
+      "name": "notifications_vendeur_id_vendeurs_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "vendeur_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "vendeurs",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "notifications",
+      "name": "notifications_demande_id_demandes_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "demande_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "demandes",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "stocks",
+      "name": "stocks_vendeur_id_vendeurs_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "vendeur_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "vendeurs",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "stocks",
+      "name": "stocks_produit_id_produits_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "produit_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "produits",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "vendeurs_marche_id_marches_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "marche_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "marches",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "codes_sms",
+      "name": "codes_sms_pkey",
+      "columns": [
+        "telephone"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "demandes",
+      "name": "demandes_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "marches",
+      "name": "marches_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "notifications",
+      "name": "notifications_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "produits",
+      "name": "produits_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "stocks",
+      "name": "stocks_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "vendeurs_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "vendeurs",
+      "name": "vendeurs_telephone_key",
+      "nameExplicit": false,
+      "columns": [
+        "telephone"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    }
+  ]
+}

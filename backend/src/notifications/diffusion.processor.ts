@@ -1,0 +1,366 @@
+import { Logger } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import { Processor, WorkerHost } from '@nestjs/bullmq';
+import type { Job } from 'bullmq';
+import { and, count, eq, exists, isNotNull, ne, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import type { Database } from '../db/database.js';
+import {
+  commandesGroupees,
+  demandes,
+  marches,
+  notifications,
+  participations,
+  produits,
+  recommandations,
+  reponses,
+  stocks,
+  vendeurs,
+} from '../db/schema.js';
+import { estOuvert } from '../vendeurs/heures.js';
+import { AlerteService } from './alerte.service.js';
+import {
+  FILE_DIFFUSION,
+  MESSAGE,
+  type TravailCommande,
+  type TravailDiffusion,
+  type TravailPenurie,
+  type TravailRecommandation,
+  type TravailReponse,
+} from './files.js';
+
+const auteurs = alias(vendeurs, 'auteurs');
+const sources = alias(vendeurs, 'sources');
+const destinations = alias(vendeurs, 'destinations');
+const grossistes = alias(vendeurs, 'grossistes');
+
+/** Messages aux vendeurs, envoyés en arrière-plan (push, ou SMS quand c'est urgent). */
+@Processor(FILE_DIFFUSION, { concurrency: 5 })
+export class DiffusionProcessor extends WorkerHost {
+  private readonly logger = new Logger(DiffusionProcessor.name);
+
+  constructor(
+    @InjectDrizzle() private readonly db: Database,
+    private readonly alertes: AlerteService,
+  ) {
+    super();
+  }
+
+  async process(job: Job): Promise<void> {
+    switch (job.name) {
+      case MESSAGE.diffuser:
+        return this.diffuser(job.data as TravailDiffusion);
+      case MESSAGE.reponse:
+        return this.reponse(job.data as TravailReponse);
+      case MESSAGE.recommandation:
+        return this.recommandation(job.data as TravailRecommandation);
+      case MESSAGE.confirmation:
+        return this.confirmation(job.data as TravailRecommandation);
+      case MESSAGE.penurie:
+        return this.penurie(job.data as TravailPenurie);
+      case MESSAGE.commandeOuverte:
+      case MESSAGE.commandeEnvoyee:
+      case MESSAGE.commandePrix:
+      case MESSAGE.commandeLivree:
+      case MESSAGE.commandeAnnulee:
+        return this.commande(job.name, job.data as TravailCommande);
+    }
+  }
+
+  /** Commandes groupées (section 5.3) : chacun est prévenu à chaque étape. Push, et SMS pour le grossiste. */
+  private async commande(etape: string, { commandeId }: TravailCommande): Promise<void> {
+    const [ligne] = await this.db
+      .select({ commande: commandesGroupees, produit: produits, createur: vendeurs, grossiste: grossistes, marche: marches.nom })
+      .from(commandesGroupees)
+      .innerJoin(produits, eq(produits.id, commandesGroupees.produitId))
+      .innerJoin(vendeurs, eq(vendeurs.id, commandesGroupees.createurId))
+      .innerJoin(grossistes, eq(grossistes.id, commandesGroupees.grossisteId))
+      .innerJoin(marches, eq(marches.id, commandesGroupees.marcheId))
+      .where(eq(commandesGroupees.id, commandeId));
+    if (!ligne) return;
+    const { commande, produit, createur, grossiste, marche } = ligne;
+    const participants = await this.db
+      .select({ vendeur: vendeurs, quantite: participations.quantite })
+      .from(participations)
+      .innerJoin(vendeurs, eq(vendeurs.id, participations.vendeurId))
+      .where(eq(participations.commandeId, commandeId));
+    const total = participants.reduce((s, p) => s + p.quantite, 0);
+    const unite = produit.unite ? ` ${produit.unite}` : '';
+    const donnees = { type: 'commande', commandeId };
+    const noter = (cibles: (typeof vendeurs.$inferSelect)[]) =>
+      cibles.length
+        ? this.db.insert(notifications).values(cibles.map((v) => ({ vendeurId: v.id, type: 'commande' as const, commandeId })))
+        : Promise.resolve();
+
+    if (etape === MESSAGE.commandeOuverte) {
+      // Les collègues concernés du marché, comme pour une demande : même catégorie ou même produit en stock.
+      const collegues = (
+        await this.db
+          .select()
+          .from(vendeurs)
+          .where(
+            and(
+              eq(vendeurs.marcheId, commande.marcheId),
+              eq(vendeurs.reseauActif, true),
+              eq(vendeurs.suspendu, false),
+              ne(vendeurs.id, createur.id),
+              isNotNull(vendeurs.nom),
+              or(
+                produit.categorie ? sql`lower(${vendeurs.categoriePrincipale}) = lower(${produit.categorie})` : sql`true`,
+                exists(
+                  this.db
+                    .select({ un: sql`1` })
+                    .from(stocks)
+                    .where(and(eq(stocks.vendeurId, vendeurs.id), eq(stocks.produitId, produit.id))),
+                ),
+              ),
+            ),
+          )
+      ).filter((v) => estOuvert(v.heuresOuverture) !== false);
+      await noter(collegues);
+      await this.alertes.prevenir(collegues, {
+        titre: `Commande groupée : ${produit.nom}`,
+        corps: `${createur.nom} commande chez ${grossiste.nom}. Joignez-vous avant la date limite.`,
+        donnees,
+      });
+      return;
+    }
+
+    const autres = participants.map((p) => p.vendeur).filter((v) => v.id !== createur.id);
+    if (etape === MESSAGE.commandeEnvoyee) {
+      await noter([grossiste, ...participants.map((p) => p.vendeur)]);
+      await this.alertes.prevenir(
+        [grossiste],
+        {
+          titre: `Commande groupée de ${marche}`,
+          corps: `${total}${unite} de ${produit.nom}, ${participants.length} vendeur(s)`,
+          donnees,
+        },
+        `Pata : commande groupée du marché ${marche} : ${total}${unite} de ${produit.nom} pour ${participants.length} vendeur(s). Détail dans Pata.`,
+      );
+      await this.alertes.prevenir(participants.map((p) => p.vendeur), {
+        titre: `Commande envoyée à ${grossiste.nom}`,
+        corps: `${total}${unite} de ${produit.nom} au total`,
+        donnees,
+      });
+    } else if (etape === MESSAGE.commandePrix) {
+      const cibles = participants.map((p) => p.vendeur);
+      await noter(cibles);
+      await this.alertes.prevenir(cibles, {
+        titre: `${grossiste.nom} : ${commande.prixUnitaire} FC${unite ? ` par${unite}` : ' l’unité'}`,
+        corps: `Commande groupée de ${produit.nom}`,
+        donnees,
+      });
+    } else if (etape === MESSAGE.commandeLivree) {
+      const cibles = participants.map((p) => p.vendeur);
+      await noter(cibles);
+      await this.alertes.prevenir(cibles, { titre: `${produit.nom} : commande livrée`, corps: `Par ${grossiste.nom}`, donnees });
+    } else if (etape === MESSAGE.commandeAnnulee) {
+      await noter(autres);
+      await this.alertes.prevenir(autres, {
+        titre: `Commande groupée annulée : ${produit.nom}`,
+        corps: `${createur.nom} a annulé la commande`,
+        donnees,
+      });
+    }
+    this.logger.log(`Commande ${commandeId} : ${etape}`);
+  }
+
+  /**
+   * « Prévenir tout le réseau » (section 5.1) : la demande part vers les vendeurs concernés,
+   * c'est-à-dire ceux du même marché, réseau activé, qui vendent cette catégorie ou ont déjà ce produit.
+   * Les étals fermés ne sont pas dérangés (heures d'ouverture, section 5.2).
+   */
+  private async diffuser({ demandeId }: TravailDiffusion): Promise<void> {
+    const [ligne] = await this.db
+      .select({ demande: demandes, produit: produits, auteur: vendeurs })
+      .from(demandes)
+      .innerJoin(produits, eq(produits.id, demandes.produitId))
+      .innerJoin(vendeurs, eq(vendeurs.id, demandes.vendeurId))
+      .where(eq(demandes.id, demandeId));
+    if (!ligne || ligne.demande.statut !== 'ouverte') return;
+    const { demande, produit, auteur } = ligne;
+    const marcheId = auteur.marcheId;
+    if (!marcheId) return;
+
+    const concernes = or(
+      produit.categorie
+        ? sql`lower(${vendeurs.categoriePrincipale}) = lower(${produit.categorie})`
+        : sql`true`,
+      exists(
+        this.db
+          .select({ un: sql`1` })
+          .from(stocks)
+          .where(and(eq(stocks.vendeurId, vendeurs.id), eq(stocks.produitId, produit.id))),
+      ),
+    );
+    const destinataires = (
+      await this.db
+        .select()
+        .from(vendeurs)
+        .where(
+          and(
+            eq(vendeurs.marcheId, marcheId),
+            eq(vendeurs.reseauActif, true), eq(vendeurs.suspendu, false),
+            ne(vendeurs.id, auteur.id),
+            isNotNull(vendeurs.nom),
+            concernes,
+          ),
+        )
+    ).filter((v) => estOuvert(v.heuresOuverture) !== false);
+    if (destinataires.length === 0) {
+      this.logger.log(`Demande ${demande.id} : aucun vendeur concerné et ouvert dans le marché`);
+      return;
+    }
+
+    // Une notification par vendeur et par demande : en cas de réessai, personne n'est prévenu deux fois.
+    const nouvelles = await this.db
+      .insert(notifications)
+      .values(destinataires.map((v) => ({ vendeurId: v.id, type: 'demande' as const, demandeId: demande.id })))
+      .onConflictDoNothing()
+      .returning({ vendeurId: notifications.vendeurId });
+    const aPrevenir = new Set(nouvelles.map((n) => n.vendeurId));
+    const cibles = destinataires.filter((v) => aPrevenir.has(v.id));
+
+    await this.alertes.prevenir(
+      cibles,
+      {
+        titre: `${auteur.nom} cherche : ${produit.nom}`,
+        corps: `${auteur.emplacement ?? ''} · Répondez Oui ou Non`,
+        donnees: { type: 'demande', demandeId: demande.id },
+      },
+      `Pata : ${auteur.nom} (${auteur.emplacement ?? 'votre marché'}) cherche ${produit.nom}. Si vous en avez, appelez le ${auteur.telephone}.`,
+    );
+    this.logger.log(`Demande ${demande.id} diffusée à ${cibles.length} vendeur(s)`);
+  }
+
+  /** Un collègue répond « J'en ai » : le vendeur qui cherche est prévenu tout de suite (son client attend). */
+  private async reponse({ reponseId }: TravailReponse): Promise<void> {
+    const [ligne] = await this.db
+      .select({ reponse: reponses, demande: demandes, produit: produits, repondant: vendeurs, auteur: auteurs })
+      .from(reponses)
+      .innerJoin(demandes, eq(demandes.id, reponses.demandeId))
+      .innerJoin(produits, eq(produits.id, demandes.produitId))
+      .innerJoin(vendeurs, eq(vendeurs.id, reponses.vendeurId))
+      .innerJoin(auteurs, eq(auteurs.id, demandes.vendeurId))
+      .where(eq(reponses.id, reponseId));
+    if (!ligne || !ligne.reponse.disponible) return; // un « Non » ne dérange personne
+    const { demande, produit, repondant, auteur } = ligne;
+
+    if (await this.dejaPrevenu(auteur.id, { reponseId })) return;
+    await this.db
+      .insert(notifications)
+      .values({ vendeurId: auteur.id, type: 'reponse', demandeId: demande.id, reponseId });
+    await this.alertes.prevenir(
+      [auteur],
+      {
+        titre: `${repondant.nom} a : ${produit.nom}`,
+        corps: `${repondant.emplacement ?? ''} · Touchez pour l’appeler`,
+        donnees: { type: 'reponse', demandeId: demande.id },
+      },
+      `Pata : ${repondant.nom} (${repondant.emplacement ?? 'votre marché'}) a ${produit.nom}. Appelez le ${repondant.telephone}.`,
+    );
+  }
+
+  /** Un collègue m'envoie un client : je confirmerai la vente (section 9.4). */
+  private async recommandation({ recommandationId }: TravailRecommandation): Promise<void> {
+    const ligne = await this.chargerRecommandation(recommandationId);
+    if (!ligne || ligne.recommandation.confirmee !== null) return;
+    const { source, destination, produit } = ligne;
+
+    if (await this.dejaPrevenu(destination.id, { recommandationId })) return;
+    await this.db
+      .insert(notifications)
+      .values({ vendeurId: destination.id, type: 'recommandation', recommandationId });
+    const quoi = produit ? ` pour ${produit.nom}` : '';
+    await this.alertes.prevenir(
+      [destination],
+      {
+        titre: `${source.nom} vous envoie un client${quoi}`,
+        corps: 'Après la vente, confirmez dans Pata',
+        donnees: { type: 'recommandation', recommandationId },
+      },
+      `Pata : ${source.nom} (${source.emplacement ?? 'votre marché'}) vous envoie un client${quoi}. Confirmez la vente dans Pata.`,
+    );
+  }
+
+  /** Le collègue a répondu : le vendeur qui a recommandé voit son dépannage compté (ou non). */
+  private async confirmation({ recommandationId }: TravailRecommandation): Promise<void> {
+    const ligne = await this.chargerRecommandation(recommandationId);
+    if (!ligne || ligne.recommandation.confirmee === null) return;
+    const { recommandation, source, destination } = ligne;
+
+    if (await this.dejaPrevenu(source.id, { recommandationId })) return;
+    await this.db.insert(notifications).values({ vendeurId: source.id, type: 'recommandation', recommandationId });
+    await this.alertes.prevenir([source], {
+      titre: recommandation.confirmee
+        ? `${destination.nom} a confirmé la vente. Merci !`
+        : `${destination.nom} n’a pas confirmé la vente`,
+      corps: recommandation.prime ? `Prime : ${recommandation.prime} FC` : 'Touchez pour noter ce dépannage',
+      donnees: { type: 'recommandation', recommandationId },
+    });
+  }
+
+  /** « Il vous reste peu d'huile, 3 vendeurs en ont » (section 5.2). Push seulement. */
+  private async penurie({ vendeurId, produitId }: TravailPenurie): Promise<void> {
+    const [ligne] = await this.db
+      .select({ vendeur: vendeurs, produit: produits, etat: stocks.etat })
+      .from(stocks)
+      .innerJoin(vendeurs, eq(vendeurs.id, stocks.vendeurId))
+      .innerJoin(produits, eq(produits.id, stocks.produitId))
+      .where(and(eq(stocks.vendeurId, vendeurId), eq(stocks.produitId, produitId)));
+    if (!ligne || ligne.etat === 'j_en_ai' || !ligne.vendeur.marcheId || !ligne.vendeur.reseauActif) return;
+    const { vendeur, produit } = ligne;
+
+    const [compte] = await this.db
+      .select({ nombre: count() })
+      .from(stocks)
+      .innerJoin(vendeurs, eq(vendeurs.id, stocks.vendeurId))
+      .where(
+        and(
+          eq(stocks.produitId, produitId),
+          eq(stocks.etat, 'j_en_ai'),
+          eq(vendeurs.marcheId, vendeur.marcheId!),
+          eq(vendeurs.reseauActif, true), eq(vendeurs.suspendu, false),
+          ne(vendeurs.id, vendeurId),
+        ),
+      );
+    const nombre = compte?.nombre ?? 0;
+    if (nombre === 0) return;
+
+    await this.db.insert(notifications).values({ vendeurId, type: 'alerte', produitId });
+    await this.alertes.prevenir([vendeur], {
+      titre: `Il vous reste ${ligne.etat === 'peu' ? 'peu' : 'zéro'} : ${produit.nom}`,
+      corps: `${nombre} vendeur${nombre > 1 ? 's' : ''} du marché en ${nombre > 1 ? 'ont' : 'a'}.`,
+      donnees: { type: 'alerte', produitId },
+    });
+  }
+
+  private async chargerRecommandation(id: string) {
+    const [ligne] = await this.db
+      .select({ recommandation: recommandations, source: sources, destination: destinations, produit: produits })
+      .from(recommandations)
+      .innerJoin(sources, eq(sources.id, recommandations.vendeurSourceId))
+      .innerJoin(destinations, eq(destinations.id, recommandations.vendeurDestinationId))
+      .leftJoin(demandes, eq(demandes.id, recommandations.demandeId))
+      .leftJoin(produits, eq(produits.id, demandes.produitId))
+      .where(eq(recommandations.id, id));
+    return ligne;
+  }
+
+  /** Évite un doublon si le travail est réessayé après avoir déjà écrit la notification. */
+  private async dejaPrevenu(vendeurId: string, lien: { reponseId?: string; recommandationId?: string }): Promise<boolean> {
+    const [existe] = await this.db
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.vendeurId, vendeurId),
+          lien.reponseId ? eq(notifications.reponseId, lien.reponseId) : undefined,
+          lien.recommandationId ? eq(notifications.recommandationId, lien.recommandationId) : undefined,
+        ),
+      )
+      .limit(1);
+    return Boolean(existe);
+  }
+}

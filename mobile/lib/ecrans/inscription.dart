@@ -1,0 +1,253 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../api/api_client.dart';
+import '../etat/session.dart';
+import '../i18n/textes.dart';
+import '../theme.dart';
+import '../widgets/categories.dart';
+import '../widgets/elements.dart';
+
+/// Écran « Inscription » de la maquette : langue, téléphone, nom, marché, ce que je vends, emplacement.
+/// Après « Continuer », le code SMS vérifie le numéro (section 11).
+class InscriptionEcran extends StatefulWidget {
+  const InscriptionEcran({super.key});
+
+  @override
+  State<InscriptionEcran> createState() => _InscriptionEcranState();
+}
+
+class _InscriptionEcranState extends State<InscriptionEcran> {
+  final _formulaire = GlobalKey<FormState>();
+  final _telephone = TextEditingController(text: '+243 ');
+  final _nom = TextEditingController();
+  final _categorie = TextEditingController();
+  final _emplacement = TextEditingController();
+  final _code = TextEditingController();
+  List<Map<String, dynamic>> _marches = [];
+  String? _marcheId;
+  bool _etapeCode = false;
+  bool _occupe = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _chargerMarches();
+  }
+
+  Future<void> _chargerMarches() async {
+    try {
+      final marches = await context.read<ApiClient>().get('/marches') as List<dynamic>;
+      setState(() => _marches = marches.cast<Map<String, dynamic>>());
+    } on HorsLigneException {
+      if (mounted) annoncer(context, texte(context.read<Session>().langue, 'hors_ligne'));
+    }
+  }
+
+  Future<void> _continuer() async {
+    if (!_formulaire.currentState!.validate()) return;
+    final session = context.read<Session>();
+    if (session.connecte) return _terminer(); // numéro déjà vérifié
+    await _executer(() async {
+      await session.demanderCode(_telephone.text);
+      setState(() => _etapeCode = true);
+    });
+  }
+
+  Future<void> _valider() async {
+    await _executer(() async {
+      await context.read<Session>().verifierCode(_telephone.text, _code.text.trim());
+      await _terminer();
+    });
+  }
+
+  Future<void> _terminer() async {
+    final session = context.read<Session>();
+    await _executer(() => session.modifierProfil({
+          'nom': _nom.text.trim(),
+          'marcheId': _marcheId,
+          'categoriePrincipale': _categorie.text.trim(),
+          'emplacement': _emplacement.text.trim(),
+          'langue': session.langue,
+        }));
+  }
+
+  Future<void> _executer(Future<void> Function() action) async {
+    final langue = context.read<Session>().langue;
+    setState(() => _occupe = true);
+    try {
+      await action();
+    } on HorsLigneException {
+      if (mounted) annoncer(context, texte(langue, 'hors_ligne'));
+    } on ApiException catch (e) {
+      if (mounted) {
+        annoncer(context, e.message.isNotEmpty ? e.message : texte(langue, 'erreur'));
+      }
+    } finally {
+      if (mounted) setState(() => _occupe = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: _etapeCode ? _ecranCode(context) : _ecranFormulaire(context),
+      ),
+    );
+  }
+
+  Widget _ecranFormulaire(BuildContext context) {
+    final session = context.watch<Session>();
+    String? requis(String? v) => (v == null || v.trim().isEmpty) ? context.t('champ_requis') : null;
+
+    return Form(
+      key: _formulaire,
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text(context.t('bienvenue'), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text(context.t('slogan'), style: const TextStyle(fontSize: 17, color: Couleurs.gris)),
+          const SizedBox(height: 18),
+          ChoixLangue(langue: session.langue, onChoix: session.choisirLangue),
+          if (!session.connecte) ...[
+            _etiquette(context.t('telephone')),
+            TextFormField(
+              controller: _telephone,
+              keyboardType: TextInputType.phone,
+              style: const TextStyle(fontSize: 20),
+              validator: (v) =>
+                  (v == null || v.replaceAll(RegExp(r'\D'), '').length < 9) ? context.t('numero_invalide') : null,
+            ),
+          ],
+          _etiquette(context.t('votre_nom')),
+          TextFormField(
+            controller: _nom,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(hintText: context.t('ex_nom')),
+            style: const TextStyle(fontSize: 20),
+            validator: requis,
+          ),
+          _etiquette(context.t('marche')),
+          DropdownButtonFormField<String>(
+            initialValue: _marcheId,
+            isExpanded: true,
+            hint: Text(context.t('choisir_marche'), style: const TextStyle(fontSize: 18)),
+            items: [
+              for (final m in _marches)
+                DropdownMenuItem(
+                  value: m['id'] as String,
+                  child: Text('${m['nom']} · ${m['ville']}', style: const TextStyle(fontSize: 18)),
+                ),
+            ],
+            onChanged: (v) => setState(() => _marcheId = v),
+            validator: requis,
+          ),
+          _etiquette(context.t('ce_que_je_vends')),
+          TextFormField(
+            controller: _categorie,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(hintText: context.t('ex_vends')),
+            style: const TextStyle(fontSize: 20),
+            validator: requis,
+          ),
+          SuggestionsCategories(champ: _categorie),
+          _etiquette(context.t('emplacement')),
+          TextFormField(
+            controller: _emplacement,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(hintText: context.t('ex_emplacement')),
+            style: const TextStyle(fontSize: 20),
+            validator: requis,
+          ),
+          const SizedBox(height: 28),
+          FilledButton(
+            onPressed: _occupe ? null : _continuer,
+            child: _occupe ? const _Roue() : Text(context.t('continuer')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _ecranCode(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Text(context.t('code_sms'), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        Text(context.t('code_envoye', {'telephone': _telephone.text}),
+            style: const TextStyle(fontSize: 17, color: Couleurs.gris)),
+        const SizedBox(height: 20),
+        TextField(
+          controller: _code,
+          keyboardType: TextInputType.number,
+          maxLength: 6,
+          autofocus: true,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 32, letterSpacing: 12, fontWeight: FontWeight.w700),
+          onChanged: (v) {
+            if (v.length == 6 && !_occupe) _valider();
+          },
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: _occupe ? null : _valider,
+          child: _occupe ? const _Roue() : Text(context.t('valider')),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: _occupe ? null : () => _executer(() => context.read<Session>().demanderCode(_telephone.text)),
+          child: Text(context.t('renvoyer_code')),
+        ),
+      ],
+    );
+  }
+
+  Widget _etiquette(String texte) => Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 8),
+        child: Text(texte, style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
+      );
+}
+
+/// Les trois langues de la section 5.1.
+class ChoixLangue extends StatelessWidget {
+  const ChoixLangue({super.key, required this.langue, required this.onChoix});
+  final String langue;
+  final ValueChanged<String> onChoix;
+
+  static const _langues = {'fr': 'Français', 'sw': 'Kiswahili', 'ln': 'Lingála'};
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (final entree in _langues.entries) ...[
+          Expanded(
+            child: langue == entree.key
+                ? FilledButton(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), padding: EdgeInsets.zero),
+                    onPressed: () => onChoix(entree.key),
+                    child: Text(entree.value, style: const TextStyle(fontSize: 16)),
+                  )
+                : OutlinedButton(
+                    style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: () => onChoix(entree.key),
+                    child: Text(entree.value, style: const TextStyle(fontSize: 16)),
+                  ),
+          ),
+          if (entree.key != 'ln') const SizedBox(width: 8),
+        ],
+      ],
+    );
+  }
+}
+
+class _Roue extends StatelessWidget {
+  const _Roue();
+
+  @override
+  Widget build(BuildContext context) =>
+      const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white));
+}

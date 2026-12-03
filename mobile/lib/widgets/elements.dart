@@ -1,0 +1,218 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:uuid/uuid.dart';
+
+import '../donnees/synchro.dart';
+import '../etat/stock_etat.dart';
+import '../i18n/textes.dart';
+import '../theme.dart';
+
+/// Grand bouton de l'accueil : couleur, icône et mot (règles de conception, section 7).
+class GrosBouton extends StatelessWidget {
+  const GrosBouton({
+    super.key,
+    required this.couleur,
+    required this.icone,
+    required this.texte,
+    required this.onTap,
+    this.couleurTexte = Colors.white,
+  });
+
+  final Color couleur;
+  final IconData icone;
+  final String texte;
+  final VoidCallback onTap;
+  final Color couleurTexte;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: couleur,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 96),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Row(
+            children: [
+              Icon(icone, size: 40, color: couleurTexte),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Text(texte,
+                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: couleurTexte)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Carte blanche à bord beige, comme dans la maquette.
+class Carte extends StatelessWidget {
+  const Carte({super.key, required this.child, this.onTap, this.couleur = Colors.white, this.bordure = Couleurs.bordure});
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color couleur;
+  final Color bordure;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: couleur,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: bordure, width: 2),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(padding: const EdgeInsets.all(16), child: child),
+      ),
+    );
+  }
+}
+
+Color couleurEtat(EtatStock etat) => switch (etat) {
+      EtatStock.jEnAi => Couleurs.vert,
+      EtatStock.peu => Couleurs.orange,
+      EtatStock.fini => Couleurs.rouge,
+    };
+
+String cleEtat(EtatStock etat) => switch (etat) {
+      EtatStock.jEnAi => 'j_en_ai',
+      EtatStock.peu => 'peu',
+      EtatStock.fini => 'fini',
+    };
+
+/// Pastille de couleur toujours accompagnée de son mot (vert « J'en ai », orange « Peu », rouge « Fini »).
+class PastilleEtat extends StatelessWidget {
+  const PastilleEtat(this.etat, {super.key});
+  final EtatStock etat;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 16,
+          height: 16,
+          decoration: BoxDecoration(color: couleurEtat(etat), shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 8),
+        Text(context.t(cleEtat(etat)), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      ],
+    );
+  }
+}
+
+/// Boutons « Appeler » et « WhatsApp » (contact en un clic, section 5.1).
+/// Étal fermé (heures d'ouverture, section 5.2) : pas d'appel, WhatsApp reste possible.
+class BoutonsContact extends StatelessWidget {
+  const BoutonsContact({super.key, required this.telephone, this.ouvert = true});
+  final String telephone;
+  final bool ouvert;
+
+  /// Depuis un vendeur renvoyé par le serveur (champ « ouvert » : false seulement si l'étal est fermé).
+  factory BoutonsContact.pour(Map<String, dynamic> vendeur) =>
+      BoutonsContact(telephone: vendeur['telephone'] as String, ouvert: vendeur['ouvert'] != false);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+            onPressed: ouvert ? () => launchUrl(Uri(scheme: 'tel', path: telephone)) : null,
+            child: Text(context.t(ouvert ? 'appeler' : 'ferme')),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: OutlinedButton(
+            onPressed: () => launchUrl(
+              Uri.parse('https://wa.me/${telephone.replaceAll('+', '')}'),
+              mode: LaunchMode.externalApplication,
+            ),
+            child: Text(context.t('whatsapp')),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// « Note 4,8 sur 5 » et le badge « Vendeur fiable » (section 5.2).
+class LigneReputation extends StatelessWidget {
+  const LigneReputation(this.vendeur, {super.key});
+  final Map<String, dynamic> vendeur;
+
+  @override
+  Widget build(BuildContext context) {
+    final moyenne = vendeur['moyenne'] as num?;
+    final fiable = vendeur['vendeurFiable'] == true;
+    if (moyenne == null && !fiable) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Wrap(
+        spacing: 10,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (moyenne != null)
+            Text(context.t('note_sur_5', {'note': moyenne.toString().replaceAll('.', ',')}),
+                style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
+          if (fiable)
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.verified_user_outlined, size: 18, color: Couleurs.vert),
+              const SizedBox(width: 4),
+              Text(context.t('vendeur_fiable'),
+                  style: const TextStyle(fontSize: 15, color: Couleurs.vert, fontWeight: FontWeight.w700)),
+            ]),
+        ],
+      ),
+    );
+  }
+}
+
+/// « J'envoie le client » : crée le dépannage, envoyé même sans réseau (file d'envoi).
+class BoutonEnvoyerClient extends StatelessWidget {
+  const BoutonEnvoyerClient({super.key, required this.collegue, this.demandeId});
+  final Map<String, dynamic> collegue;
+  final String? demandeId;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      style: TextButton.styleFrom(
+        foregroundColor: Couleurs.bleu,
+        minimumSize: const Size.fromHeight(48),
+        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      ),
+      onPressed: () async {
+        final message = context.t('client_envoye', {'nom': collegue['nom'] ?? ''});
+        await context.read<Synchro>().ajouter(TypeEnvoi.recommandation, {
+          'id': const Uuid().v4(),
+          'destinationId': collegue['id'],
+          if (demandeId != null) 'demandeId': demandeId,
+        });
+        if (context.mounted) annoncer(context, message);
+      },
+      icon: const Icon(Icons.directions_walk),
+      label: Text(context.t('envoyer_client')),
+    );
+  }
+}
+
+/// Message court en bas de l'écran.
+void annoncer(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message, style: const TextStyle(fontSize: 17))));
+}

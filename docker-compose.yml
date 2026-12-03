@@ -1,0 +1,29 @@
+# Infrastructure locale de développement pour Pata.
+# En production, PostgreSQL et Redis sont des services gérés par l'hébergeur (voir Pata-architecture.md).
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: pata
+      POSTGRES_PASSWORD: pata
+      POSTGRES_DB: pata
+    ports:
+      - "5442:5432"
+    volumes:
+      - pata-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pata"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports:
+      - "6389:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pata-postgres:

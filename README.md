@@ -1,0 +1,108 @@
+# Pata – code du MVP
+
+Réseau d'entraide entre vendeurs des marchés traditionnels (RDC).
+Références : `Pata.pdf` (cahier des charges), `Pata-modifications.md`, `Pata-architecture.md`.
+
+```
+backend/   serveur NestJS + PostgreSQL + Redis (BullMQ)
+mobile/    application Flutter (Android, et version web en complément)
+docker-compose.yml   PostgreSQL et Redis pour le développement
+```
+
+## Démarrer en local
+
+Prérequis : Node 22, Docker, Flutter 3.50 (et le SDK Android pour compiler l'APK).
+
+```powershell
+docker compose up -d
+```
+
+```powershell
+cd backend
+copy .env.example .env   # puis remplir JWT_SECRET (32 octets minimum, commande dans le fichier)
+npx npm@11 install       # npm 10.9 plante sur ce projet (bug connu de npm), npm 11 non
+npm run build
+npx drizzle-kit migrate
+npm run db:seed
+node --env-file=.env dist/main.js
+```
+
+Le serveur écoute sur http://localhost:3100. En développement, les codes SMS s'affichent dans ses logs.
+Les ports 5442 (PostgreSQL) et 6389 (Redis) évitent ceux déjà pris sur la machine.
+
+```powershell
+cd mobile
+flutter run -d chrome
+```
+
+Sur un téléphone ou un émulateur Android : `flutter run --dart-define=API_URL=http://<adresse-du-serveur>:3100`.
+
+Tests : `npm test` dans `backend/`, `flutter test` dans `mobile/`.
+
+## Ce que fait le MVP (section 5.1)
+
+| Fonction | État |
+|---|---|
+| Inscription par téléphone et code SMS | Fait (fournisseur SMS [À CHOISIR], codes dans les logs en dev) |
+| Profil : nom, marché, catégorie, emplacement, photo de l'étal | Fait |
+| Mon stock : J'en ai, Peu, Fini | Fait, hors-ligne avec synchronisation |
+| Réseau activé / désactivé | Fait (seuls les vendeurs actifs voient et partagent) |
+| Un client cherche… : texte ou voix | Fait |
+| Contact en un clic : appel, WhatsApp | Fait |
+| Prévenir tout le réseau (+ photo de l'article) | Fait : diffusion en arrière-plan, push ou SMS de secours |
+| Rappel quotidien du stock | Fait côté serveur (6 h, heure de Lubumbashi) et bandeau dans l'app |
+| Langues : français, kiswahili, lingála | Choix de langue fait ; **textes kiswahili et lingála à traduire** |
+| Stock de plus d'une journée signalé « peu fiable » (9.4) | Fait |
+
+## Étape 2 (section 5.2)
+
+| Fonction | État |
+|---|---|
+| Réponses du réseau aux demandes (Oui / Non) | Fait : écran « Demandes du réseau », le vendeur qui cherche est prévenu d'un « Oui » (push ou SMS) |
+| Notes entre vendeurs et badge « Vendeur fiable » | Fait : notes de 1 à 5 après un dépannage confirmé, badge selon des seuils réglables |
+| Historique des dépannages donnés et reçus | Fait : écran « Mes dépannages » et compteurs de « Mon réseau » |
+| Primes de recommandation | **Suivi seulement** : montant convenu, « prime reçue ». Le paiement mobile money attend l'opérateur [À CHOISIR] et l'avis juridique [À VÉRIFIER] |
+| Alertes de pénurie | Fait : « Il vous reste peu : Huile, 3 vendeurs en ont » (push, une fois par jour et par produit) |
+| Heures d'ouverture | Fait : un étal fermé n'est pas appelable (bouton « Fermé ») et ne reçoit pas les demandes |
+| Accès USSD ou WhatsApp | **Pas commencé** : il faut d'abord choisir l'agrégateur USSD ou l'accès WhatsApp Business |
+
+Choix faits là où le cahier des charges ne tranche pas (validés le 2 décembre 2026) :
+
+- **Dépannage donné / reçu** : « donné » = j'ai envoyé mon client chez un collègue ; « reçu » = un collègue m'a envoyé le sien. C'est le sens de la section 6, où la prime et le point de confiance vont à celui qui recommande.
+- **Badge « Vendeur fiable »** : moyenne d'au moins 4 sur 5 et au moins 5 notes. Réglable par `BADGE_NOTE_MIN` et `BADGE_NOTES_MIN`.
+- **Montant de la prime** : saisi par le vendeur qui a reçu le client quand il confirme la vente (facultatif), en attendant le [TAUX À DÉFINIR].
+- **Mauvaises notes répétées** : à partir de 3 notes de 1 ou 2, le serveur écrit une alerte « à examiner » dans ses logs. Il n'y a pas encore d'outil d'administration.
+- **Heures d'ouverture** : une plage « 07:00-18:00 » à l'heure de Lubumbashi.
+
+## Étape 3 (section 5.3 et phase 3 « Croissance »)
+
+| Fonction | État |
+|---|---|
+| Extension à d'autres marchés et villes | Fait : l'équipe crée les marchés et les villes dans la page d'administration |
+| Administration (section 9.2, module 10) | Fait : marchés, catégories proposées à l'inscription, modération (vendeurs à mauvaises notes répétées, suspension, rôles) |
+| Tableaux de bord de la demande | Fait : indicateurs de la section 13, produits les plus demandés, ruptures, demandes par jour. Chiffres agrégés seulement. Le comité de marché ne voit que son marché |
+| Commandes groupées auprès des grossistes | Fait : lancer, se joindre, envoi automatique à la date limite, prix du grossiste, livraison. Paiement hors de Pata |
+| Livraison locale | Pas commencé (à décider : qui livre et comment) |
+| Crédit fournisseur, micro-prêts, assurance | Pas commencé : réservé à des partenaires agréés, avis juridique [À VÉRIFIER] |
+
+Page d'administration et tableaux de bord : http://localhost:3100/tableau/ (connexion par code SMS).
+Pour nommer le premier membre de l'équipe (il doit s'être connecté une fois) :
+
+```powershell
+cd backend
+npm run nommer -- +243XXXXXXXXX admin
+```
+
+Ensuite, les rôles (grossiste, comité de marché, équipe) se donnent depuis l'onglet « Modération ».
+
+## Reste à faire avant le pilote
+
+- **Push dans l'app** : créer le projet Firebase et ajouter `google-services.json` dans `mobile/android/app/`, puis `firebase_messaging`. Le serveur sait déjà envoyer (variable `FIREBASE_CREDENTIALS_FILE`).
+- **Fournisseur SMS** présent en RDC [À CHOISIR] : brancher sa classe à la place de `ConsoleSmsProvider` (`backend/src/sms/`).
+- **Traductions** kiswahili et lingála (`mobile/lib/i18n/textes.dart`), par des locuteurs du marché pilote.
+- **Délai d'expiration d'une demande** [À DÉFINIR] : variable `DEMANDE_EXPIRATION_MINUTES`.
+- **Marché pilote** [À CHOISIR] : le script de départ crée un marché provisoire.
+- **Distance dans le marché** : la maquette affiche « à 20 m », mais le schéma n'a pas de coordonnées. Pour l'instant, l'app affiche l'allée.
+- **Avant la production** : jetons de connexion renouvelables (aujourd'hui valables 30 jours), compteurs de limite de requêtes dans Redis, stockage des photos chez l'hébergeur, HTTPS.
+- **Aide en vidéo** (section 7) : quand les vidéos seront tournées.
+- Étape 2 (section 5.2) : réponses Oui / Non, notes, badge, historique, primes.

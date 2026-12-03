@@ -1,0 +1,10 @@
+# Secrets / local
+.env
+*.env.local
+.claude/settings.local.json
+**/.claude/settings.local.json
+
+# Build / logs
+*.log
+*.pid
+*.tsbuildinfo
