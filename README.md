@@ -1,6 +1,8 @@
 # Pata – code du MVP
 
 Réseau d'entraide entre vendeurs des marchés traditionnels (RDC).
+
+Codirecteur du projet : Nuru
 Références : `Pata.pdf` (cahier des charges), `Pata-modifications.md`, `Pata-architecture.md`.
 
 ```
