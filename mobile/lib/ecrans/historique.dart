@@ -26,7 +26,11 @@ class _HistoriqueEcranState extends State<HistoriqueEcran> {
     try {
       await appel();
       if (mounted) annoncer(context, texte(langue, succes));
-      setState(() => _liste = _charger());
+      if (mounted) {
+        setState(() {
+          _liste = _charger();
+        });
+      }
     } on HorsLigneException {
       if (mounted) annoncer(context, texte(langue, 'hors_ligne'));
     } on ApiException catch (e) {

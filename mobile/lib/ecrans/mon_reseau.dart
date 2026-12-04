@@ -27,7 +27,10 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
 
   Future<void> _historique() async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HistoriqueEcran()));
-    setState(() => _donnees = _charger());
+    if (!mounted) return;
+    setState(() {
+      _donnees = _charger();
+    });
   }
 
   @override
@@ -39,7 +42,9 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
-            setState(() => _donnees = _charger());
+            setState(() {
+              _donnees = _charger();
+            });
             await _donnees;
           },
           child: FutureBuilder(

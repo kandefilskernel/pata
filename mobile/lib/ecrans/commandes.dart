@@ -26,7 +26,12 @@ class _CommandesEcranState extends State<CommandesEcran> {
 
   Future<void> _ouvrir(Widget ecran) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ecran));
-    setState(() => _commandes = _charger());
+    if (!mounted) return;
+    // Un bloc, pas une flèche : `() => _commandes = _charger()` renvoie le Future créé par
+    // l'affectation, et setState refuse un callback qui renvoie un Future.
+    setState(() {
+      _commandes = _charger();
+    });
   }
 
   @override
@@ -40,7 +45,9 @@ class _CommandesEcranState extends State<CommandesEcran> {
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async {
-                  setState(() => _commandes = _charger());
+                  setState(() {
+                    _commandes = _charger();
+                  });
                   await _commandes;
                 },
                 child: FutureBuilder(

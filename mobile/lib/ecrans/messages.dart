@@ -36,7 +36,9 @@ class _MessagesEcranState extends State<MessagesEcran> {
     return messages;
   }
 
-  void _recharger() => setState(() => _messages = _charger());
+  void _recharger() => setState(() {
+        _messages = _charger();
+      });
 
   Future<void> _ouvrir(Widget ecran) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ecran));

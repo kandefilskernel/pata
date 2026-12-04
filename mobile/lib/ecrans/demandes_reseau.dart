@@ -37,7 +37,9 @@ class _DemandesReseauEcranState extends State<DemandesReseauEcran> {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
-            setState(() => _demandes = _charger());
+            setState(() {
+              _demandes = _charger();
+            });
             await _demandes;
           },
           child: FutureBuilder(
