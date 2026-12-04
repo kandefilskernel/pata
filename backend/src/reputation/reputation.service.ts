@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, avg, count, eq, inArray, isNotNull, sql, sum } from 'drizzle-orm';
+import { FUSEAU, jourLocal } from '../carnet/etat-credit.js';
 import type { Env } from '../config/env.js';
 import type { Database } from '../db/database.js';
 import { notes, recommandations } from '../db/schema.js';
@@ -72,8 +73,20 @@ export class ReputationService {
           isNotNull(recommandations.prime),
         ),
       );
+    // Maquette, accueil : « 3 clients redirigés aujourd'hui ». Ce que la vendeuse a fait dans la
+    // journée (heure de Lubumbashi), confirmé ou pas encore par le collègue.
+    const [jour] = await this.db
+      .select({ nombre: count() })
+      .from(recommandations)
+      .where(
+        and(
+          eq(recommandations.vendeurSourceId, vendeurId),
+          sql`${recommandations.creeLe} >= (${jourLocal()}::date::timestamp at time zone ${FUSEAU})`,
+        ),
+      );
     return {
       ...reputation,
+      clientsRedirigesAujourdhui: jour?.nombre ?? 0,
       depannagesDonnes: compteurs?.donnes ?? 0,
       depannagesRecus: compteurs?.recus ?? 0,
       primesARecevoir: Number(primes?.total ?? 0),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -10,15 +11,26 @@ import '../donnees/synchro.dart';
 /// Le vendeur connecté, son profil et sa langue.
 class Session extends ChangeNotifier {
   Session(this._api, this._db, this._synchro) {
-    _api.surNonAutorise = deconnecter;
+    // Jeton refusé par le serveur (expiré, ou « déconnecter tous les appareils ») : ce n'est pas
+    // la vendeuse qui a choisi de partir, on le lui dira sur l'écran de connexion.
+    _api.surNonAutorise = () => unawaited(deconnecter(expiree: true));
   }
 
   final ApiClient _api;
   final Database _db;
   final Synchro _synchro;
   static const _coffre = FlutterSecureStorage();
+  static const _cleExpiree = 'session_expiree';
+  static const _cleTelephone = 'dernier_telephone';
 
   Map<String, dynamic>? profil;
+
+  /// La session est tombée sans que la vendeuse se déconnecte : on lui explique, et on ne lui
+  /// redemande que son numéro (son profil est gardé sur le serveur).
+  bool sessionExpiree = false;
+
+  /// Numéro de la dernière vendeuse connectée, pour qu'elle n'ait pas à le retaper.
+  String? dernierTelephone;
 
   /// Langue choisie avant même l'inscription (boutons Français / Kiswahili / Lingála).
   String _langue = 'fr';
@@ -35,6 +47,8 @@ class Session extends ChangeNotifier {
   /// Au démarrage : jeton et profil du téléphone, sans attendre le réseau.
   Future<void> charger() async {
     _api.jeton = await _coffre.read(key: 'jeton');
+    sessionExpiree = await _coffre.read(key: _cleExpiree) == '1';
+    dernierTelephone = await _coffre.read(key: _cleTelephone);
     final lignes = await _db.query('kv', where: 'cle = ?', whereArgs: ['profil']);
     if (lignes.isNotEmpty) profil = jsonDecode(lignes.first['valeur'] as String) as Map<String, dynamic>;
     notifyListeners();
@@ -62,9 +76,18 @@ class Session extends ChangeNotifier {
 
   Future<void> verifierCode(String telephone, String code) async {
     final reponse = await _api.post('/auth/verifier', {'telephone': telephone, 'code': code}) as Map<String, dynamic>;
+    final vendeur = reponse['vendeur'] as Map<String, dynamic>;
+    // Après une session tombée, le stock et les notes en attente ont été gardés pour la même
+    // vendeuse. Un autre numéro qui se connecte sur ce téléphone ne doit pas les recevoir :
+    // on les efface AVANT de donner le jeton, sinon la file pourrait les envoyer sur son compte.
+    final memeVendeuse = vendeur['telephone'] == dernierTelephone;
+    if (sessionExpiree && !memeVendeuse) await _effacerDonneesLocales();
     _api.jeton = reponse['accessToken'] as String;
     await _coffre.write(key: 'jeton', value: _api.jeton);
-    await _enregistrerProfil(reponse['vendeur'] as Map<String, dynamic>);
+    sessionExpiree = false;
+    await _coffre.delete(key: _cleExpiree);
+    await _enregistrerProfil(vendeur);
+    unawaited(_synchro.envoyer()); // les notes gardées partent dès la reconnexion
   }
 
   /// Inscription et écran Profil : le serveur doit valider (marché existant, etc.).
@@ -82,14 +105,36 @@ class Session extends ChangeNotifier {
     await _enregistrerProfil(await _api.envoyerPhoto('/moi/photo-etal', octets) as Map<String, dynamic>);
   }
 
-  Future<void> deconnecter() async {
+  /// [expiree] : la session est tombée d'elle-même (jeton refusé), pas un choix de la vendeuse.
+  Future<void> deconnecter({bool expiree = false}) async {
+    final telephone = profil?['telephone'] as String?;
     _api.jeton = null;
     profil = null;
+    sessionExpiree = expiree;
+    if (expiree) {
+      await _coffre.write(key: _cleExpiree, value: '1');
+      if (telephone != null) {
+        dernierTelephone = telephone;
+        await _coffre.write(key: _cleTelephone, value: telephone);
+      }
+    } else {
+      await _coffre.delete(key: _cleExpiree);
+      // Départ choisi : le téléphone peut passer à quelqu'un d'autre, on n'y garde pas son numéro.
+      dernierTelephone = null;
+      await _coffre.delete(key: _cleTelephone);
+    }
     await _coffre.delete(key: 'jeton');
     await _db.delete('kv');
+    // Session tombée d'elle-même : le stock et les notes pas encore envoyées (ventes, crédits…
+    // notés sans réseau) sont gardés ; ils partiront quand la même vendeuse se reconnectera.
+    if (!expiree) await _effacerDonneesLocales();
+    notifyListeners();
+  }
+
+  /// Le stock du téléphone et la file des envois pas encore partis.
+  Future<void> _effacerDonneesLocales() async {
     await _db.delete('stock');
     await _synchro.vider();
-    notifyListeners();
   }
 
   Future<void> _enregistrerProfil(Map<String, dynamic> nouveau) async {

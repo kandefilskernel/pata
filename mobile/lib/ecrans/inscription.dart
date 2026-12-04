@@ -32,8 +32,19 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
   @override
   void initState() {
     super.initState();
+    final dernier = context.read<Session>().dernierTelephone;
+    if (dernier != null) _telephone.text = dernier;
     _chargerMarches();
   }
+
+  /// La session est tombée : le profil est sur le serveur, on ne demande que le numéro.
+  bool _reconnexion(Session session) => session.sessionExpiree && !session.connecte;
+
+  bool get _profilSaisi =>
+      _nom.text.trim().isNotEmpty &&
+      _marcheId != null &&
+      _categorie.text.trim().isNotEmpty &&
+      _emplacement.text.trim().isNotEmpty;
 
   Future<void> _chargerMarches() async {
     try {
@@ -56,8 +67,12 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
 
   Future<void> _valider() async {
     await _executer(() async {
-      await context.read<Session>().verifierCode(_telephone.text, _code.text.trim());
-      await _terminer();
+      final session = context.read<Session>();
+      await session.verifierCode(_telephone.text, _code.text.trim());
+      if (_profilSaisi) return _terminer();
+      // Reconnexion : le profil du serveur est gardé tel quel (rien de vide n'est renvoyé).
+      // Profil encore incomplet : retour au formulaire pour le finir.
+      if (!session.profilComplet && mounted) setState(() => _etapeCode = false);
     });
   }
 
@@ -111,6 +126,32 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
           Text(context.t('slogan'), style: const TextStyle(fontSize: 17, color: Couleurs.gris)),
           const SizedBox(height: 18),
           ChoixLangue(langue: session.langue, onChoix: session.choisirLangue),
+          if (_reconnexion(session)) ...[
+            const SizedBox(height: 18),
+            Carte(
+              couleur: Couleurs.orangeClair,
+              bordure: Couleurs.orange,
+              child: Row(
+                children: [
+                  const Icon(Icons.lock_clock_outlined, size: 36, color: Couleurs.orange),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.t('session_terminee'),
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(context.t('reconnexion_intro'), style: const TextStyle(fontSize: 17)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (!session.connecte) ...[
             _etiquette(context.t('telephone')),
             TextFormField(
@@ -121,46 +162,7 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
                   (v == null || v.replaceAll(RegExp(r'\D'), '').length < 9) ? context.t('numero_invalide') : null,
             ),
           ],
-          _etiquette(context.t('votre_nom')),
-          TextFormField(
-            controller: _nom,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(hintText: context.t('ex_nom')),
-            style: const TextStyle(fontSize: 20),
-            validator: requis,
-          ),
-          _etiquette(context.t('marche')),
-          DropdownButtonFormField<String>(
-            initialValue: _marcheId,
-            isExpanded: true,
-            hint: Text(context.t('choisir_marche'), style: const TextStyle(fontSize: 18)),
-            items: [
-              for (final m in _marches)
-                DropdownMenuItem(
-                  value: m['id'] as String,
-                  child: Text('${m['nom']} · ${m['ville']}', style: const TextStyle(fontSize: 18)),
-                ),
-            ],
-            onChanged: (v) => setState(() => _marcheId = v),
-            validator: requis,
-          ),
-          _etiquette(context.t('ce_que_je_vends')),
-          TextFormField(
-            controller: _categorie,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(hintText: context.t('ex_vends')),
-            style: const TextStyle(fontSize: 20),
-            validator: requis,
-          ),
-          SuggestionsCategories(champ: _categorie),
-          _etiquette(context.t('emplacement')),
-          TextFormField(
-            controller: _emplacement,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(hintText: context.t('ex_emplacement')),
-            style: const TextStyle(fontSize: 20),
-            validator: requis,
-          ),
+          if (!_reconnexion(session)) ..._champsProfil(context, requis),
           const SizedBox(height: 28),
           FilledButton(
             onPressed: _occupe ? null : _continuer,
@@ -169,6 +171,52 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
         ],
       ),
     );
+  }
+
+  /// Nom, marché, ce que je vends, emplacement : seulement à l'inscription, pas à la reconnexion.
+  List<Widget> _champsProfil(BuildContext context, String? Function(String?) requis) {
+    return [
+      _etiquette(context.t('votre_nom')),
+      TextFormField(
+        controller: _nom,
+        textCapitalization: TextCapitalization.words,
+        decoration: InputDecoration(hintText: context.t('ex_nom')),
+        style: const TextStyle(fontSize: 20),
+        validator: requis,
+      ),
+      _etiquette(context.t('marche')),
+      DropdownButtonFormField<String>(
+        initialValue: _marcheId,
+        isExpanded: true,
+        hint: Text(context.t('choisir_marche'), style: const TextStyle(fontSize: 18)),
+        items: [
+          for (final m in _marches)
+            DropdownMenuItem(
+              value: m['id'] as String,
+              child: Text('${m['nom']} · ${m['ville']}', style: const TextStyle(fontSize: 18)),
+            ),
+        ],
+        onChanged: (v) => setState(() => _marcheId = v),
+        validator: requis,
+      ),
+      _etiquette(context.t('ce_que_je_vends')),
+      TextFormField(
+        controller: _categorie,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(hintText: context.t('ex_vends')),
+        style: const TextStyle(fontSize: 20),
+        validator: requis,
+      ),
+      SuggestionsCategories(champ: _categorie),
+      _etiquette(context.t('emplacement')),
+      TextFormField(
+        controller: _emplacement,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(hintText: context.t('ex_emplacement')),
+        style: const TextStyle(fontSize: 20),
+        validator: requis,
+      ),
+    ];
   }
 
   Widget _ecranCode(BuildContext context) {

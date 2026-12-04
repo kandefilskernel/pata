@@ -14,7 +14,8 @@ class ApiException implements Exception {
   final String message;
 
   /// Erreur définitive : renvoyer la même requête ne changera rien.
-  bool get definitive => statut >= 400 && statut < 500 && statut != 408 && statut != 429;
+  /// Pas 401 : la session est à renouveler, la même requête passera après la reconnexion.
+  bool get definitive => statut >= 400 && statut < 500 && statut != 401 && statut != 408 && statut != 429;
 
   @override
   String toString() => 'ApiException($statut, $message)';

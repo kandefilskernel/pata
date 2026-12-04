@@ -127,21 +127,25 @@ class BoutonsContact extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
+        // Icônes avec le mot (règles de conception, section 7) : on reconnaît le téléphone et la bulle
+        // de message sans avoir à lire.
         Expanded(
-          child: FilledButton(
+          child: FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
             onPressed: ouvert ? () => launchUrl(Uri(scheme: 'tel', path: telephone)) : null,
-            child: Text(context.t(ouvert ? 'appeler' : 'ferme')),
+            icon: Icon(ouvert ? Icons.phone : Icons.phone_disabled, size: 24),
+            label: Text(context.t(ouvert ? 'appeler' : 'ferme')),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: OutlinedButton(
+          child: OutlinedButton.icon(
             onPressed: () => launchUrl(
               Uri.parse('https://wa.me/${telephone.replaceAll('+', '')}'),
               mode: LaunchMode.externalApplication,
             ),
-            child: Text(context.t('whatsapp')),
+            icon: const Icon(Icons.chat_outlined, size: 24),
+            label: Text(context.t('whatsapp')),
           ),
         ),
       ],

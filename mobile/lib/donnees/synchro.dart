@@ -72,6 +72,8 @@ class Synchro extends ChangeNotifier {
     _enCours = true;
     try {
       for (;;) {
+        // Session tombée en cours de route : on garde le reste pour après la reconnexion.
+        if (_api.jeton == null) break;
         final lignes = await _db.query('file_envoi', orderBy: 'id', limit: 1);
         if (lignes.isEmpty) break;
         final ligne = lignes.first;

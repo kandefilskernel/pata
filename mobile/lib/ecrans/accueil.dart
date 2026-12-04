@@ -35,6 +35,7 @@ class _AccueilEcranState extends State<AccueilEcran> {
   int _onMeDoit = 0;
   int _pretsAConfirmer = 0;
   int? _resteDuJour; // « Ma caisse » : null tant que rien n'est noté aujourd'hui
+  int? _redirigesAujourdhui; // résumé du jour de la maquette : null tant qu'il n'est pas arrivé
 
   @override
   void initState() {
@@ -45,30 +46,46 @@ class _AccueilEcranState extends State<AccueilEcran> {
     _compterMessages();
   }
 
+  /// Les compteurs partent tous en même temps, et chacun s'affiche dès qu'il arrive : sur un réseau
+  /// lent, la vendeuse n'attend pas le plus lent, et un appel raté n'efface pas les autres.
   Future<void> _compterMessages() async {
-    try {
-      final api = context.read<ApiClient>();
-      final liste = await api.get('/notifications') as List<dynamic>;
-      final demandes = await api.get('/demandes/recues') as List<dynamic>;
-      final commandes = await api.get('/commandes') as List<dynamic>;
-      final credits = await api.get('/credits') as List<dynamic>;
-      final prets = await api.get('/prets') as List<dynamic>;
-      final caisse = await api.get('/caisse') as Map<String, dynamic>;
-      if (mounted) {
-        setState(() {
-          _resteDuJour = (caisse['operations'] as List<dynamic>).isEmpty ? null : caisse['reste'] as int;
-          _onMeDoit = credits.fold<int>(0, (total, c) => total + (c['reste'] as int));
-          _pretsAConfirmer = prets.where((p) => p['role'] == 'emprunte' && p['statut'] == 'en_attente').length;
-          _nonLus = liste.where((n) => n['lue'] != true).length;
-          _demandesEnAttente = demandes.where((d) => d['statut'] == 'ouverte' && d['maReponse'] == null).length;
-          _commandesOuvertes = commandes.where((c) => c['statut'] == 'ouverte').length;
-        });
+    final api = context.read<ApiClient>();
+    Future<void> compter(String chemin, void Function(dynamic reponse) appliquer) async {
+      try {
+        final reponse = await api.get(chemin);
+        if (mounted) setState(() => appliquer(reponse));
+      } on HorsLigneException {
+        // Ce compteur attendra le réseau.
+      } on ApiException {
+        // Rien à afficher pour ce compteur.
       }
-    } on HorsLigneException {
-      // Le compteur attendra le réseau.
-    } on ApiException {
-      // Rien à afficher.
     }
+
+    await Future.wait([
+      compter('/moi/reseau', (r) => _redirigesAujourdhui = r['clientsRedirigesAujourdhui'] as int?),
+      compter('/notifications', (r) => _nonLus = (r as List<dynamic>).where((n) => n['lue'] != true).length),
+      compter('/demandes/recues', (r) {
+        _demandesEnAttente = (r as List<dynamic>)
+            .where((d) => d['statut'] == 'ouverte' && d['maReponse'] == null)
+            .length;
+      }),
+      compter(
+        '/commandes',
+        (r) => _commandesOuvertes = (r as List<dynamic>).where((c) => c['statut'] == 'ouverte').length,
+      ),
+      compter(
+        '/credits',
+        (r) => _onMeDoit = (r as List<dynamic>).fold<int>(0, (total, c) => total + (c['reste'] as int)),
+      ),
+      compter('/prets', (r) {
+        _pretsAConfirmer = (r as List<dynamic>)
+            .where((p) => p['role'] == 'emprunte' && p['statut'] == 'en_attente')
+            .length;
+      }),
+      compter('/caisse', (r) {
+        _resteDuJour = (r['operations'] as List<dynamic>).isEmpty ? null : r['reste'] as int;
+      }),
+    ]);
   }
 
   Future<void> _ouvrir(Widget ecran) async {
@@ -123,6 +140,10 @@ class _AccueilEcranState extends State<AccueilEcran> {
               texte: context.t('mon_reseau'),
               onTap: () => _ouvrir(const MonReseauEcran()),
             ),
+            if (_redirigesAujourdhui != null) ...[
+              const SizedBox(height: 16),
+              _ResumeDuJour(nombre: _redirigesAujourdhui!),
+            ],
             const SizedBox(height: 28),
             Carte(
               couleur: _demandesEnAttente > 0 ? Couleurs.orangeClair : Colors.white,
@@ -262,6 +283,38 @@ class _AccueilEcranState extends State<AccueilEcran> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Résumé du jour de la maquette, sous les trois grands boutons : « 3 clients redirigés aujourd'hui ».
+class _ResumeDuJour extends StatelessWidget {
+  const _ResumeDuJour({required this.nombre});
+  final int nombre;
+
+  @override
+  Widget build(BuildContext context) {
+    final texteResume = switch (nombre) {
+      0 => context.t('aucun_redirige'),
+      1 => context.t('un_redirige'),
+      _ => context.t('clients_rediriges', {'n': nombre}),
+    };
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.directions_walk, size: 28, color: nombre > 0 ? Couleurs.vert : Couleurs.gris),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            texteResume,
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: nombre > 0 ? Couleurs.vert : Couleurs.gris,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
