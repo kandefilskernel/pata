@@ -316,6 +316,12 @@ String texte(String langue, String cle, [Map<String, Object> variables = const {
 
 extension TextesContexte on BuildContext {
   /// Raccourci dans les écrans : context.t('mon_stock').
+  /// Pendant un build (se redessine si la langue change) : jamais dans un onPressed,
+  /// où « listen » lève une exception (hors de l'arbre des widgets) — utiliser [tHorsBuild].
   String t(String cle, [Map<String, Object> variables = const {}]) =>
       texte(watch<Session>().langue, cle, variables);
+
+  /// Même texte, pour un gestionnaire d'évènement (onPressed, onTap…) plutôt qu'un build.
+  String tHorsBuild(String cle, [Map<String, Object> variables = const {}]) =>
+      texte(read<Session>().langue, cle, variables);
 }

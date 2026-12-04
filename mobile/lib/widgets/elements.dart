@@ -208,7 +208,7 @@ class BoutonEnvoyerClient extends StatelessWidget {
         textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
       ),
       onPressed: () async {
-        final message = context.t('client_envoye', {'nom': collegue['nom'] ?? ''});
+        final message = context.tHorsBuild('client_envoye', {'nom': collegue['nom'] ?? ''});
         await context.read<Synchro>().ajouter(TypeEnvoi.recommandation, {
           'id': const Uuid().v4(),
           'destinationId': collegue['id'],
