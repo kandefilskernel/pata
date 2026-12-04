@@ -6,11 +6,14 @@
  * et les renvoyer sans risque de doublon à la synchronisation.
  * Étape 2 : reponses, recommandations, notes. Étape 3 : rôles, catégories,
  * commandes groupées auprès des grossistes (section 5.3).
+ * Ajouts demandés le 4 décembre 2026, hors du cahier des charges : carnet de crédit client
+ * et prêts de marchandise entre vendeurs. Pata ne détient aucun fonds : il note seulement.
  */
 import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   pgEnum,
@@ -30,6 +33,8 @@ export const typeNotification = pgEnum('type_notification', [
   'alerte',
   'recommandation', // étape 2 : « un collègue vous a envoyé un client, confirmez-vous ? »
   'commande', // étape 3 : commandes groupées
+  'pret', // prêt de marchandise : à accepter, accepté, rendu, échéance
+  'credit', // des clients doivent payer aujourd'hui
 ]);
 export const langue = pgEnum('langue', ['fr', 'sw', 'ln']);
 /**
@@ -38,6 +43,8 @@ export const langue = pgEnum('langue', ['fr', 'sw', 'ln']);
  */
 export const role = pgEnum('role', ['vendeur', 'grossiste', 'comite', 'admin']);
 export const statutCommande = pgEnum('statut_commande', ['ouverte', 'envoyee', 'livree', 'annulee']);
+/** en_attente : l'emprunteur n'a pas encore dit « Oui, j'ai reçu ». */
+export const statutPret = pgEnum('statut_pret', ['en_attente', 'en_cours', 'refuse', 'rendu']);
 
 const creeLe = () => timestamp('cree_le', { withTimezone: true }).notNull().defaultNow();
 
@@ -145,6 +152,7 @@ export const notifications = pgTable(
     recommandationId: uuid('recommandation_id').references(() => recommandations.id, { onDelete: 'cascade' }),
     produitId: uuid('produit_id').references(() => produits.id), // alertes de pénurie
     commandeId: uuid('commande_id').references(() => commandesGroupees.id, { onDelete: 'cascade' }),
+    pretId: uuid('pret_id').references(() => prets.id, { onDelete: 'cascade' }),
     lue: boolean().notNull().default(false),
     creeLe: creeLe(),
   },
@@ -275,6 +283,70 @@ export const participations = pgTable(
   ],
 );
 
+/**
+ * Carnet de crédit client : « je te paie demain ». Le vendeur note qui lui doit combien.
+ * Le client n'utilise pas Pata : c'est le vendeur qui le relance, depuis son téléphone.
+ */
+export const credits = pgTable(
+  'credits',
+  {
+    id: uuid().primaryKey(), // créé par le téléphone (noté même sans réseau)
+    vendeurId: uuid('vendeur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    clientNom: text('client_nom').notNull(),
+    clientTelephone: text('client_telephone'),
+    objet: text(), // « 2 sacs de riz »
+    montant: integer().notNull(), // en francs congolais
+    echeance: date({ mode: 'string' }), // jour de paiement promis, heure de Lubumbashi
+    creeLe: creeLe(),
+  },
+  (t) => [
+    index('credits_vendeur_idx').on(t.vendeurId, t.creeLe),
+    index('credits_echeance_idx').on(t.echeance),
+    check('credits_montant_positif', sql`${t.montant} > 0`),
+  ],
+);
+
+/** Ce que le client a déjà payé, en une ou plusieurs fois. */
+export const paiementsCredit = pgTable(
+  'paiements_credit',
+  {
+    id: uuid().primaryKey(), // créé par le téléphone : un renvoi ne compte pas deux fois
+    creditId: uuid('credit_id')
+      .notNull()
+      .references(() => credits.id, { onDelete: 'cascade' }),
+    montant: integer().notNull(),
+    creeLe: creeLe(),
+  },
+  (t) => [index('paiements_credit_idx').on(t.creditId), check('paiements_montant_positif', sql`${t.montant} > 0`)],
+);
+
+/** Prêt de marchandise entre vendeurs : « prête-moi 2 sacs, je te rends samedi ». */
+export const prets = pgTable(
+  'prets',
+  {
+    id: uuid().primaryKey(), // créé par le téléphone
+    preteurId: uuid('preteur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    emprunteurId: uuid('emprunteur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    objet: text().notNull(), // « 2 sacs d'oignons »
+    valeur: integer(), // en francs congolais, facultatif
+    echeance: date({ mode: 'string' }), // jour de retour promis, heure de Lubumbashi
+    statut: statutPret().notNull().default('en_attente'),
+    renduLe: timestamp('rendu_le', { withTimezone: true }),
+    creeLe: creeLe(),
+  },
+  (t) => [
+    index('prets_preteur_idx').on(t.preteurId, t.creeLe),
+    index('prets_emprunteur_idx').on(t.emprunteurId, t.creeLe),
+    index('prets_statut_echeance_idx').on(t.statut, t.echeance),
+  ],
+);
+
 /** Codes SMS de connexion en attente (table technique, hors du cahier des charges). */
 export const codesSms = pgTable('codes_sms', {
   telephone: text().primaryKey(),
@@ -291,5 +363,7 @@ export type Stock = typeof stocks.$inferSelect;
 export type Demande = typeof demandes.$inferSelect;
 export type Recommandation = typeof recommandations.$inferSelect;
 export type CommandeGroupee = typeof commandesGroupees.$inferSelect;
+export type Credit = typeof credits.$inferSelect;
+export type Pret = typeof prets.$inferSelect;
 export type Role = (typeof role.enumValues)[number];
 export type EtatStock = (typeof etatStock.enumValues)[number];

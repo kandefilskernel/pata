@@ -97,6 +97,16 @@ npm run nommer -- +243XXXXXXXXX admin
 
 Ensuite, les rôles (grossiste, comité de marché, équipe) se donnent depuis l'onglet « Modération ».
 
+## Ajouts hors du cahier des charges (4 décembre 2026)
+
+| Fonction | État |
+|---|---|
+| Carnet de crédit client (« je te paie demain ») | Fait : client, montant, objet, jour promis, paiements en plusieurs fois, noté même sans réseau. Pata n'écrit jamais au client : le vendeur le relance par SMS ou WhatsApp depuis son téléphone, avec un message prérempli |
+| Prêts de marchandise entre vendeurs | Fait : le prêteur note le prêt, l'emprunteur confirme « Oui, j'ai reçu », seul le prêteur note « Il m'a rendu » |
+| Rappels d'échéance | Chaque matin à 7 h (`ECHEANCES_CRON`) : « 3 clients doivent vous payer aujourd'hui » (push), prêts à rendre (push, SMS de secours pour l'emprunteur) |
+
+Écran « Mon carnet » depuis l'accueil. Textes en français seulement, comme le reste de l'app.
+
 ## Reste à faire avant le pilote
 
 - **Push dans l'app** : créer le projet Firebase et ajouter `google-services.json` dans `mobile/android/app/`, puis `firebase_messaging`. Le serveur sait déjà envoyer (variable `FIREBASE_CREDENTIALS_FILE`).

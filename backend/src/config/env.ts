@@ -19,6 +19,8 @@ export const envSchema = z
       .transform((v) => (v ? Number(v) : undefined))
       .pipe(z.number().int().positive().optional()),
     RAPPEL_STOCK_CRON: z.string().default('0 6 * * *'),
+    // Crédits clients à encaisser et prêts à rendre le jour même (heure de Lubumbashi).
+    ECHEANCES_CRON: z.string().default('0 7 * * *'),
     // Badge « Vendeur fiable » : note moyenne et nombre de notes minimum [À DÉFINIR].
     BADGE_NOTE_MIN: z.coerce.number().min(1).max(5).default(4),
     BADGE_NOTES_MIN: z.coerce.number().int().min(1).default(5),

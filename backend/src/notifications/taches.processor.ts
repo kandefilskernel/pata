@@ -6,7 +6,9 @@ import type { Job } from 'bullmq';
 import { and, asc, eq, gt, isNotNull, lt, sql } from 'drizzle-orm';
 import type { Env } from '../config/env.js';
 import type { Database } from '../db/database.js';
-import { commandesGroupees, demandes, notifications, vendeurs } from '../db/schema.js';
+import { alias } from 'drizzle-orm/pg-core';
+import { jourLocal } from '../carnet/etat-credit.js';
+import { commandesGroupees, credits, demandes, notifications, paiementsCredit, prets, vendeurs } from '../db/schema.js';
 import { AlerteService } from './alerte.service.js';
 import { FILE_DIFFUSION, FILE_TACHES, MESSAGE, OPTIONS_TRAVAIL } from './files.js';
 import { InjectQueue } from '@nestjs/bullmq';
@@ -15,6 +17,10 @@ import type { Queue } from 'bullmq';
 export const TACHE_RAPPEL_STOCK = 'rappel-stock';
 export const TACHE_EXPIRATION = 'expiration-demandes';
 export const TACHE_CLOTURE_COMMANDES = 'cloture-commandes';
+export const TACHE_ECHEANCES = 'echeances';
+
+const preteurs = alias(vendeurs, 'preteurs');
+const emprunteurs = alias(vendeurs, 'emprunteurs');
 
 const TAILLE_LOT = 500;
 
@@ -36,6 +42,7 @@ export class TachesProcessor extends WorkerHost {
     if (job.name === TACHE_RAPPEL_STOCK) return this.rappelStock();
     if (job.name === TACHE_EXPIRATION) return this.expirerDemandes();
     if (job.name === TACHE_CLOTURE_COMMANDES) return this.cloturerCommandes();
+    if (job.name === TACHE_ECHEANCES) return this.echeances();
   }
 
   /** À la date limite, la commande groupée part toute seule chez le grossiste. */
@@ -80,6 +87,65 @@ export class TachesProcessor extends WorkerHost {
       total += lot.length;
     }
     this.logger.log(`Rappel de stock envoyé à ${total} vendeur(s)`);
+  }
+
+  /**
+   * Chaque matin : « 3 clients doivent vous payer aujourd'hui » (push au vendeur ; Pata n'écrit
+   * jamais au client), et les prêts à rendre aujourd'hui (push, SMS de secours pour l'emprunteur).
+   */
+  private async echeances(): Promise<void> {
+    const aujourdhui = jourLocal();
+    const paye = this.db
+      .select({ creditId: paiementsCredit.creditId, total: sql<number>`sum(${paiementsCredit.montant})`.as('total') })
+      .from(paiementsCredit)
+      .groupBy(paiementsCredit.creditId)
+      .as('paye');
+    const dus = await this.db
+      .select({
+        vendeur: vendeurs,
+        nombre: sql<number>`count(*)::int`,
+        reste: sql<number>`sum(${credits.montant} - coalesce(${paye.total}, 0))::int`,
+      })
+      .from(credits)
+      .innerJoin(vendeurs, eq(vendeurs.id, credits.vendeurId))
+      .leftJoin(paye, eq(paye.creditId, credits.id))
+      .where(and(eq(credits.echeance, aujourdhui), sql`${credits.montant} > coalesce(${paye.total}, 0)`))
+      .groupBy(vendeurs.id);
+    for (const { vendeur, nombre, reste } of dus) {
+      await this.db.insert(notifications).values({ vendeurId: vendeur.id, type: 'credit' });
+      await this.alertes.prevenir([vendeur], {
+        titre: nombre > 1 ? `${nombre} clients doivent vous payer aujourd’hui` : 'Un client doit vous payer aujourd’hui',
+        corps: `${reste.toLocaleString('fr-FR')} FC en tout. Touchez pour les relancer.`,
+        donnees: { type: 'credit' },
+      });
+    }
+
+    const aRendre = await this.db
+      .select({ pret: prets, preteur: preteurs, emprunteur: emprunteurs })
+      .from(prets)
+      .innerJoin(preteurs, eq(preteurs.id, prets.preteurId))
+      .innerJoin(emprunteurs, eq(emprunteurs.id, prets.emprunteurId))
+      .where(and(eq(prets.statut, 'en_cours'), eq(prets.echeance, aujourdhui)));
+    for (const { pret, preteur, emprunteur } of aRendre) {
+      const donnees = { type: 'pret', pretId: pret.id };
+      await this.db.insert(notifications).values([
+        { vendeurId: emprunteur.id, type: 'pret', pretId: pret.id },
+        { vendeurId: preteur.id, type: 'pret', pretId: pret.id },
+      ]);
+      await this.alertes.prevenir(
+        [emprunteur],
+        { titre: `À rendre aujourd’hui à ${preteur.nom} : ${pret.objet}`, corps: 'Prêt de marchandise', donnees },
+        `Pata : vous avez promis de rendre aujourd’hui ${pret.objet} à ${preteur.nom}.`,
+      );
+      await this.alertes.prevenir([preteur], {
+        titre: `${emprunteur.nom} doit vous rendre aujourd’hui : ${pret.objet}`,
+        corps: 'Quand c’est rendu, notez-le dans Pata',
+        donnees,
+      });
+    }
+    if (dus.length + aRendre.length > 0) {
+      this.logger.log(`Échéances du ${aujourdhui} : ${dus.length} vendeur(s) à payer, ${aRendre.length} prêt(s) à rendre`);
+    }
   }
 
   private async expirerDemandes(): Promise<void> {

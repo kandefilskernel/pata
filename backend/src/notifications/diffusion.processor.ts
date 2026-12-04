@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import type { Job } from 'bullmq';
-import { and, count, eq, exists, isNotNull, ne, or, sql } from 'drizzle-orm';
+import { and, count, eq, exists, gte, isNotNull, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from '../db/database.js';
 import {
@@ -11,6 +11,7 @@ import {
   marches,
   notifications,
   participations,
+  prets,
   produits,
   recommandations,
   reponses,
@@ -25,6 +26,7 @@ import {
   type TravailCommande,
   type TravailDiffusion,
   type TravailPenurie,
+  type TravailPret,
   type TravailRecommandation,
   type TravailReponse,
 } from './files.js';
@@ -33,6 +35,8 @@ const auteurs = alias(vendeurs, 'auteurs');
 const sources = alias(vendeurs, 'sources');
 const destinations = alias(vendeurs, 'destinations');
 const grossistes = alias(vendeurs, 'grossistes');
+const preteurs = alias(vendeurs, 'preteurs');
+const emprunteurs = alias(vendeurs, 'emprunteurs');
 
 /** Messages aux vendeurs, envoyés en arrière-plan (push, ou SMS quand c'est urgent). */
 @Processor(FILE_DIFFUSION, { concurrency: 5 })
@@ -64,6 +68,10 @@ export class DiffusionProcessor extends WorkerHost {
       case MESSAGE.commandeLivree:
       case MESSAGE.commandeAnnulee:
         return this.commande(job.name, job.data as TravailCommande);
+      case MESSAGE.pret:
+      case MESSAGE.pretReponse:
+      case MESSAGE.pretRendu:
+        return this.pret(job.name, job.data as TravailPret, new Date(job.timestamp));
     }
   }
 
@@ -334,6 +342,61 @@ export class DiffusionProcessor extends WorkerHost {
       corps: `${nombre} vendeur${nombre > 1 ? 's' : ''} du marché en ${nombre > 1 ? 'ont' : 'a'}.`,
       donnees: { type: 'alerte', produitId },
     });
+  }
+
+  /**
+   * Prêts de marchandise : l'emprunteur est prévenu du prêt (push, SMS s'il n'a pas le push :
+   * il doit confirmer), le prêteur de sa réponse, l'emprunteur du retour noté.
+   */
+  private async pret(etape: string, { pretId }: TravailPret, depuis: Date): Promise<void> {
+    const [ligne] = await this.db
+      .select({ pret: prets, preteur: preteurs, emprunteur: emprunteurs })
+      .from(prets)
+      .innerJoin(preteurs, eq(preteurs.id, prets.preteurId))
+      .innerJoin(emprunteurs, eq(emprunteurs.id, prets.emprunteurId))
+      .where(eq(prets.id, pretId));
+    if (!ligne) return;
+    const { pret, preteur, emprunteur } = ligne;
+    const destinataire = etape === MESSAGE.pretReponse ? preteur : emprunteur;
+
+    // Travail réessayé après avoir déjà écrit la notification : on ne la double pas.
+    const [deja] = await this.db
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.vendeurId, destinataire.id),
+          eq(notifications.pretId, pretId),
+          gte(notifications.creeLe, depuis),
+        ),
+      )
+      .limit(1);
+    if (deja) return;
+    await this.db.insert(notifications).values({ vendeurId: destinataire.id, type: 'pret', pretId });
+
+    const donnees = { type: 'pret', pretId };
+    if (etape === MESSAGE.pret) {
+      await this.alertes.prevenir(
+        [emprunteur],
+        { titre: `${preteur.nom} vous a prêté : ${pret.objet}`, corps: 'Confirmez dans Pata que vous l’avez reçu', donnees },
+        `Pata : ${preteur.nom} note vous avoir prêté ${pret.objet}. Confirmez dans Pata que vous l’avez reçu.`,
+      );
+    } else if (etape === MESSAGE.pretReponse) {
+      await this.alertes.prevenir([preteur], {
+        titre:
+          pret.statut === 'en_cours'
+            ? `${emprunteur.nom} confirme avoir reçu : ${pret.objet}`
+            : `${emprunteur.nom} dit ne pas avoir reçu : ${pret.objet}`,
+        corps: pret.statut === 'en_cours' ? 'Le prêt est noté dans votre carnet' : 'Appelez-le pour en parler',
+        donnees,
+      });
+    } else {
+      await this.alertes.prevenir([emprunteur], {
+        titre: `${preteur.nom} a noté que vous avez rendu : ${pret.objet}`,
+        corps: 'Merci pour l’entraide',
+        donnees,
+      });
+    }
   }
 
   private async chargerRecommandation(id: string) {

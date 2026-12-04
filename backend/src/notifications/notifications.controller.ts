@@ -8,6 +8,7 @@ import {
   commandesGroupees,
   demandes,
   notifications,
+  prets,
   produits,
   recommandations,
   reponses,
@@ -77,9 +78,17 @@ export class NotificationsController {
         },
       ]),
     );
+    const idsPrets = [...new Set(liste.map((n) => n.pretId).filter((v): v is string => Boolean(v)))];
+    const prs = idsPrets.length ? await this.db.select().from(prets).where(inArray(prets.id, idsPrets)) : [];
+    const idsAutres = prs.flatMap((p) => [p.preteurId, p.emprunteurId]).filter((id) => !idsVendeurs.includes(id));
+    if (idsAutres.length) {
+      vends.push(...(await this.db.select().from(vendeurs).where(inArray(vendeurs.id, [...new Set(idsAutres)]))));
+      idsVendeurs.push(...new Set(idsAutres));
+    }
     const reputations = await this.reputation.de(idsVendeurs);
 
     const parId = <T extends { id: string }>(lignes: T[]) => new Map(lignes.map((l) => [l.id, l]));
+    const pretParId = parId(prs);
     const [recoParId, repParId, demParId, prodParId, vendParId] = [
       parId(recos),
       parId(reps),
@@ -104,6 +113,21 @@ export class NotificationsController {
       };
     };
 
+    const pretNotif = (id: string | null) => {
+      const p = id ? pretParId.get(id) : undefined;
+      if (!p) return null;
+      const jePrete = p.preteurId === moi.id;
+      return {
+        id: p.id,
+        role: jePrete ? 'prete' : 'emprunte',
+        collegue: collegue(jePrete ? p.emprunteurId : p.preteurId),
+        objet: p.objet,
+        valeur: p.valeur,
+        echeance: p.echeance,
+        statut: p.statut,
+      };
+    };
+
     return liste.map((n) => {
       const reco = n.recommandationId ? recoParId.get(n.recommandationId) : undefined;
       const rep = n.reponseId ? repParId.get(n.reponseId) : undefined;
@@ -125,6 +149,7 @@ export class NotificationsController {
           : null,
         produit: n.produitId ? (prodParId.get(n.produitId) ?? null) : null,
         commande: n.commandeId ? (commandeParId.get(n.commandeId) ?? null) : null,
+        pret: pretNotif(n.pretId),
       };
     });
   }

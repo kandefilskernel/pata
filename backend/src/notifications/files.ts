@@ -20,7 +20,18 @@ export const MESSAGE = {
   commandePrix: 'commande-prix',
   commandeLivree: 'commande-livree',
   commandeAnnulee: 'commande-annulee',
+  // Prêts de marchandise entre vendeurs
+  /** Un collègue me prête : je confirme que j'ai reçu */
+  pret: 'pret',
+  /** L'emprunteur a confirmé (ou non) */
+  pretReponse: 'pret-reponse',
+  /** Le prêteur a noté que c'est rendu */
+  pretRendu: 'pret-rendu',
 } as const;
+
+export interface TravailPret {
+  pretId: string;
+}
 
 export interface TravailCommande {
   commandeId: string;

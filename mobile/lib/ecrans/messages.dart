@@ -9,6 +9,7 @@ import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import 'carnet.dart';
 import 'client_cherche.dart';
 import 'commandes.dart';
 import 'demandes_reseau.dart';
@@ -169,6 +170,27 @@ class _CarteMessage extends StatelessWidget {
               statutCommande(context, commande),
               if (commande['prixUnitaire'] != null) context.t('prix_unitaire', {'prix': commande['prixUnitaire']}),
             ].join(' · '),
+            suite: const Icon(Icons.chevron_right, color: Couleurs.gris),
+          ),
+        );
+
+      // Prêt de marchandise : à confirmer, confirmé, rendu ou à rendre aujourd'hui.
+      case 'pret':
+        final pret = message['pret'] as Map<String, dynamic>?;
+        if (pret == null) return const SizedBox.shrink();
+        return InkWell(
+          onTap: () => ouvrir(const CarnetEcran(ongletPrets: true)),
+          child: CartePret(pret: pret, bordure: bordure),
+        );
+
+      // Des clients doivent payer aujourd'hui.
+      case 'credit':
+        return Carte(
+          bordure: bordure,
+          onTap: () => ouvrir(const CarnetEcran()),
+          child: _Ligne(
+            titre: context.t('credit_message'),
+            sousTitre: context.t('credit_message_sous'),
             suite: const Icon(Icons.chevron_right, color: Couleurs.gris),
           ),
         );

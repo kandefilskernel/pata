@@ -41,6 +41,8 @@ class ApiClient {
   Future<dynamic> put(String chemin, Object corps) =>
       _envoyer(() => _http.put(_uri(chemin), headers: _entetes, body: jsonEncode(corps)));
 
+  Future<dynamic> delete(String chemin) => _envoyer(() => _http.delete(_uri(chemin), headers: _entetes));
+
   Future<dynamic> patch(String chemin, Object corps) =>
       _envoyer(() => _http.patch(_uri(chemin), headers: _entetes, body: jsonEncode(corps)));
 

@@ -16,6 +16,9 @@ class TypeEnvoi {
   // Étape 2 : répondre et envoyer un client doivent marcher même sans réseau.
   static const reponse = 'reponse';
   static const recommandation = 'recommandation';
+  // Carnet de crédit client : noté à l'étal, même sans réseau.
+  static const credit = 'credit';
+  static const paiementCredit = 'paiement_credit';
 }
 
 /// File d'envoi hors-ligne (architecture, section 4) :
@@ -55,8 +58,16 @@ class Synchro extends ChangeNotifier {
   }
 
   /// Envoie la file dans l'ordre ; s'arrête au premier problème de réseau.
-  Future<void> envoyer() async {
-    if (_enCours || _api.jeton == null) return;
+  /// Si un envoi est déjà en cours, attend qu'il finisse (un écran peut alors relire le serveur à jour).
+  Future<void> envoyer() {
+    if (_api.jeton == null) return Future.value();
+    return _envoi ??= _envoyerFile().whenComplete(() => _envoi = null);
+  }
+
+  Future<void>? _envoi;
+
+  Future<void> _envoyerFile() async {
+    if (_enCours) return;
     _enCours = true;
     try {
       for (;;) {
@@ -101,6 +112,10 @@ class Synchro extends ChangeNotifier {
         await _api.put('/demandes/${d['demandeId']}/reponse', {'disponible': d['disponible']});
       case TypeEnvoi.recommandation:
         await _api.post('/recommandations', d);
+      case TypeEnvoi.credit:
+        await _api.post('/credits', d);
+      case TypeEnvoi.paiementCredit:
+        await _api.post('/credits/${d['creditId']}/paiements', {'id': d['id'], 'montant': d['montant']});
     }
   }
 

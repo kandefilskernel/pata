@@ -1,0 +1,1093 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4db32c53-5b54-4f31-b8cc-773a70735183",
+  "prevIds": [
+    "bdacb1e0-29bb-4b2a-9556-c5fa9cbeb6ac"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "statut_pret"
+      ],
+      "writes": [
+        "s|enum|public.statut_pret",
+        "n|enum|public.statut_pret",
+        "e|enum|public.statut_pret",
+        "n|type|public.statut_pret"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "type_notification"
+      ],
+      "writes": [
+        "s|enum|public.type_notification"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "credits"
+      ],
+      "writes": [
+        "s|tbl|public.credits",
+        "n|tbl|public.credits",
+        "e|tbl|public.credits",
+        "n|rel|public.credits",
+        "n|type|public.credits",
+        "n|rel|public.credits_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "paiements_credit"
+      ],
+      "writes": [
+        "s|tbl|public.paiements_credit",
+        "n|tbl|public.paiements_credit",
+        "e|tbl|public.paiements_credit",
+        "n|rel|public.paiements_credit",
+        "n|type|public.paiements_credit",
+        "n|rel|public.paiements_credit_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "prets"
+      ],
+      "writes": [
+        "s|tbl|public.prets",
+        "n|tbl|public.prets",
+        "e|tbl|public.prets",
+        "n|rel|public.prets",
+        "n|type|public.prets",
+        "n|rel|public.prets_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.statut_pret"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "notifications",
+        "pret_id"
+      ],
+      "writes": [
+        "s|col|public.notifications.pret_id",
+        "n|col|public.notifications.pret_id",
+        "e|col|public.notifications.pret_id"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "credits",
+        "credits_vendeur_idx"
+      ],
+      "writes": [
+        "s|idx|public.credits_vendeur_idx",
+        "n|idx|public.credits_vendeur_idx",
+        "e|idx|public.credits_vendeur_idx",
+        "n|rel|public.credits_vendeur_idx"
+      ],
+      "reads": [
+        "n|tbl|public.credits",
+        "n|sch|public",
+        "n|col|public.credits.vendeur_id",
+        "n|col|public.credits.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "credits",
+        "credits_echeance_idx"
+      ],
+      "writes": [
+        "s|idx|public.credits_echeance_idx",
+        "n|idx|public.credits_echeance_idx",
+        "e|idx|public.credits_echeance_idx",
+        "n|rel|public.credits_echeance_idx"
+      ],
+      "reads": [
+        "n|tbl|public.credits",
+        "n|sch|public",
+        "n|col|public.credits.echeance"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "paiements_credit",
+        "paiements_credit_idx"
+      ],
+      "writes": [
+        "s|idx|public.paiements_credit_idx",
+        "n|idx|public.paiements_credit_idx",
+        "e|idx|public.paiements_credit_idx",
+        "n|rel|public.paiements_credit_idx"
+      ],
+      "reads": [
+        "n|tbl|public.paiements_credit",
+        "n|sch|public",
+        "n|col|public.paiements_credit.credit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "prets",
+        "prets_preteur_idx"
+      ],
+      "writes": [
+        "s|idx|public.prets_preteur_idx",
+        "n|idx|public.prets_preteur_idx",
+        "e|idx|public.prets_preteur_idx",
+        "n|rel|public.prets_preteur_idx"
+      ],
+      "reads": [
+        "n|tbl|public.prets",
+        "n|sch|public",
+        "n|col|public.prets.preteur_id",
+        "n|col|public.prets.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "prets",
+        "prets_emprunteur_idx"
+      ],
+      "writes": [
+        "s|idx|public.prets_emprunteur_idx",
+        "n|idx|public.prets_emprunteur_idx",
+        "e|idx|public.prets_emprunteur_idx",
+        "n|rel|public.prets_emprunteur_idx"
+      ],
+      "reads": [
+        "n|tbl|public.prets",
+        "n|sch|public",
+        "n|col|public.prets.emprunteur_id",
+        "n|col|public.prets.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "prets",
+        "prets_statut_echeance_idx"
+      ],
+      "writes": [
+        "s|idx|public.prets_statut_echeance_idx",
+        "n|idx|public.prets_statut_echeance_idx",
+        "e|idx|public.prets_statut_echeance_idx",
+        "n|rel|public.prets_statut_echeance_idx"
+      ],
+      "reads": [
+        "n|tbl|public.prets",
+        "n|sch|public",
+        "n|col|public.prets.statut",
+        "n|col|public.prets.echeance"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "credits"
+      ],
+      "writes": [
+        "s|fk|public.credits.credits_vendeur_id_vendeurs_id_fkey",
+        "n|fk|public.credits.credits_vendeur_id_vendeurs_id_fkey",
+        "e|fk|public.credits.credits_vendeur_id_vendeurs_id_fkey",
+        "n|con|public.credits.credits_vendeur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.credits",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.credits.vendeur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "notifications"
+      ],
+      "writes": [
+        "s|fk|public.notifications.notifications_pret_id_prets_id_fkey",
+        "n|fk|public.notifications.notifications_pret_id_prets_id_fkey",
+        "e|fk|public.notifications.notifications_pret_id_prets_id_fkey",
+        "n|con|public.notifications.notifications_pret_id_prets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public",
+        "n|tbl|public.prets",
+        "n|sch|public",
+        "n|col|public.notifications.pret_id",
+        "n|col|public.prets.id",
+        "e|uniqueness|public.prets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "paiements_credit"
+      ],
+      "writes": [
+        "s|fk|public.paiements_credit.paiements_credit_credit_id_credits_id_fkey",
+        "n|fk|public.paiements_credit.paiements_credit_credit_id_credits_id_fkey",
+        "e|fk|public.paiements_credit.paiements_credit_credit_id_credits_id_fkey",
+        "n|con|public.paiements_credit.paiements_credit_credit_id_credits_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.paiements_credit",
+        "n|sch|public",
+        "n|tbl|public.credits",
+        "n|sch|public",
+        "n|col|public.paiements_credit.credit_id",
+        "n|col|public.credits.id",
+        "e|uniqueness|public.credits.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "prets"
+      ],
+      "writes": [
+        "s|fk|public.prets.prets_preteur_id_vendeurs_id_fkey",
+        "n|fk|public.prets.prets_preteur_id_vendeurs_id_fkey",
+        "e|fk|public.prets.prets_preteur_id_vendeurs_id_fkey",
+        "n|con|public.prets.prets_preteur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.prets",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.prets.preteur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "prets"
+      ],
+      "writes": [
+        "s|fk|public.prets.prets_emprunteur_id_vendeurs_id_fkey",
+        "n|fk|public.prets.prets_emprunteur_id_vendeurs_id_fkey",
+        "e|fk|public.prets.prets_emprunteur_id_vendeurs_id_fkey",
+        "n|con|public.prets.prets_emprunteur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.prets",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.prets.emprunteur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "credits",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "paiements_credit",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "prets",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "statut_pret",
+        "values": [
+          "en_attente",
+          "en_cours",
+          "refuse",
+          "rendu"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credits",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credits",
+        "name": "vendeur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credits",
+        "name": "client_nom",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credits",
+        "name": "client_telephone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credits",
+        "name": "objet",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credits",
+        "name": "montant",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credits",
+        "name": "echeance",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credits",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "pret_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_credit",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_credit",
+        "name": "credit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_credit",
+        "name": "montant",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_credit",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "preteur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "emprunteur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "objet",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "valeur",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "echeance",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "statut",
+        "type": "statut_pret",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'en_attente'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "rendu_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credits",
+        "name": "credits_vendeur_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "vendeur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credits",
+        "name": "credits_echeance_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "echeance",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_credit",
+        "name": "paiements_credit_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "credit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "prets_preteur_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "preteur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "prets_emprunteur_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "emprunteur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "prets_statut_echeance_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "statut",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "echeance",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credits",
+        "name": "credits_vendeur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "vendeur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "notifications_pret_id_prets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "pret_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "prets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_credit",
+        "name": "paiements_credit_credit_id_credits_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "credit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credits",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "prets_preteur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "preteur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "prets_emprunteur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "emprunteur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credits",
+        "name": "credits_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_credit",
+        "name": "paiements_credit_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prets",
+        "name": "prets_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credits",
+        "name": "credits_montant_positif",
+        "value": "\"montant\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_credit",
+        "name": "paiements_montant_positif",
+        "value": "\"montant\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"type_notification\"]",
+      "set": {
+        "values": [
+          "demande",
+          "reponse",
+          "rappel_stock",
+          "alerte",
+          "recommandation",
+          "commande",
+          "pret",
+          "credit"
+        ]
+      }
+    }
+  ]
+}

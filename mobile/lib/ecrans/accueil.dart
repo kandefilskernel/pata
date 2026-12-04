@@ -10,6 +10,7 @@ import '../etat/stock_etat.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import 'carnet.dart';
 import 'client_cherche.dart';
 import 'commandes.dart';
 import 'demandes_reseau.dart';
@@ -30,6 +31,8 @@ class _AccueilEcranState extends State<AccueilEcran> {
   int _nonLus = 0;
   int _demandesEnAttente = 0;
   int _commandesOuvertes = 0;
+  int _onMeDoit = 0;
+  int _pretsAConfirmer = 0;
 
   @override
   void initState() {
@@ -46,8 +49,12 @@ class _AccueilEcranState extends State<AccueilEcran> {
       final liste = await api.get('/notifications') as List<dynamic>;
       final demandes = await api.get('/demandes/recues') as List<dynamic>;
       final commandes = await api.get('/commandes') as List<dynamic>;
+      final credits = await api.get('/credits') as List<dynamic>;
+      final prets = await api.get('/prets') as List<dynamic>;
       if (mounted) {
         setState(() {
+          _onMeDoit = credits.fold<int>(0, (total, c) => total + (c['reste'] as int));
+          _pretsAConfirmer = prets.where((p) => p['role'] == 'emprunte' && p['statut'] == 'en_attente').length;
           _nonLus = liste.where((n) => n['lue'] != true).length;
           _demandesEnAttente = demandes.where((d) => d['statut'] == 'ouverte' && d['maReponse'] == null).length;
           _commandesOuvertes = commandes.where((c) => c['statut'] == 'ouverte').length;
@@ -156,6 +163,32 @@ class _AccueilEcranState extends State<AccueilEcran> {
                           _commandesOuvertes > 0
                               ? context.t('commandes_ouvertes', {'n': _commandesOuvertes})
                               : context.t('commandes_intro'),
+                          style: const TextStyle(fontSize: 16, color: Couleurs.gris),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Carte(
+              couleur: _pretsAConfirmer > 0 ? Couleurs.orangeClair : Colors.white,
+              bordure: _pretsAConfirmer > 0 ? Couleurs.orange : Couleurs.bordure,
+              onTap: () => _ouvrir(CarnetEcran(ongletPrets: _pretsAConfirmer > 0)),
+              child: Row(
+                children: [
+                  const Icon(Icons.menu_book_outlined, size: 30, color: Couleurs.vert),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(context.t('carnet'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                        Text(
+                          _pretsAConfirmer > 0
+                              ? context.t('pret_a_confirmer')
+                              : (_onMeDoit > 0 ? context.t('on_me_doit', {'montant': fc(_onMeDoit)}) : context.t('carnet_intro')),
                           style: const TextStyle(fontSize: 16, color: Couleurs.gris),
                         ),
                       ],

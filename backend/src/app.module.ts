@@ -6,6 +6,7 @@ import { DrizzleModule } from '@nestjs/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CarnetModule } from './carnet/carnet.module.js';
 import { CommandesModule } from './commandes/commandes.module.js';
 import { validateEnv, type Env } from './config/env.js';
 import { DemandesModule } from './demandes/demandes.module.js';
@@ -56,6 +57,7 @@ import { VendeursModule } from './vendeurs/vendeurs.module.js';
     RecommandationsModule, // étape 2 : dépannages, notes, badge, primes
     CommandesModule, // étape 3 : commandes groupées
     AdminModule, // étape 3 : marchés, catégories, modération, tableaux de bord
+    CarnetModule, // ajout du 4 décembre 2026 : crédits des clients, prêts entre vendeurs
   ],
 })
 export class AppModule {}
