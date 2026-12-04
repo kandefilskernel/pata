@@ -116,7 +116,9 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
 
   Widget _ecranFormulaire(BuildContext context) {
     final session = context.watch<Session>();
-    String? requis(String? v) => (v == null || v.trim().isEmpty) ? context.t('champ_requis') : null;
+    // validate() (appelé par _continuer(), hors d'un build) tourne les validateurs : context.t()
+    // s'y plante (« listen » hors de l'arbre des widgets) — tHorsBuild() lit la langue sans s'y abonner.
+    String? requis(String? v) => (v == null || v.trim().isEmpty) ? context.tHorsBuild('champ_requis') : null;
 
     return Form(
       key: _formulaire,
@@ -160,8 +162,9 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
               controller: _telephone,
               keyboardType: TextInputType.phone,
               style: const TextStyle(fontSize: 20),
-              validator: (v) =>
-                  (v == null || v.replaceAll(RegExp(r'\D'), '').length < 9) ? context.t('numero_invalide') : null,
+              validator: (v) => (v == null || v.replaceAll(RegExp(r'\D'), '').length < 9)
+                  ? context.tHorsBuild('numero_invalide')
+                  : null,
             ),
           ],
           if (!_reconnexion(session)) ..._champsProfil(context, requis),
