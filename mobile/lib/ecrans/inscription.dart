@@ -69,10 +69,12 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
     await _executer(() async {
       final session = context.read<Session>();
       await session.verifierCode(_telephone.text, _code.text.trim());
+      // Ce numéro a déjà un compte complet (reconnexion, ou saisie par erreur du numéro d'une
+      // collègue) : on ne touche pas à son profil, même si le formulaire a été rempli.
+      if (session.profilComplet) return;
       if (_profilSaisi) return _terminer();
-      // Reconnexion : le profil du serveur est gardé tel quel (rien de vide n'est renvoyé).
       // Profil encore incomplet : retour au formulaire pour le finir.
-      if (!session.profilComplet && mounted) setState(() => _etapeCode = false);
+      if (mounted) setState(() => _etapeCode = false);
     });
   }
 
