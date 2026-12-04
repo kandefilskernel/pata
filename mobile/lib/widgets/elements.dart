@@ -131,26 +131,34 @@ class BoutonsContact extends StatelessWidget {
         // de message sans avoir à lire.
         Expanded(
           child: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
             onPressed: ouvert ? () => launchUrl(Uri(scheme: 'tel', path: telephone)) : null,
             icon: Icon(ouvert ? Icons.phone : Icons.phone_disabled, size: 24),
-            label: Text(context.t(ouvert ? 'appeler' : 'ferme')),
+            label: _surUneLigne(context.t(ouvert ? 'appeler' : 'ferme')),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12)),
             onPressed: () => launchUrl(
               Uri.parse('https://wa.me/${telephone.replaceAll('+', '')}'),
               mode: LaunchMode.externalApplication,
             ),
             icon: const Icon(Icons.chat_outlined, size: 24),
-            label: Text(context.t('whatsapp')),
+            label: _surUneLigne(context.t('whatsapp')),
           ),
         ),
       ],
     );
   }
+
+  /// Le mot ne se coupe jamais en deux (« WhatsAp / p ») : sur un petit téléphone, il rétrécit un peu.
+  static Widget _surUneLigne(String texte) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(texte, maxLines: 1, softWrap: false));
 }
 
 /// « Note 4,8 sur 5 » et le badge « Vendeur fiable » (section 5.2).

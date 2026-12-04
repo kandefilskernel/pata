@@ -78,6 +78,9 @@ class StockEtat extends ChangeNotifier {
       notifyListeners();
     } on HorsLigneException {
       // On garde ce que le téléphone connaît.
+    } on ApiException {
+      // Session tombée (401, la session s'en occupe) ou autre refus : on garde aussi ce que
+      // le téléphone connaît, sans laisser l'erreur remonter jusqu'à l'écran.
     }
   }
 

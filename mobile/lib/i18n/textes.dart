@@ -28,7 +28,7 @@ const Map<String, Map<String, String>> _textes = {
     'renvoyer_code': 'Renvoyer le code',
     'session_terminee': 'Reconnectez-vous',
     'reconnexion_intro':
-        'Votre profil, votre stock et vos notes sont gardés. Touchez « Continuer » : un nouveau code arrive par SMS.',
+        'Votre profil, votre stock et vos notes sont gardés. Touchez « Continuer » : un nouveau code arrive par SMS.',
     'aucun_redirige': 'Aucun client redirigé aujourd’hui',
     'un_redirige': '1 client redirigé aujourd’hui',
     'clients_rediriges': '{n} clients redirigés aujourd’hui',
