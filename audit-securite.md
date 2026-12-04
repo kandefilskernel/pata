@@ -32,6 +32,7 @@ Le code est **solide et bien défendu**. Les points sensibles (authentification,
 - `JwtAuth.validate()` (rechargé à chaque requête) refuse le jeton si `ver` ≠ version en base.
 - Endpoint `POST /moi/deconnexion-globale` : incrémente la version → **tous les appareils** (celui-ci compris) sont déconnectés d'un coup, sans suspendre le compte. Idéal pour un téléphone perdu ou volé.
 - Côté Flutter, un 401 déclenche déjà la déconnexion automatique : un appareil au jeton périmé se déconnecte seul à la requête suivante.
+- Un jeton émis avant cette correction (sans `ver`) compte comme version 1 : personne n'est déconnecté au déploiement, et ces jetons tombent dès la première « déconnexion de tous les appareils ».
 - Tests ciblés : `src/auth/jwt-auth.provider.spec.ts`.
 
 **Reste conseillé avant la production** : raccourcir le `ttl` (p. ex. quelques jours) avec un vrai *refresh token*, pour que même sans « déconnexion globale » un jeton volé expire vite. La version de jeton ci-dessus fournit la révocation ; le TTL court réduit la fenêtre.

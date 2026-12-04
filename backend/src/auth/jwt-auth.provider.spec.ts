@@ -28,8 +28,13 @@ describe('JwtAuth.validate', () => {
     expect(await valider({ sub: 'v1', ver: 3 })).toBeNull();
   });
 
-  it('refuse un ancien jeton sans version', async () => {
+  it('accepte un ancien jeton sans version tant que le compte est en version 1 (pas de déconnexion au déploiement)', async () => {
     const valider = provider(vendeur({ jetonVersion: 1 }));
+    expect(await valider({ sub: 'v1' })).not.toBeNull();
+  });
+
+  it('refuse un ancien jeton sans version après une déconnexion de tous les appareils', async () => {
+    const valider = provider(vendeur({ jetonVersion: 2 }));
     expect(await valider({ sub: 'v1' })).toBeNull();
   });
 
