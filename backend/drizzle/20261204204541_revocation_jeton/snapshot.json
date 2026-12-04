@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "738dd83f-4d94-462f-a17f-742c2cd04154",
+  "prevIds": [
+    "defadcb2-8a6b-4e35-b1a4-18f0534599e9"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "vendeurs",
+        "jeton_version"
+      ],
+      "writes": [
+        "s|col|public.vendeurs.jeton_version",
+        "n|col|public.vendeurs.jeton_version",
+        "e|col|public.vendeurs.jeton_version"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vendeurs",
+        "name": "jeton_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

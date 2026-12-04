@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, eq, isNotNull, ne } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, ne, sql } from 'drizzle-orm';
 import type { Database } from '../db/database.js';
 import { vendeurs, type Vendeur } from '../db/schema.js';
 
@@ -25,6 +25,14 @@ export class VendeursRepository {
   async trouverParId(id: string): Promise<Vendeur | null> {
     const [vendeur] = await this.db.select().from(vendeurs).where(eq(vendeurs.id, id));
     return vendeur ?? null;
+  }
+
+  /** Déconnecte tous les appareils : les jetons déjà émis portent l'ancienne version et sont refusés. */
+  async revoquerJetons(id: string): Promise<void> {
+    await this.db
+      .update(vendeurs)
+      .set({ jetonVersion: sql`${vendeurs.jetonVersion} + 1` })
+      .where(eq(vendeurs.id, id));
   }
 
   async mettreAJour(id: string, changements: ChangementsProfil & { jetonPush?: string | null }): Promise<Vendeur> {

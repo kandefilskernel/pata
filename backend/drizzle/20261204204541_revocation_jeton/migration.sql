@@ -1,0 +1,1 @@
+ALTER TABLE "vendeurs" ADD COLUMN "jeton_version" integer DEFAULT 1 NOT NULL;

@@ -14,9 +14,14 @@ export class JwtAuth extends JwtBearerProvider<Vendeur> {
     registry.registerProvider(this);
   }
 
-  /** Un compte suspendu (section 11) perd l'accès tout de suite, même avec un jeton encore valable. */
-  protected async validate({ sub }: JwtClaims) {
+  /**
+   * Un compte suspendu (section 11) perd l'accès tout de suite, même avec un jeton encore valable.
+   * De même, un jeton dont la version ne correspond plus à celle du compte est refusé : c'est ainsi
+   * que « déconnecter tous les appareils » coupe les anciens jetons (téléphone perdu ou volé).
+   */
+  protected async validate({ sub, ver }: JwtClaims) {
     const vendeur = sub ? await this.vendeurs.trouverParId(sub) : null;
-    return vendeur && !vendeur.suspendu ? vendeur : null;
+    if (!vendeur || vendeur.suspendu) return null;
+    return ver === vendeur.jetonVersion ? vendeur : null;
   }
 }

@@ -47,7 +47,10 @@ export class AuthController {
     }
     const vendeur = await this.vendeurs.trouverOuCreer(telephone);
     if (vendeur.suspendu) throw new ForbiddenException('Compte suspendu. Contactez l’équipe Pata.');
-    const { accessToken, expiresIn } = await this.tokens.issue(vendeur.id);
+    // La version du jeton est vérifiée à chaque requête : la relever déconnecte les anciens appareils.
+    const { accessToken, expiresIn } = await this.tokens.issue(vendeur.id, {
+      claims: { ver: vendeur.jetonVersion },
+    });
     return { accessToken, expiresIn, vendeur: profilDto(vendeur) };
   }
 

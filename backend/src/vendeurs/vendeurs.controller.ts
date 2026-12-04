@@ -47,6 +47,16 @@ export class VendeursController {
     await this.vendeurs.mettreAJour(moi.id, { jetonPush: body.jeton });
   }
 
+  /**
+   * « Déconnecter tous les appareils » (téléphone perdu ou volé) : coupe tous les jetons déjà émis,
+   * y compris celui-ci. Il faudra se reconnecter par code SMS.
+   */
+  @Post('moi/deconnexion-globale')
+  @HttpCode(204)
+  async deconnexionGlobale(@CurrentUser() moi: Vendeur) {
+    await this.vendeurs.revoquerJetons(moi.id);
+  }
+
   @Get('vendeurs/proches')
   async proches(@CurrentUser() moi: Vendeur) {
     if (!moi.reseauActif) return []; // réciprocité : il faut partager pour voir

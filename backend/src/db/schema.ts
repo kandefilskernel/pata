@@ -79,6 +79,9 @@ export const vendeurs = pgTable(
     role: role().notNull().default('vendeur'),
     // Section 11 : suspension en cas de fraude. Un compte suspendu ne peut plus se connecter.
     suspendu: boolean().notNull().default(false),
+    // Révocation des jetons : chaque jeton porte cette version ; l'incrémenter déconnecte
+    // tous les appareils d'un coup (téléphone perdu ou volé), sans suspendre le compte.
+    jetonVersion: integer('jeton_version').notNull().default(1),
     creeLe: creeLe(),
   },
   (t) => [index('vendeurs_marche_reseau_idx').on(t.marcheId, t.reseauActif)],
