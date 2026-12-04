@@ -19,6 +19,7 @@ class TypeEnvoi {
   // Carnet de crédit client : noté à l'étal, même sans réseau.
   static const credit = 'credit';
   static const paiementCredit = 'paiement_credit';
+  static const caisse = 'caisse';
 }
 
 /// File d'envoi hors-ligne (architecture, section 4) :
@@ -116,6 +117,8 @@ class Synchro extends ChangeNotifier {
         await _api.post('/credits', d);
       case TypeEnvoi.paiementCredit:
         await _api.post('/credits/${d['creditId']}/paiements', {'id': d['id'], 'montant': d['montant']});
+      case TypeEnvoi.caisse:
+        await _api.post('/caisse', d);
     }
   }
 

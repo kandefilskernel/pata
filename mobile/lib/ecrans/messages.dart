@@ -195,6 +195,21 @@ class _CarteMessage extends StatelessWidget {
           ),
         );
 
+      // Likelemba : on m'a ajouté, c'est mon tour, ou il faut cotiser.
+      case 'likelemba':
+        final likelemba = message['likelemba'] as Map<String, dynamic>?;
+        if (likelemba == null) return const SizedBox.shrink();
+        return Carte(
+          bordure: bordure,
+          onTap: () => ouvrir(const CarnetEcran(ongletLikelemba: true)),
+          child: _Ligne(
+            titre: context.t('likelemba_message', {'nom': likelemba['nom']}),
+            sousTitre: '${fc(likelemba['montant'] as int)} ${context.t('par_${likelemba['frequence']}')} · '
+                '${context.t('likelemba_message_sous')}',
+            suite: const Icon(Icons.chevron_right, color: Couleurs.gris),
+          ),
+        );
+
       default:
         return Carte(bordure: bordure, child: Text(context.t('rappel_stock'), style: const TextStyle(fontSize: 18)));
     }

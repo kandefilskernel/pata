@@ -3,12 +3,24 @@ import { ConfigService } from '@nestjs/config';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import type { Job } from 'bullmq';
-import { and, asc, eq, gt, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, isNotNull, lt, lte, sql } from 'drizzle-orm';
 import type { Env } from '../config/env.js';
 import type { Database } from '../db/database.js';
 import { alias } from 'drizzle-orm/pg-core';
+import { position } from '../carnet/calendrier-likelemba.js';
 import { jourLocal } from '../carnet/etat-credit.js';
-import { commandesGroupees, credits, demandes, notifications, paiementsCredit, prets, vendeurs } from '../db/schema.js';
+import {
+  commandesGroupees,
+  cotisations,
+  credits,
+  demandes,
+  likelembas,
+  membresLikelemba,
+  notifications,
+  paiementsCredit,
+  prets,
+  vendeurs,
+} from '../db/schema.js';
 import { AlerteService } from './alerte.service.js';
 import { FILE_DIFFUSION, FILE_TACHES, MESSAGE, OPTIONS_TRAVAIL } from './files.js';
 import { InjectQueue } from '@nestjs/bullmq';
@@ -143,9 +155,56 @@ export class TachesProcessor extends WorkerHost {
         donnees,
       });
     }
-    if (dus.length + aRendre.length > 0) {
-      this.logger.log(`Échéances du ${aujourdhui} : ${dus.length} vendeur(s) à payer, ${aRendre.length} prêt(s) à rendre`);
+    const likelembasDuJour = await this.likelembasDuJour(aujourdhui);
+    if (dus.length + aRendre.length + likelembasDuJour > 0) {
+      this.logger.log(
+        `Échéances du ${aujourdhui} : ${dus.length} vendeur(s) à payer, ${aRendre.length} prêt(s) à rendre, ${likelembasDuJour} likelemba(s)`,
+      );
     }
+  }
+
+  /**
+   * Jour de cotisation : les membres qui n'ont pas encore cotisé sont rappelés,
+   * et celui dont c'est le tour est prévenu (push seulement). Renvoie le nombre de likelembas concernées.
+   */
+  private async likelembasDuJour(aujourdhui: string): Promise<number> {
+    const liste = await this.db.select().from(likelembas).where(lte(likelembas.debut, aujourdhui));
+    let total = 0;
+    for (const l of liste) {
+      const membres = await this.db
+        .select({ ordre: membresLikelemba.ordre, vendeur: vendeurs })
+        .from(membresLikelemba)
+        .innerJoin(vendeurs, eq(vendeurs.id, membresLikelemba.vendeurId))
+        .where(eq(membresLikelemba.likelembaId, l.id));
+      const pos = position(l.debut, l.frequence, membres.length, aujourdhui);
+      if (pos.terminee || pos.jourTour !== aujourdhui) continue;
+      const payes = await this.db
+        .select({ vendeurId: cotisations.vendeurId })
+        .from(cotisations)
+        .where(and(eq(cotisations.likelembaId, l.id), eq(cotisations.tour, pos.tour)));
+      const beneficiaire = membres.find((m) => m.ordre === pos.tour)?.vendeur;
+      if (!beneficiaire) continue;
+      const aCotiser = membres
+        .map((m) => m.vendeur)
+        .filter((v) => v.id !== beneficiaire.id && !payes.some((p) => p.vendeurId === v.id));
+
+      await this.db.insert(notifications).values(
+        [beneficiaire, ...aCotiser].map((v) => ({ vendeurId: v.id, type: 'likelemba' as const, likelembaId: l.id })),
+      );
+      const donnees = { type: 'likelemba', likelembaId: l.id };
+      await this.alertes.prevenir([beneficiaire], {
+        titre: `Likelemba « ${l.nom} » : c’est votre tour aujourd’hui`,
+        corps: `Vous recevez ${(l.montant * membres.length).toLocaleString('fr-FR')} FC`,
+        donnees,
+      });
+      await this.alertes.prevenir(aCotiser, {
+        titre: `Likelemba « ${l.nom} » : cotisez aujourd’hui`,
+        corps: `${l.montant.toLocaleString('fr-FR')} FC pour ${beneficiaire.nom}`,
+        donnees,
+      });
+      total++;
+    }
+    return total;
   }
 
   private async expirerDemandes(): Promise<void> {

@@ -10,32 +10,35 @@ import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import 'likelemba.dart';
 
 /// « Mon carnet » (ajout du 4 décembre 2026) : ce que les clients me doivent,
-/// et les prêts de marchandise entre collègues. Pata note seulement, il ne touche pas à l'argent.
+/// les prêts de marchandise entre collègues et la likelemba. Pata note seulement, il ne touche pas à l'argent.
 class CarnetEcran extends StatelessWidget {
-  const CarnetEcran({super.key, this.ongletPrets = false});
+  const CarnetEcran({super.key, this.ongletPrets = false, this.ongletLikelemba = false});
 
-  /// Ouvrir directement sur l'onglet « Prêts » (depuis un message).
+  /// Ouvrir directement sur l'onglet « Prêts » ou « Likelemba » (depuis un message).
   final bool ongletPrets;
+  final bool ongletLikelemba;
 
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
-      initialIndex: ongletPrets ? 1 : 0,
+      length: 3,
+      initialIndex: ongletLikelemba ? 2 : (ongletPrets ? 1 : 0),
       child: Scaffold(
         appBar: AppBar(
           title: Text(context.t('carnet')),
           bottom: TabBar(
-            labelStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             tabs: [
               Tab(icon: const Icon(Icons.people_outline), text: context.t('onglet_clients')),
               Tab(icon: const Icon(Icons.swap_horiz), text: context.t('onglet_prets')),
+              Tab(icon: const Icon(Icons.groups_outlined), text: context.t('onglet_likelemba')),
             ],
           ),
         ),
-        body: const SafeArea(child: TabBarView(children: [_OngletClients(), _OngletPrets()])),
+        body: const SafeArea(child: TabBarView(children: [_OngletClients(), _OngletPrets(), OngletLikelemba()])),
       ),
     );
   }
@@ -57,12 +60,12 @@ String jourCourt(String jour) {
   return morceaux.length == 3 ? '${morceaux[2]}/${morceaux[1]}' : jour;
 }
 
-String _versJour(DateTime d) =>
+String versJour(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 /// Liste qui se recharge, avec les messages « hors ligne » et « erreur » des autres écrans.
-class _Liste extends StatelessWidget {
-  const _Liste({required this.future, required this.recharger, required this.construire});
+class ListeRechargeable extends StatelessWidget {
+  const ListeRechargeable({super.key, required this.future, required this.recharger, required this.construire});
   final Future<List<Map<String, dynamic>>> future;
   final Future<void> Function() recharger;
   final List<Widget> Function(List<Map<String, dynamic>>) construire;
@@ -167,7 +170,7 @@ class _OngletClientsState extends State<_OngletClients> {
 
   @override
   Widget build(BuildContext context) {
-    return _Liste(
+    return ListeRechargeable(
       future: _credits,
       recharger: _recharger,
       construire: (credits) {
@@ -375,7 +378,7 @@ class _NouveauCreditEcranState extends State<NouveauCreditEcran> {
       if (_telephone.text.trim().isNotEmpty) 'clientTelephone': _telephone.text.trim(),
       if (_objet.text.trim().isNotEmpty) 'objet': _objet.text.trim(),
       'montant': int.parse(_montant.text),
-      if (_echeance != null) 'echeance': _versJour(_echeance!),
+      if (_echeance != null) 'echeance': versJour(_echeance!),
     });
     if (!mounted) return;
     annoncer(context, texte(langue, 'credit_note'));
@@ -398,7 +401,7 @@ class _NouveauCreditEcranState extends State<NouveauCreditEcran> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
           children: [
-            _Etiquette('nom_client'),
+            Etiquette('nom_client'),
             TextField(
               controller: _nom,
               textCapitalization: TextCapitalization.words,
@@ -406,7 +409,7 @@ class _NouveauCreditEcranState extends State<NouveauCreditEcran> {
               decoration: InputDecoration(hintText: context.t('ex_client')),
               onChanged: (_) => setState(() {}),
             ),
-            _Etiquette('montant_fc'),
+            Etiquette('montant_fc'),
             TextField(
               controller: _montant,
               keyboardType: TextInputType.number,
@@ -415,22 +418,22 @@ class _NouveauCreditEcranState extends State<NouveauCreditEcran> {
               decoration: const InputDecoration(suffixText: 'FC'),
               onChanged: (_) => setState(() {}),
             ),
-            _Etiquette('objet_credit'),
+            Etiquette('objet_credit'),
             TextField(
               controller: _objet,
               textCapitalization: TextCapitalization.sentences,
               style: const TextStyle(fontSize: 20),
               decoration: InputDecoration(hintText: context.t('ex_objet_credit')),
             ),
-            _Etiquette('telephone_client'),
+            Etiquette('telephone_client'),
             TextField(
               controller: _telephone,
               keyboardType: TextInputType.phone,
               style: const TextStyle(fontSize: 20),
               decoration: const InputDecoration(hintText: '+243'),
             ),
-            _Etiquette('il_paiera_le'),
-            _ChoixJour(valeur: _echeance, onChange: (d) => setState(() => _echeance = d)),
+            Etiquette('il_paiera_le'),
+            ChoixJour(valeur: _echeance, onChange: (d) => setState(() => _echeance = d)),
             const SizedBox(height: 28),
             FilledButton(onPressed: _valide ? _enregistrer : null, child: Text(context.t('enregistrer'))),
           ],
@@ -440,8 +443,8 @@ class _NouveauCreditEcranState extends State<NouveauCreditEcran> {
   }
 }
 
-class _Etiquette extends StatelessWidget {
-  const _Etiquette(this.cle);
+class Etiquette extends StatelessWidget {
+  const Etiquette(this.cle, {super.key});
   final String cle;
 
   @override
@@ -452,10 +455,12 @@ class _Etiquette extends StatelessWidget {
 }
 
 /// Bouton « Choisir le jour », et « Pas de date » pour l'enlever.
-class _ChoixJour extends StatelessWidget {
-  const _ChoixJour({required this.valeur, required this.onChange});
+class ChoixJour extends StatelessWidget {
+  const ChoixJour({super.key, required this.valeur, required this.onChange, this.facultatif = true});
   final DateTime? valeur;
   final ValueChanged<DateTime?> onChange;
+  /// false : pas de bouton « Pas de date » (le jour est obligatoire).
+  final bool facultatif;
 
   @override
   Widget build(BuildContext context) {
@@ -475,10 +480,10 @@ class _ChoixJour extends StatelessWidget {
               if (choisi != null) onChange(choisi);
             },
             icon: const Icon(Icons.event_outlined),
-            label: Text(jour == null ? context.t('choisir_jour') : jourCourt(_versJour(jour))),
+            label: Text(jour == null ? context.t('choisir_jour') : jourCourt(versJour(jour))),
           ),
         ),
-        if (jour != null) ...[
+        if (jour != null && facultatif) ...[
           const SizedBox(width: 10),
           TextButton(onPressed: () => onChange(null), child: Text(context.t('pas_de_date'))),
         ],
@@ -530,7 +535,7 @@ class _OngletPretsState extends State<_OngletPrets> {
   @override
   Widget build(BuildContext context) {
     final api = context.read<ApiClient>();
-    return _Liste(
+    return ListeRechargeable(
       future: _prets,
       recharger: _recharger,
       construire: (prets) => [
@@ -688,7 +693,7 @@ class _NouveauPretEcranState extends State<NouveauPretEcran> {
         'emprunteurId': _collegueId,
         'objet': _objet.text.trim(),
         if (_valeur.text.isNotEmpty) 'valeur': int.parse(_valeur.text),
-        if (_echeance != null) 'echeance': _versJour(_echeance!),
+        if (_echeance != null) 'echeance': versJour(_echeance!),
       });
       if (!mounted) return;
       annoncer(context, texte(session.langue, 'pret_note', {'nom': collegue['nom'] ?? ''}));
@@ -719,7 +724,7 @@ class _NouveauPretEcranState extends State<NouveauPretEcran> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
           children: [
-            _Etiquette('a_qui'),
+            Etiquette('a_qui'),
             if (collegues == null)
               const LinearProgressIndicator()
             else if (collegues.isEmpty)
@@ -738,7 +743,7 @@ class _NouveauPretEcranState extends State<NouveauPretEcran> {
                 ],
                 onChanged: (v) => setState(() => _collegueId = v),
               ),
-            _Etiquette('quoi_prete'),
+            Etiquette('quoi_prete'),
             TextField(
               controller: _objet,
               textCapitalization: TextCapitalization.sentences,
@@ -746,7 +751,7 @@ class _NouveauPretEcranState extends State<NouveauPretEcran> {
               decoration: InputDecoration(hintText: context.t('ex_pret')),
               onChanged: (_) => setState(() {}),
             ),
-            _Etiquette('valeur_facultative'),
+            Etiquette('valeur_facultative'),
             TextField(
               controller: _valeur,
               keyboardType: TextInputType.number,
@@ -754,8 +759,8 @@ class _NouveauPretEcranState extends State<NouveauPretEcran> {
               style: const TextStyle(fontSize: 20),
               decoration: const InputDecoration(suffixText: 'FC'),
             ),
-            _Etiquette('rendu_le'),
-            _ChoixJour(valeur: _echeance, onChange: (d) => setState(() => _echeance = d)),
+            Etiquette('rendu_le'),
+            ChoixJour(valeur: _echeance, onChange: (d) => setState(() => _echeance = d)),
             const SizedBox(height: 28),
             FilledButton(onPressed: valide && !_occupe ? _enregistrer : null, child: Text(context.t('enregistrer'))),
           ],

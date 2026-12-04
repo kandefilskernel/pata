@@ -8,6 +8,7 @@
  * commandes groupées auprès des grossistes (section 5.3).
  * Ajouts demandés le 4 décembre 2026, hors du cahier des charges : carnet de crédit client
  * et prêts de marchandise entre vendeurs. Pata ne détient aucun fonds : il note seulement.
+ * Puis : suivi de la likelemba (tontine) et petit cahier de caisse.
  */
 import { sql } from 'drizzle-orm';
 import {
@@ -35,6 +36,7 @@ export const typeNotification = pgEnum('type_notification', [
   'commande', // étape 3 : commandes groupées
   'pret', // prêt de marchandise : à accepter, accepté, rendu, échéance
   'credit', // des clients doivent payer aujourd'hui
+  'likelemba', // ajouté à une likelemba, jour de cotisation, c'est votre tour
 ]);
 export const langue = pgEnum('langue', ['fr', 'sw', 'ln']);
 /**
@@ -45,6 +47,9 @@ export const role = pgEnum('role', ['vendeur', 'grossiste', 'comite', 'admin']);
 export const statutCommande = pgEnum('statut_commande', ['ouverte', 'envoyee', 'livree', 'annulee']);
 /** en_attente : l'emprunteur n'a pas encore dit « Oui, j'ai reçu ». */
 export const statutPret = pgEnum('statut_pret', ['en_attente', 'en_cours', 'refuse', 'rendu']);
+export const frequenceLikelemba = pgEnum('frequence_likelemba', ['jour', 'semaine', 'mois']);
+/** vente : argent qui entre ; achat : marchandise achetée ; depense : transport, taxe, repas… */
+export const typeCaisse = pgEnum('type_caisse', ['vente', 'achat', 'depense']);
 
 const creeLe = () => timestamp('cree_le', { withTimezone: true }).notNull().defaultNow();
 
@@ -153,6 +158,7 @@ export const notifications = pgTable(
     produitId: uuid('produit_id').references(() => produits.id), // alertes de pénurie
     commandeId: uuid('commande_id').references(() => commandesGroupees.id, { onDelete: 'cascade' }),
     pretId: uuid('pret_id').references(() => prets.id, { onDelete: 'cascade' }),
+    likelembaId: uuid('likelemba_id').references(() => likelembas.id, { onDelete: 'cascade' }),
     lue: boolean().notNull().default(false),
     creeLe: creeLe(),
   },
@@ -347,6 +353,81 @@ export const prets = pgTable(
   ],
 );
 
+/**
+ * Likelemba (tontine) : chacun cotise le même montant à chaque tour, et un membre reçoit tout,
+ * chacun son tour dans l'ordre. L'argent passe de main en main : Pata suit seulement qui a cotisé.
+ */
+export const likelembas = pgTable(
+  'likelembas',
+  {
+    id: uuid().primaryKey(), // créé par le téléphone
+    nom: text().notNull(),
+    createurId: uuid('createur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    montant: integer().notNull(), // cotisation de chaque membre à chaque tour, en francs congolais
+    frequence: frequenceLikelemba().notNull(),
+    debut: date({ mode: 'string' }).notNull(), // jour du premier tour, heure de Lubumbashi
+    creeLe: creeLe(),
+  },
+  (t) => [index('likelembas_createur_idx').on(t.createurId), check('likelembas_montant_positif', sql`${t.montant} > 0`)],
+);
+
+/** Les membres, et l'ordre dans lequel ils reçoivent (1 = premier tour). */
+export const membresLikelemba = pgTable(
+  'membres_likelemba',
+  {
+    likelembaId: uuid('likelemba_id')
+      .notNull()
+      .references(() => likelembas.id, { onDelete: 'cascade' }),
+    vendeurId: uuid('vendeur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    ordre: integer().notNull(),
+  },
+  (t) => [
+    uniqueIndex('membres_likelemba_unique').on(t.likelembaId, t.vendeurId),
+    uniqueIndex('membres_likelemba_ordre_unique').on(t.likelembaId, t.ordre),
+    index('membres_likelemba_vendeur_idx').on(t.vendeurId),
+  ],
+);
+
+/** « Mama Rose a cotisé pour le tour 3 », noté par l'organisatrice. */
+export const cotisations = pgTable(
+  'cotisations',
+  {
+    likelembaId: uuid('likelemba_id')
+      .notNull()
+      .references(() => likelembas.id, { onDelete: 'cascade' }),
+    tour: integer().notNull(),
+    vendeurId: uuid('vendeur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    creeLe: creeLe(),
+  },
+  (t) => [uniqueIndex('cotisations_unique').on(t.likelembaId, t.tour, t.vendeurId)],
+);
+
+/** Petit cahier de caisse : ventes, achats et dépenses du jour, pour savoir ce qu'on a gagné. */
+export const operationsCaisse = pgTable(
+  'operations_caisse',
+  {
+    id: uuid().primaryKey(), // créé par le téléphone (noté même sans réseau)
+    vendeurId: uuid('vendeur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    type: typeCaisse().notNull(),
+    montant: integer().notNull(), // en francs congolais
+    libelle: text(), // « 3 tas de tomates »
+    jour: date({ mode: 'string' }).notNull(), // jour du marché, heure de Lubumbashi
+    creeLe: creeLe(),
+  },
+  (t) => [
+    index('operations_caisse_vendeur_jour_idx').on(t.vendeurId, t.jour),
+    check('operations_caisse_montant_positif', sql`${t.montant} > 0`),
+  ],
+);
+
 /** Codes SMS de connexion en attente (table technique, hors du cahier des charges). */
 export const codesSms = pgTable('codes_sms', {
   telephone: text().primaryKey(),
@@ -365,5 +446,7 @@ export type Recommandation = typeof recommandations.$inferSelect;
 export type CommandeGroupee = typeof commandesGroupees.$inferSelect;
 export type Credit = typeof credits.$inferSelect;
 export type Pret = typeof prets.$inferSelect;
+export type Likelemba = typeof likelembas.$inferSelect;
+export type FrequenceLikelemba = (typeof frequenceLikelemba.enumValues)[number];
 export type Role = (typeof role.enumValues)[number];
 export type EtatStock = (typeof etatStock.enumValues)[number];

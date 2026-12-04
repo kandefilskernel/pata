@@ -7,6 +7,7 @@ import type { Database } from '../db/database.js';
 import {
   commandesGroupees,
   demandes,
+  likelembas,
   notifications,
   prets,
   produits,
@@ -89,6 +90,11 @@ export class NotificationsController {
 
     const parId = <T extends { id: string }>(lignes: T[]) => new Map(lignes.map((l) => [l.id, l]));
     const pretParId = parId(prs);
+    const idsLikelembas = [...new Set(liste.map((n) => n.likelembaId).filter((v): v is string => Boolean(v)))];
+    const lks = idsLikelembas.length
+      ? await this.db.select().from(likelembas).where(inArray(likelembas.id, idsLikelembas))
+      : [];
+    const likelembaParId = parId(lks);
     const [recoParId, repParId, demParId, prodParId, vendParId] = [
       parId(recos),
       parId(reps),
@@ -150,6 +156,10 @@ export class NotificationsController {
         produit: n.produitId ? (prodParId.get(n.produitId) ?? null) : null,
         commande: n.commandeId ? (commandeParId.get(n.commandeId) ?? null) : null,
         pret: pretNotif(n.pretId),
+        likelemba: (() => {
+          const l = n.likelembaId ? likelembaParId.get(n.likelembaId) : undefined;
+          return l ? { id: l.id, nom: l.nom, montant: l.montant, frequence: l.frequence } : null;
+        })(),
       };
     });
   }

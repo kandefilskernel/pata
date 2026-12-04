@@ -1,0 +1,1231 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "defadcb2-8a6b-4e35-b1a4-18f0534599e9",
+  "prevIds": [
+    "4db32c53-5b54-4f31-b8cc-773a70735183"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "frequence_likelemba"
+      ],
+      "writes": [
+        "s|enum|public.frequence_likelemba",
+        "n|enum|public.frequence_likelemba",
+        "e|enum|public.frequence_likelemba",
+        "n|type|public.frequence_likelemba"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "type_caisse"
+      ],
+      "writes": [
+        "s|enum|public.type_caisse",
+        "n|enum|public.type_caisse",
+        "e|enum|public.type_caisse",
+        "n|type|public.type_caisse"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "type_notification"
+      ],
+      "writes": [
+        "s|enum|public.type_notification"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "cotisations"
+      ],
+      "writes": [
+        "s|tbl|public.cotisations",
+        "n|tbl|public.cotisations",
+        "e|tbl|public.cotisations",
+        "n|rel|public.cotisations",
+        "n|type|public.cotisations"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "likelembas"
+      ],
+      "writes": [
+        "s|tbl|public.likelembas",
+        "n|tbl|public.likelembas",
+        "e|tbl|public.likelembas",
+        "n|rel|public.likelembas",
+        "n|type|public.likelembas",
+        "n|rel|public.likelembas_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.frequence_likelemba"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "membres_likelemba"
+      ],
+      "writes": [
+        "s|tbl|public.membres_likelemba",
+        "n|tbl|public.membres_likelemba",
+        "e|tbl|public.membres_likelemba",
+        "n|rel|public.membres_likelemba",
+        "n|type|public.membres_likelemba"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "operations_caisse"
+      ],
+      "writes": [
+        "s|tbl|public.operations_caisse",
+        "n|tbl|public.operations_caisse",
+        "e|tbl|public.operations_caisse",
+        "n|rel|public.operations_caisse",
+        "n|type|public.operations_caisse",
+        "n|rel|public.operations_caisse_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.type_caisse"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "notifications",
+        "likelemba_id"
+      ],
+      "writes": [
+        "s|col|public.notifications.likelemba_id",
+        "n|col|public.notifications.likelemba_id",
+        "e|col|public.notifications.likelemba_id"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cotisations",
+        "cotisations_unique"
+      ],
+      "writes": [
+        "s|idx|public.cotisations_unique",
+        "n|idx|public.cotisations_unique",
+        "e|idx|public.cotisations_unique",
+        "n|rel|public.cotisations_unique"
+      ],
+      "reads": [
+        "n|tbl|public.cotisations",
+        "n|sch|public",
+        "n|col|public.cotisations.likelemba_id",
+        "n|col|public.cotisations.tour",
+        "n|col|public.cotisations.vendeur_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "likelembas",
+        "likelembas_createur_idx"
+      ],
+      "writes": [
+        "s|idx|public.likelembas_createur_idx",
+        "n|idx|public.likelembas_createur_idx",
+        "e|idx|public.likelembas_createur_idx",
+        "n|rel|public.likelembas_createur_idx"
+      ],
+      "reads": [
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|col|public.likelembas.createur_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "membres_likelemba",
+        "membres_likelemba_unique"
+      ],
+      "writes": [
+        "s|idx|public.membres_likelemba_unique",
+        "n|idx|public.membres_likelemba_unique",
+        "e|idx|public.membres_likelemba_unique",
+        "n|rel|public.membres_likelemba_unique"
+      ],
+      "reads": [
+        "n|tbl|public.membres_likelemba",
+        "n|sch|public",
+        "n|col|public.membres_likelemba.likelemba_id",
+        "n|col|public.membres_likelemba.vendeur_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "membres_likelemba",
+        "membres_likelemba_ordre_unique"
+      ],
+      "writes": [
+        "s|idx|public.membres_likelemba_ordre_unique",
+        "n|idx|public.membres_likelemba_ordre_unique",
+        "e|idx|public.membres_likelemba_ordre_unique",
+        "n|rel|public.membres_likelemba_ordre_unique"
+      ],
+      "reads": [
+        "n|tbl|public.membres_likelemba",
+        "n|sch|public",
+        "n|col|public.membres_likelemba.likelemba_id",
+        "n|col|public.membres_likelemba.ordre"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "membres_likelemba",
+        "membres_likelemba_vendeur_idx"
+      ],
+      "writes": [
+        "s|idx|public.membres_likelemba_vendeur_idx",
+        "n|idx|public.membres_likelemba_vendeur_idx",
+        "e|idx|public.membres_likelemba_vendeur_idx",
+        "n|rel|public.membres_likelemba_vendeur_idx"
+      ],
+      "reads": [
+        "n|tbl|public.membres_likelemba",
+        "n|sch|public",
+        "n|col|public.membres_likelemba.vendeur_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "operations_caisse",
+        "operations_caisse_vendeur_jour_idx"
+      ],
+      "writes": [
+        "s|idx|public.operations_caisse_vendeur_jour_idx",
+        "n|idx|public.operations_caisse_vendeur_jour_idx",
+        "e|idx|public.operations_caisse_vendeur_jour_idx",
+        "n|rel|public.operations_caisse_vendeur_jour_idx"
+      ],
+      "reads": [
+        "n|tbl|public.operations_caisse",
+        "n|sch|public",
+        "n|col|public.operations_caisse.vendeur_id",
+        "n|col|public.operations_caisse.jour"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cotisations"
+      ],
+      "writes": [
+        "s|fk|public.cotisations.cotisations_likelemba_id_likelembas_id_fkey",
+        "n|fk|public.cotisations.cotisations_likelemba_id_likelembas_id_fkey",
+        "e|fk|public.cotisations.cotisations_likelemba_id_likelembas_id_fkey",
+        "n|con|public.cotisations.cotisations_likelemba_id_likelembas_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cotisations",
+        "n|sch|public",
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|col|public.cotisations.likelemba_id",
+        "n|col|public.likelembas.id",
+        "e|uniqueness|public.likelembas.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cotisations"
+      ],
+      "writes": [
+        "s|fk|public.cotisations.cotisations_vendeur_id_vendeurs_id_fkey",
+        "n|fk|public.cotisations.cotisations_vendeur_id_vendeurs_id_fkey",
+        "e|fk|public.cotisations.cotisations_vendeur_id_vendeurs_id_fkey",
+        "n|con|public.cotisations.cotisations_vendeur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cotisations",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.cotisations.vendeur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "likelembas"
+      ],
+      "writes": [
+        "s|fk|public.likelembas.likelembas_createur_id_vendeurs_id_fkey",
+        "n|fk|public.likelembas.likelembas_createur_id_vendeurs_id_fkey",
+        "e|fk|public.likelembas.likelembas_createur_id_vendeurs_id_fkey",
+        "n|con|public.likelembas.likelembas_createur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.likelembas.createur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "membres_likelemba"
+      ],
+      "writes": [
+        "s|fk|public.membres_likelemba.membres_likelemba_likelemba_id_likelembas_id_fkey",
+        "n|fk|public.membres_likelemba.membres_likelemba_likelemba_id_likelembas_id_fkey",
+        "e|fk|public.membres_likelemba.membres_likelemba_likelemba_id_likelembas_id_fkey",
+        "n|con|public.membres_likelemba.membres_likelemba_likelemba_id_likelembas_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.membres_likelemba",
+        "n|sch|public",
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|col|public.membres_likelemba.likelemba_id",
+        "n|col|public.likelembas.id",
+        "e|uniqueness|public.likelembas.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "membres_likelemba"
+      ],
+      "writes": [
+        "s|fk|public.membres_likelemba.membres_likelemba_vendeur_id_vendeurs_id_fkey",
+        "n|fk|public.membres_likelemba.membres_likelemba_vendeur_id_vendeurs_id_fkey",
+        "e|fk|public.membres_likelemba.membres_likelemba_vendeur_id_vendeurs_id_fkey",
+        "n|con|public.membres_likelemba.membres_likelemba_vendeur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.membres_likelemba",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.membres_likelemba.vendeur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "notifications"
+      ],
+      "writes": [
+        "s|fk|public.notifications.notifications_likelemba_id_likelembas_id_fkey",
+        "n|fk|public.notifications.notifications_likelemba_id_likelembas_id_fkey",
+        "e|fk|public.notifications.notifications_likelemba_id_likelembas_id_fkey",
+        "n|con|public.notifications.notifications_likelemba_id_likelembas_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public",
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|col|public.notifications.likelemba_id",
+        "n|col|public.likelembas.id",
+        "e|uniqueness|public.likelembas.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "operations_caisse"
+      ],
+      "writes": [
+        "s|fk|public.operations_caisse.operations_caisse_vendeur_id_vendeurs_id_fkey",
+        "n|fk|public.operations_caisse.operations_caisse_vendeur_id_vendeurs_id_fkey",
+        "e|fk|public.operations_caisse.operations_caisse_vendeur_id_vendeurs_id_fkey",
+        "n|con|public.operations_caisse.operations_caisse_vendeur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.operations_caisse",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.operations_caisse.vendeur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "cotisations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "likelembas",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "membres_likelemba",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "operations_caisse",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "frequence_likelemba",
+        "values": [
+          "jour",
+          "semaine",
+          "mois"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "type_caisse",
+        "values": [
+          "vente",
+          "achat",
+          "depense"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cotisations",
+        "name": "likelemba_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cotisations",
+        "name": "tour",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cotisations",
+        "name": "vendeur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cotisations",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "nom",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "createur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "montant",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "frequence",
+        "type": "frequence_likelemba",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "debut",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "likelemba_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "vendeur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "ordre",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "likelemba_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "operations_caisse",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "operations_caisse",
+        "name": "vendeur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "operations_caisse",
+        "name": "type",
+        "type": "type_caisse",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "operations_caisse",
+        "name": "montant",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "operations_caisse",
+        "name": "libelle",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "operations_caisse",
+        "name": "jour",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "operations_caisse",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cotisations",
+        "name": "cotisations_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "likelemba_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "tour",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "vendeur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "likelembas_createur_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "createur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "membres_likelemba_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "likelemba_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "vendeur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "membres_likelemba_ordre_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "likelemba_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "ordre",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "membres_likelemba_vendeur_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "vendeur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "operations_caisse",
+        "name": "operations_caisse_vendeur_jour_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "vendeur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "jour",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cotisations",
+        "name": "cotisations_likelemba_id_likelembas_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "likelemba_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "likelembas",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cotisations",
+        "name": "cotisations_vendeur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "vendeur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "likelembas_createur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "createur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "membres_likelemba_likelemba_id_likelembas_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "likelemba_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "likelembas",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "membres_likelemba_vendeur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "vendeur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "notifications_likelemba_id_likelembas_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "likelemba_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "likelembas",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "operations_caisse",
+        "name": "operations_caisse_vendeur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "vendeur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "likelembas_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "operations_caisse",
+        "name": "operations_caisse_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "likelembas_montant_positif",
+        "value": "\"montant\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "operations_caisse",
+        "name": "operations_caisse_montant_positif",
+        "value": "\"montant\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"type_notification\"]",
+      "set": {
+        "values": [
+          "demande",
+          "reponse",
+          "rappel_stock",
+          "alerte",
+          "recommandation",
+          "commande",
+          "pret",
+          "credit",
+          "likelemba"
+        ]
+      }
+    }
+  ]
+}

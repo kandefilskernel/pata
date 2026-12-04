@@ -103,9 +103,11 @@ Ensuite, les rôles (grossiste, comité de marché, équipe) se donnent depuis l
 |---|---|
 | Carnet de crédit client (« je te paie demain ») | Fait : client, montant, objet, jour promis, paiements en plusieurs fois, noté même sans réseau. Pata n'écrit jamais au client : le vendeur le relance par SMS ou WhatsApp depuis son téléphone, avec un message prérempli |
 | Prêts de marchandise entre vendeurs | Fait : le prêteur note le prêt, l'emprunteur confirme « Oui, j'ai reçu », seul le prêteur note « Il m'a rendu » |
-| Rappels d'échéance | Chaque matin à 7 h (`ECHEANCES_CRON`) : « 3 clients doivent vous payer aujourd'hui » (push), prêts à rendre (push, SMS de secours pour l'emprunteur) |
+| Rappels d'échéance | Chaque matin à 7 h (`ECHEANCES_CRON`) : « 3 clients doivent vous payer aujourd'hui » (push), prêts à rendre (push, SMS de secours pour l'emprunteur), likelemba du jour (voir plus bas) |
+| Likelemba (tontine) | Fait : nom, cotisation, rythme (jour, semaine, mois), premier jour et membres du marché dans l'ordre des tours. Pata calcule à qui c'est le tour et la somme reçue. Seule l'organisatrice coche qui a cotisé, y compris les tours en retard. Le jour du tour, le bénéficiaire et ceux qui n'ont pas cotisé reçoivent un push. Pata ne touche jamais à l'argent |
+| Cahier de caisse | Fait : ventes, achats de marchandise et dépenses du jour, « Ce que j'ai gagné aujourd'hui » et les 7 derniers jours. On peut dicter (« vendu 3 tas de tomates 1500 », « transport 1000 ») : la fiche se remplit, on vérifie, on enregistre. Noté même sans réseau |
 
-Écran « Mon carnet » depuis l'accueil. Textes en français seulement, comme le reste de l'app.
+Écrans « Mon carnet » (onglets Mes clients, Prêts, Likelemba) et « Ma caisse » depuis l'accueil. Textes en français seulement, comme le reste de l'app.
 
 ## Reste à faire avant le pilote
 

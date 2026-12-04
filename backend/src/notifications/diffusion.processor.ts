@@ -10,6 +10,8 @@ import {
   demandes,
   marches,
   notifications,
+  likelembas,
+  membresLikelemba,
   participations,
   prets,
   produits,
@@ -24,6 +26,7 @@ import {
   FILE_DIFFUSION,
   MESSAGE,
   type TravailCommande,
+  type TravailLikelemba,
   type TravailDiffusion,
   type TravailPenurie,
   type TravailPret,
@@ -72,6 +75,8 @@ export class DiffusionProcessor extends WorkerHost {
       case MESSAGE.pretReponse:
       case MESSAGE.pretRendu:
         return this.pret(job.name, job.data as TravailPret, new Date(job.timestamp));
+      case MESSAGE.likelemba:
+        return this.likelemba(job.data as TravailLikelemba);
     }
   }
 
@@ -397,6 +402,33 @@ export class DiffusionProcessor extends WorkerHost {
         donnees,
       });
     }
+  }
+
+  /** Les membres ajoutés à une likelemba sont prévenus (push seulement). */
+  private async likelemba({ likelembaId }: TravailLikelemba): Promise<void> {
+    const [likelemba] = await this.db.select().from(likelembas).where(eq(likelembas.id, likelembaId));
+    if (!likelemba) return;
+    const membres = await this.db
+      .select({ vendeur: vendeurs })
+      .from(membresLikelemba)
+      .innerJoin(vendeurs, eq(vendeurs.id, membresLikelemba.vendeurId))
+      .where(eq(membresLikelemba.likelembaId, likelembaId));
+    const organisatrice = membres.find((m) => m.vendeur.id === likelemba.createurId)?.vendeur;
+    const autres = membres.map((m) => m.vendeur).filter((v) => v.id !== likelemba.createurId);
+    const deja = await this.db
+      .select({ vendeurId: notifications.vendeurId })
+      .from(notifications)
+      .where(eq(notifications.likelembaId, likelembaId));
+    const aPrevenir = autres.filter((v) => !deja.some((d) => d.vendeurId === v.id));
+    if (aPrevenir.length === 0) return;
+    await this.db
+      .insert(notifications)
+      .values(aPrevenir.map((v) => ({ vendeurId: v.id, type: 'likelemba' as const, likelembaId })));
+    await this.alertes.prevenir(aPrevenir, {
+      titre: `${organisatrice?.nom ?? 'Une collègue'} vous a ajouté à la likelemba « ${likelemba.nom} »`,
+      corps: `${likelemba.montant.toLocaleString('fr-FR')} FC par tour. Touchez pour voir votre tour.`,
+      donnees: { type: 'likelemba', likelembaId },
+    });
   }
 
   private async chargerRecommandation(id: string) {

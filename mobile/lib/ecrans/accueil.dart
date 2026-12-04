@@ -10,6 +10,7 @@ import '../etat/stock_etat.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import 'caisse.dart';
 import 'carnet.dart';
 import 'client_cherche.dart';
 import 'commandes.dart';
@@ -33,6 +34,7 @@ class _AccueilEcranState extends State<AccueilEcran> {
   int _commandesOuvertes = 0;
   int _onMeDoit = 0;
   int _pretsAConfirmer = 0;
+  int? _resteDuJour; // « Ma caisse » : null tant que rien n'est noté aujourd'hui
 
   @override
   void initState() {
@@ -51,8 +53,10 @@ class _AccueilEcranState extends State<AccueilEcran> {
       final commandes = await api.get('/commandes') as List<dynamic>;
       final credits = await api.get('/credits') as List<dynamic>;
       final prets = await api.get('/prets') as List<dynamic>;
+      final caisse = await api.get('/caisse') as Map<String, dynamic>;
       if (mounted) {
         setState(() {
+          _resteDuJour = (caisse['operations'] as List<dynamic>).isEmpty ? null : caisse['reste'] as int;
           _onMeDoit = credits.fold<int>(0, (total, c) => total + (c['reste'] as int));
           _pretsAConfirmer = prets.where((p) => p['role'] == 'emprunte' && p['statut'] == 'en_attente').length;
           _nonLus = liste.where((n) => n['lue'] != true).length;
@@ -189,6 +193,32 @@ class _AccueilEcranState extends State<AccueilEcran> {
                           _pretsAConfirmer > 0
                               ? context.t('pret_a_confirmer')
                               : (_onMeDoit > 0 ? context.t('on_me_doit', {'montant': fc(_onMeDoit)}) : context.t('carnet_intro')),
+                          style: const TextStyle(fontSize: 16, color: Couleurs.gris),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Carte(
+              onTap: () => _ouvrir(const CaisseEcran()),
+              child: Row(
+                children: [
+                  const Icon(Icons.payments_outlined, size: 30, color: Couleurs.vert),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(context.t('ma_caisse'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                        Text(
+                          _resteDuJour == null
+                              ? context.t('caisse_intro')
+                              : context.t('gagne_aujourdhui_court', {
+                                  'montant': _resteDuJour! < 0 ? '− ${fc(-_resteDuJour!)}' : fc(_resteDuJour!),
+                                }),
                           style: const TextStyle(fontSize: 16, color: Couleurs.gris),
                         ),
                       ],

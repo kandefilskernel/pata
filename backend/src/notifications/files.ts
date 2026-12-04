@@ -27,7 +27,13 @@ export const MESSAGE = {
   pretReponse: 'pret-reponse',
   /** Le prêteur a noté que c'est rendu */
   pretRendu: 'pret-rendu',
+  /** On m'a ajouté à une likelemba */
+  likelemba: 'likelemba',
 } as const;
+
+export interface TravailLikelemba {
+  likelembaId: string;
+}
 
 export interface TravailPret {
   pretId: string;
