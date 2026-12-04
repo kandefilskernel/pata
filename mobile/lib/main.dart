@@ -1,3 +1,7 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+// material_ui exporte déjà sa propre GlobalMaterialLocalizations (reprise de Flutter) : on ne
+// garde de flutter_localizations que GlobalWidgetsLocalizations, pour éviter le conflit de noms.
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -43,6 +47,16 @@ class PataApp extends StatelessWidget {
       title: 'Pata',
       debugShowCheckedModeBanner: false,
       theme: themePata(),
+      // Sans ça, les sélecteurs natifs de Flutter (date, heure, « OK »/« Cancel ») s'affichent
+      // en anglais même quand l'app est en français. Le kiswahili et le lingála n'ont pas encore
+      // leurs textes (section 5.1, textes.dart) : le français reste le repli, comme pour context.t().
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [Locale('fr')],
+      locale: const Locale('fr'),
       home: session.connecte && session.profilComplet ? const AccueilEcran() : const InscriptionEcran(),
     );
   }
