@@ -4,14 +4,18 @@ import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../api/api_client.dart';
+import '../donnees/coffre_likelemba.dart';
+import '../donnees/synchro.dart';
 import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
 import 'carnet.dart';
+import 'paiement_likelemba.dart';
 
 /// La likelemba (tontine) du marché : qui a cotisé, à qui c'est le tour.
-/// Pata note seulement : l'argent passe de main en main, comme toujours.
+/// Pata ne détient jamais l'argent (espèces ou Mobile Money, directement au receveur) :
+/// il garde les preuves, la double validation et l'historique de chacun.
 class OngletLikelemba extends StatefulWidget {
   const OngletLikelemba({super.key});
 
@@ -22,8 +26,25 @@ class OngletLikelemba extends StatefulWidget {
 class _OngletLikelembaState extends State<OngletLikelemba> {
   late Future<List<Map<String, dynamic>>> _liste = _charger();
 
-  Future<List<Map<String, dynamic>>> _charger() async =>
-      (await context.read<ApiClient>().get('/likelembas') as List<dynamic>).cast<Map<String, dynamic>>();
+  bool _horsLigne = false;
+
+  /// Avec internet : la liste du serveur, gardée dans le coffre chiffré.
+  /// Sans : la dernière liste gardée (pour payer ou montrer le code espèces quand même).
+  Future<List<Map<String, dynamic>>> _charger() async {
+    final api = context.read<ApiClient>();
+    await context.read<Synchro>().envoyer(); // déclarations notées hors-ligne d'abord
+    try {
+      final liste = await api.get('/likelembas') as List<dynamic>;
+      await CoffreLikelemba.garderListe(liste);
+      _horsLigne = false;
+      return liste.cast<Map<String, dynamic>>();
+    } on HorsLigneException {
+      final gardee = await CoffreLikelemba.liste();
+      if (gardee == null) rethrow;
+      _horsLigne = true;
+      return gardee;
+    }
+  }
 
   Future<void> _recharger() async {
     setState(() {
@@ -44,6 +65,11 @@ class _OngletLikelembaState extends State<OngletLikelemba> {
       recharger: _recharger,
       construire: (liste) => [
         Text(context.t('likelemba_intro'), style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
+        if (_horsLigne)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(context.t('liste_hors_ligne'), style: const TextStyle(fontSize: 15, color: Couleurs.orange)),
+          ),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: () => _ouvrir(const NouvelleLikelembaEcran()),
@@ -63,13 +89,31 @@ class _OngletLikelembaState extends State<OngletLikelemba> {
 
 String _parFrequence(BuildContext context, String frequence) => context.t('par_$frequence');
 
+List<Map<String, dynamic>> _paiements(Map<String, dynamic> l) =>
+    ((l['paiements'] as List<dynamic>?) ?? const []).cast<Map<String, dynamic>>();
+
+/// Paiements à mon nom à confirmer après avoir vérifié mon SMS (ou les billets),
+/// y compris ceux que j'ai contestés et que je peux encore accepter.
+List<Map<String, dynamic>> aConfirmerPar(Map<String, dynamic> l, String? moiId) => _paiements(l)
+    .where((p) => (p['statut'] == 'declare' || p['statut'] == 'conteste') && p['receveurId'] == moiId)
+    .toList();
+
+/// Mon paiement du tour en cours, déclaré ou contesté, en attente du receveur.
+Map<String, dynamic>? monPaiementEnAttente(Map<String, dynamic> l, String? moiId) {
+  final tour = (l['tour'] as int) < 1 ? 1 : l['tour'] as int;
+  return _paiements(l)
+      .where((p) =>
+          p['payeurId'] == moiId && p['tour'] == tour && (p['statut'] == 'declare' || p['statut'] == 'conteste'))
+      .firstOrNull;
+}
+
 /// « Tour 2 sur 6 — reçoit : Mama Julie (30 000 FC) », ou « Commence le 08/12 », ou « Terminée ».
 String _situation(BuildContext context, Map<String, dynamic> l) {
   if (l['terminee'] == true) return context.t('likelemba_terminee');
   final membres = (l['membres'] as List<dynamic>).length;
   final beneficiaire = (l['beneficiaire'] as Map<String, dynamic>?)?['nom'] ?? '';
   if (l['tour'] == 0) return context.t('commence_le', {'date': jourCourt(l['debut'] as String)});
-  return context.t('tour_de', {'tour': l['tour'], 'n': membres, 'nom': beneficiaire, 'montant': fc(l['cagnotte'] as int)});
+  return context.t('tour_de', {'tour': l['tour'], 'n': membres, 'nom': beneficiaire, 'montant': argent(l['cagnotte'] as int, l['devise'] as String?)});
 }
 
 class _CarteLikelemba extends StatelessWidget {
@@ -86,10 +130,12 @@ class _CarteLikelemba extends StatelessWidget {
     final enCours = !terminee && (l['tour'] as int) > 0;
     final monTour = enCours && (l['beneficiaire'] as Map<String, dynamic>?)?['id'] == moi?['id'];
     final jeDois = enCours && moi != null && moi['aCotise'] != true && !monTour;
+    final aConfirmer = aConfirmerPar(l, moi?['id'] as String?).where((p) => p['statut'] == 'declare').length;
+    final enAttente = jeDois ? monPaiementEnAttente(l, moi['id'] as String?) : null;
 
     return Carte(
-      couleur: monTour ? Couleurs.vertClair : (jeDois ? Couleurs.orangeClair : Colors.white),
-      bordure: monTour ? Couleurs.vert : (jeDois ? Couleurs.orange : Couleurs.bordure),
+      couleur: monTour ? Couleurs.vertClair : (jeDois && enAttente == null ? Couleurs.orangeClair : Colors.white),
+      bordure: monTour ? Couleurs.vert : (jeDois && enAttente == null ? Couleurs.orange : Couleurs.bordure),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -106,7 +152,7 @@ class _CarteLikelemba extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${fc(l['montant'] as int)} ${_parFrequence(context, l['frequence'] as String)} · '
+            '${argent(l['montant'] as int, l['devise'] as String?)} ${_parFrequence(context, l['frequence'] as String)} · '
             '${context.t('n_membres', {'n': membres.length})}',
             style: const TextStyle(fontSize: 16, color: Couleurs.gris),
           ),
@@ -122,11 +168,26 @@ class _CarteLikelemba extends StatelessWidget {
               child: Text(context.t('c_est_mon_tour'),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Couleurs.vert)),
             )
+          else if (enAttente != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(context.t(enAttente['statut'] == 'conteste' ? 'mon_paiement_conteste' : 'mon_paiement_declare'),
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: enAttente['statut'] == 'conteste' ? Couleurs.rouge : Couleurs.bleu)),
+            )
           else if (jeDois)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(context.t('je_dois_cotiser', {'montant': fc(l['montant'] as int)}),
+              child: Text(context.t('je_dois_cotiser', {'montant': argent(l['montant'] as int, l['devise'] as String?)}),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Couleurs.orange)),
+            ),
+          if (aConfirmer > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(context.t('a_confirmer_n', {'n': aConfirmer}),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Couleurs.bleu)),
             ),
         ],
       ),
@@ -146,19 +207,45 @@ class LikelembaEcran extends StatefulWidget {
 class _LikelembaEcranState extends State<LikelembaEcran> {
   late Map<String, dynamic> _l = widget.likelemba;
   bool _occupe = false;
+  /// Mes déclarations pas encore acceptées par le serveur (en attente du réseau, ou refusées).
+  List<Map<String, dynamic>> _locales = const [];
 
-  Future<void> _noter(String vendeurId, int tour, bool paye) async {
+  @override
+  void initState() {
+    super.initState();
+    _lireLocales();
+  }
+
+  Future<void> _lireLocales() async {
+    final locales = await CoffreLikelemba.declarations(_l['id'] as String);
+    if (mounted) setState(() => _locales = locales);
+  }
+
+  /// Relit cette likelemba sur le serveur après un paiement.
+  Future<void> _relire() async {
+    try {
+      final liste = (await context.read<ApiClient>().get('/likelembas') as List<dynamic>).cast<Map<String, dynamic>>();
+      final l = liste.where((x) => x['id'] == _l['id']).firstOrNull;
+      if (l != null && mounted) setState(() => _l = l);
+    } on HorsLigneException {
+      // On garde ce qu'on a.
+    } on ApiException {
+      // Idem.
+    }
+    await _lireLocales();
+  }
+
+  /// Appel au serveur qui renvoie la likelemba à jour.
+  Future<void> _appeler(Future<dynamic> Function(ApiClient api) appel, {String? succes}) async {
     final langue = context.read<Session>().langue;
     setState(() => _occupe = true);
     try {
-      final r = await context.read<ApiClient>().put(
-        '/likelembas/${_l['id']}/cotisations',
-        {'vendeurId': vendeurId, 'tour': tour, 'paye': paye},
-      );
+      final r = await appel(context.read<ApiClient>());
       if (mounted) {
         setState(() {
           _l = r as Map<String, dynamic>;
         });
+        if (succes != null) annoncer(context, texte(langue, succes));
       }
     } on HorsLigneException {
       if (mounted) annoncer(context, texte(langue, 'hors_ligne'));
@@ -168,6 +255,10 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
       if (mounted) setState(() => _occupe = false);
     }
   }
+
+  Future<void> _noter(String vendeurId, int tour, bool paye) => _appeler(
+        (api) => api.put('/likelembas/${_l['id']}/cotisations', {'vendeurId': vendeurId, 'tour': tour, 'paye': paye}),
+      );
 
   Future<void> _supprimer() async {
     final langue = context.read<Session>().langue;
@@ -196,6 +287,130 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
     }
   }
 
+  Future<void> _lireRegles({required bool accepter}) async {
+    final oui = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.t('regles_groupe')),
+        content: SingleChildScrollView(child: Text('${_l['regles']}', style: const TextStyle(fontSize: 17))),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.t(accepter ? 'annuler' : 'fermer'))),
+          if (accepter)
+            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(context.t('j_accepte'))),
+        ],
+      ),
+    );
+    if (oui == true && mounted) {
+      await _appeler((api) => api.put('/likelembas/${_l['id']}/moi', {'accepteRegles': true}));
+    }
+  }
+
+  Future<void> _modifierNumero(Map<String, dynamic> moi) async {
+    final numero = TextEditingController(text: moi['numeroMobile'] as String? ?? '');
+    var operateur = moi['operateur'] as String?;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, majDialogue) => AlertDialog(
+          title: Text(context.t('mon_numero_recevoir')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(context.t('operateur'), style: const TextStyle(color: Couleurs.gris)),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final op in ['mpesa', 'airtel', 'orange'])
+                    ChoiceChip(
+                      label: Text(context.t('op_$op')),
+                      selected: operateur == op,
+                      onSelected: (_) => majDialogue(() => operateur = op),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: numero,
+                keyboardType: TextInputType.phone,
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+]'))],
+                style: const TextStyle(fontSize: 20),
+                decoration: InputDecoration(labelText: context.t('numero_mobile')),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.t('annuler'))),
+            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(context.t('enregistrer'))),
+          ],
+        ),
+      ),
+    );
+    final valeur = numero.text.trim();
+    numero.dispose();
+    if (ok != true || !mounted) return;
+    await _appeler(
+      (api) => api.put('/likelembas/${_l['id']}/moi', {'operateur': operateur, if (valeur.isNotEmpty) 'numeroMobile': valeur}),
+      succes: 'enregistre',
+    );
+  }
+
+  /// Le receveur a vérifié son SMS : « Oui, j'ai reçu » ou « Je n'ai pas reçu » (litige).
+  Future<void> _confirmer(Map<String, dynamic> p, bool recu) async {
+    final langue = context.read<Session>().langue;
+    String? motif;
+    if (!recu) {
+      motif = await _demanderMotif();
+      if (motif == null) return;
+    }
+    if (!mounted) return;
+    final synchro = context.read<Synchro>();
+    final corps = {'recu': recu, if (motif != null && motif.isNotEmpty) 'motif': motif};
+    setState(() => _occupe = true);
+    try {
+      final r = await context.read<ApiClient>().post('/likelembas/paiements/${p['id']}/confirmation', corps);
+      if (mounted) setState(() => _l = r as Map<String, dynamic>);
+    } on HorsLigneException {
+      // Confirmé sans réseau : la réponse partira plus tard.
+      await synchro.ajouter(TypeEnvoi.confirmationLikelemba, {'paiementId': p['id'], ...corps});
+      if (mounted) annoncer(context, texte(langue, 'confirmation_en_attente'));
+    } on ApiException catch (e) {
+      if (mounted) annoncer(context, e.message);
+    } finally {
+      if (mounted) setState(() => _occupe = false);
+    }
+  }
+
+  Future<String?> _demanderMotif() async {
+    final motif = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: TextField(
+          controller: motif,
+          maxLines: 3,
+          maxLength: 300,
+          decoration: InputDecoration(labelText: context.t('motif_litige')),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.t('annuler'))),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(context.t('valider'))),
+        ],
+      ),
+    );
+    final texteMotif = motif.text.trim();
+    motif.dispose();
+    return ok == true ? texteMotif : null;
+  }
+
+  Future<void> _arbitrer(Map<String, dynamic> p, bool valider) =>
+      _appeler((api) => api.post('/likelembas/paiements/${p['id']}/arbitrage', {'valider': valider}));
+
+  Future<void> _ouvrir(Widget ecran) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ecran));
+    await _relire();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = _l;
@@ -204,56 +419,272 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
     final tour = l['tour'] as int;
     final enCours = l['terminee'] != true && tour > 0;
     final beneficiaireId = (l['beneficiaire'] as Map<String, dynamic>?)?['id'];
+    final moi = membres.where((m) => m['moi'] == true).firstOrNull;
+    final moiId = moi?['id'] as String?;
+    final devise = l['devise'] as String?;
+    final reglesAAccepter = l['regles'] != null && moi?['reglesAcceptees'] != true;
+    final monTour = enCours && beneficiaireId == moiId;
+    final jeDois = l['terminee'] != true && moi != null && moi['aCotise'] != true && !monTour;
+    final dejaDeclare = _paiements(l).any((p) =>
+            p['payeurId'] == moiId && p['tour'] == tourAPayer(l) && (p['statut'] == 'declare' || p['statut'] == 'conteste')) ||
+        _locales.any((d) => d['tour'] == tourAPayer(l) && d['erreur'] == null);
+    final jeRecois = l['terminee'] != true && (beneficiaireId == moiId || organisatrice);
+    final aConfirmer = aConfirmerPar(l, moiId);
+    final litiges = organisatrice
+        ? _paiements(l).where((p) => p['statut'] == 'conteste' && p['payeurId'] != moiId).toList()
+        : const <Map<String, dynamic>>[];
+    final historique = _paiements(l);
 
     return Scaffold(
       appBar: AppBar(title: Text(l['nom'] as String)),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          children: [
-            Text(
-              '${fc(l['montant'] as int)} ${_parFrequence(context, l['frequence'] as String)} · '
-              '${context.t('n_membres', {'n': membres.length})}',
-              style: const TextStyle(fontSize: 17, color: Couleurs.gris),
-            ),
-            if (l['organisatrice'] != null)
-              Text(context.t('organisee_par', {'nom': l['organisatrice']}),
-                  style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
-            const SizedBox(height: 10),
-            Text(_situation(context, l), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-            if (enCours) ...[
-              Text(context.t('ont_cotise', {'k': l['cotisesCeTour'], 'n': membres.length}),
-                  style: const TextStyle(fontSize: 17)),
-              if (l['jourSuivant'] != null)
-                Text(context.t('prochain_tour', {'date': jourCourt(l['jourSuivant'] as String)}),
+        child: RefreshIndicator(
+          onRefresh: _relire,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            children: [
+              Text(
+                '${argent(l['montant'] as int, devise)} ${_parFrequence(context, l['frequence'] as String)} · '
+                '${context.t('n_membres', {'n': membres.length})}',
+                style: const TextStyle(fontSize: 17, color: Couleurs.gris),
+              ),
+              if (l['organisatrice'] != null)
+                Text(context.t('organisee_par', {'nom': l['organisatrice']}),
                     style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
-            ],
-            const SizedBox(height: 14),
-            if (enCours)
-              Text(context.t(organisatrice ? 'toucher_pour_noter' : 'seule_organisatrice'),
-                  style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
-            const SizedBox(height: 8),
-            for (final m in membres) ...[
-              _LigneMembre(
-                membre: m,
-                tourActuel: enCours,
-                beneficiaire: m['id'] == beneficiaireId && enCours,
-                modifiable: organisatrice && enCours && !_occupe,
-                surCotisation: () => _noter(m['id'] as String, tour, m['aCotise'] != true),
-                surRetard: organisatrice && !_occupe ? (t) => _noter(m['id'] as String, t, true) : null,
-              ),
-              const SizedBox(height: 8),
-            ],
-            if (organisatrice) ...[
+              const SizedBox(height: 10),
+              Text(_situation(context, l), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+              if (enCours) ...[
+                Text(context.t('ont_cotise', {'k': l['cotisesCeTour'], 'n': membres.length}),
+                    style: const TextStyle(fontSize: 17)),
+                if (l['jourSuivant'] != null)
+                  Text(context.t('prochain_tour', {'date': jourCourt(l['jourSuivant'] as String)}),
+                      style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
+              ],
+              // Règles du groupe : acceptées par chacun avant de payer.
+              if (l['regles'] != null) ...[
+                const SizedBox(height: 12),
+                if (reglesAAccepter)
+                  Carte(
+                    couleur: Couleurs.orangeClair,
+                    bordure: Couleurs.orange,
+                    onTap: _occupe ? null : () => _lireRegles(accepter: true),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.gavel, color: Couleurs.orange),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(context.t('regles_a_accepter'),
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                        ),
+                        Text(context.t('accepter_regles'), style: const TextStyle(color: Couleurs.orange)),
+                      ],
+                    ),
+                  )
+                else
+                  TextButton.icon(
+                    style: TextButton.styleFrom(alignment: Alignment.centerLeft),
+                    onPressed: () => _lireRegles(accepter: false),
+                    icon: const Icon(Icons.gavel),
+                    label: Text(
+                      '${context.t('regles_groupe')} · '
+                      '${context.t('regles_acceptees_par', {'k': l['reglesAcceptees'] ?? 0, 'n': membres.length})}',
+                    ),
+                  ),
+              ],
               const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  style: TextButton.styleFrom(foregroundColor: Couleurs.gris),
-                  onPressed: _supprimer,
-                  child: Text(context.t('supprimer')),
+              // Mes actions : payer, recevoir des espèces.
+              if (jeDois && monPaiementEnAttente(l, moiId) != null)
+                Text(
+                  context.t(monPaiementEnAttente(l, moiId)!['statut'] == 'conteste' ? 'mon_paiement_conteste' : 'mon_paiement_declare'),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Couleurs.bleu),
                 ),
-              ),
+              if (jeDois && !dejaDeclare)
+                FilledButton.icon(
+                  onPressed: reglesAAccepter || _occupe ? null : () => _ouvrir(PayerCotisationEcran(likelemba: l)),
+                  icon: const Icon(Icons.send_to_mobile),
+                  label: Text(context.t('payer_ma_cotisation')),
+                ),
+              if (jeRecois) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () => _ouvrir(RecevoirEspecesEcran(likelemba: l)),
+                  icon: const Icon(Icons.qr_code_2),
+                  label: Text(context.t('recevoir_especes')),
+                ),
+              ],
+              if (moi != null) ...[
+                const SizedBox(height: 8),
+                Carte(
+                  onTap: _occupe ? null : () => _modifierNumero(moi),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.phone_android, color: Couleurs.vert),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(context.t('mon_numero_recevoir'), style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
+                            Text(
+                              moi['operateur'] == null
+                                  ? context.t('numero_pas_renseigne')
+                                  : '${context.t('op_${moi['operateur']}')} · ${moi['numeroMobile'] ?? ''}',
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.edit_outlined, color: Couleurs.gris),
+                    ],
+                  ),
+                ),
+              ],
+              // Paiements à confirmer : je vérifie mon propre SMS avant de dire « reçu ».
+              if (aConfirmer.isNotEmpty) ...[
+                const Etiquette('a_confirmer'),
+                Text(context.t('verifier_sms'), style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
+                const SizedBox(height: 6),
+                for (final p in aConfirmer)
+                  _CartePaiement(
+                    likelemba: l,
+                    paiement: p,
+                    titre: context.t('declare_par', {'nom': nomDe(l, p['payeurId'] as String?), 'montant': argent(p['montant'] as int, devise)}),
+                    actions: [
+                      FilledButton(
+                        onPressed: _occupe ? null : () => _confirmer(p, true),
+                        child: Text(context.t(p['statut'] == 'conteste' ? 'finalement_recu' : 'oui_recu')),
+                      ),
+                      if (p['statut'] == 'declare')
+                        OutlinedButton(onPressed: _occupe ? null : () => _confirmer(p, false), child: Text(context.t('pas_recu'))),
+                    ],
+                  ),
+              ],
+              // Litiges : l'organisatrice tranche.
+              if (litiges.isNotEmpty) ...[
+                const Etiquette('litiges'),
+                for (final p in litiges)
+                  _CartePaiement(
+                    likelemba: l,
+                    paiement: p,
+                    titre: context.t('litige_entre', {
+                      'receveur': nomDe(l, p['receveurId'] as String?),
+                      'payeur': nomDe(l, p['payeurId'] as String?),
+                      'montant': argent(p['montant'] as int, devise),
+                    }),
+                    actions: [
+                      FilledButton(onPressed: _occupe ? null : () => _arbitrer(p, true), child: Text(context.t('valider_paiement'))),
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(foregroundColor: Couleurs.rouge),
+                        onPressed: _occupe ? null : () => _arbitrer(p, false),
+                        child: Text(context.t('refuser')),
+                      ),
+                    ],
+                  ),
+              ],
+              // Déclarations gardées sur le téléphone (chiffrées), pas encore acceptées.
+              if (_locales.isNotEmpty) ...[
+                const Etiquette('mes_envois'),
+                for (final d in _locales)
+                  _CartePaiement(
+                    likelemba: l,
+                    paiement: {...d, 'statut': null},
+                    titre: d['erreur'] != null
+                        ? context.t('refuse_motif', {'motif': d['erreur']})
+                        : '${argent(d['montant'] as int, devise)} → ${nomDe(l, d['receveurId'] as String?)}',
+                    actions: [
+                      if (d['erreur'] != null)
+                        TextButton(
+                          onPressed: () async {
+                            await CoffreLikelemba.oublierDeclaration(d['id'] as String);
+                            await _lireLocales();
+                          },
+                          child: Text(context.t('effacer')),
+                        ),
+                    ],
+                  ),
+              ],
+              const SizedBox(height: 14),
+              if (enCours)
+                Text(context.t(organisatrice ? 'toucher_pour_noter' : 'seule_organisatrice'),
+                    style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
+              const SizedBox(height: 8),
+              for (final m in membres) ...[
+                _LigneMembre(
+                  membre: m,
+                  devise: devise,
+                  avecRegles: l['regles'] != null,
+                  tourActuel: enCours,
+                  beneficiaire: m['id'] == beneficiaireId && enCours,
+                  modifiable: organisatrice && enCours && !_occupe,
+                  surCotisation: () => _noter(m['id'] as String, tour, m['aCotise'] != true),
+                  surRetard: organisatrice && !_occupe ? (t) => _noter(m['id'] as String, t, true) : null,
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (historique.isNotEmpty) ...[
+                const Etiquette('historique_paiements'),
+                for (final p in historique)
+                  _CartePaiement(
+                    likelemba: l,
+                    paiement: p,
+                    titre: '${nomDe(l, p['payeurId'] as String?)} → ${nomDe(l, p['receveurId'] as String?)} · '
+                        '${argent(p['montant'] as int, devise)}',
+                  ),
+              ],
+              if (organisatrice) ...[
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    style: TextButton.styleFrom(foregroundColor: Couleurs.gris),
+                    onPressed: _supprimer,
+                    child: Text(context.t('supprimer')),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un paiement : qui, combien, comment, quand, statut. Touchez pour le reçu.
+class _CartePaiement extends StatelessWidget {
+  const _CartePaiement({required this.likelemba, required this.paiement, required this.titre, this.actions = const []});
+  final Map<String, dynamic> likelemba;
+  final Map<String, dynamic> paiement;
+  final String titre;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = paiement;
+    final details = [
+      context.t('tour_n', {'n': p['tour']}),
+      p['mode'] == 'mobile_money'
+          ? (p['operateur'] != null ? context.t('op_${p['operateur']}') : context.t('mode_mobile_money'))
+          : context.t('mode_especes'),
+      if (p['referenceTransaction'] != null) '${p['referenceTransaction']}',
+      dateHeure(p['dateDeclarationLocal'] as String?),
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Carte(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => RecuEcran(likelemba: likelemba, paiement: p)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(titre, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            Text(details, style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
+            const SizedBox(height: 4),
+            StatutPaiement(statut: p['statut'] as String?),
+            if (actions.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 6, children: actions),
             ],
           ],
         ),
@@ -265,6 +696,8 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
 class _LigneMembre extends StatelessWidget {
   const _LigneMembre({
     required this.membre,
+    required this.devise,
+    required this.avecRegles,
     required this.tourActuel,
     required this.beneficiaire,
     required this.modifiable,
@@ -272,6 +705,8 @@ class _LigneMembre extends StatelessWidget {
     this.surRetard,
   });
   final Map<String, dynamic> membre;
+  final String? devise;
+  final bool avecRegles;
   final bool tourActuel;
   final bool beneficiaire;
   final bool modifiable;
@@ -307,6 +742,11 @@ class _LigneMembre extends StatelessWidget {
                     Text(nom, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     if (beneficiaire)
                       Text(context.t('recoit_ce_tour'), style: const TextStyle(fontSize: 15, color: Couleurs.vert)),
+                    // Historique de fiabilité, toutes likelembas confondues.
+                    Text(_fiabilite(context, membre['fiabilite'] as Map<String, dynamic>?),
+                        style: const TextStyle(fontSize: 14, color: Couleurs.gris)),
+                    if (avecRegles && membre['reglesAcceptees'] != true)
+                      Text(context.t('regles_pas_acceptees'), style: const TextStyle(fontSize: 14, color: Couleurs.orange)),
                   ],
                 ),
               ),
@@ -346,6 +786,14 @@ class _LigneMembre extends StatelessWidget {
   }
 }
 
+String _fiabilite(BuildContext context, Map<String, dynamic>? f) {
+  final n = f?['cotisations'] as int? ?? 0;
+  if (n == 0) return context.t('fiabilite_nouveau');
+  final rejetes = f?['rejetes'] as int? ?? 0;
+  return context.t('fiabilite', {'n': n, 'retard': f?['enRetard'] ?? 0}) +
+      (rejetes > 0 ? context.t('fiabilite_rejetes', {'n': rejetes}) : '');
+}
+
 /// « Nouvelle likelemba » : nom, cotisation, rythme, premier jour, et les membres dans l'ordre des tours.
 class NouvelleLikelembaEcran extends StatefulWidget {
   const NouvelleLikelembaEcran({super.key});
@@ -357,6 +805,8 @@ class NouvelleLikelembaEcran extends StatefulWidget {
 class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
   final _nom = TextEditingController();
   final _montant = TextEditingController();
+  late final _regles = TextEditingController(text: texte(context.read<Session>().langue, 'regles_defaut'));
+  String _devise = 'CDF';
   String _frequence = 'semaine';
   DateTime? _debut;
   List<Map<String, dynamic>>? _collegues;
@@ -408,6 +858,8 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
         'id': const Uuid().v4(),
         'nom': _nom.text.trim(),
         'montant': int.parse(_montant.text),
+        'devise': _devise,
+        if (_regles.text.trim().isNotEmpty) 'regles': _regles.text.trim(),
         'frequence': _frequence,
         'debut': versJour(_debut!),
         'membres': _ordre,
@@ -428,6 +880,7 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
   void dispose() {
     _nom.dispose();
     _montant.dispose();
+    _regles.dispose();
     super.dispose();
   }
 
@@ -449,13 +902,25 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
               decoration: InputDecoration(hintText: context.t('ex_likelemba')),
               onChanged: (_) => setState(() {}),
             ),
+            const Etiquette('devise'),
+            Wrap(
+              spacing: 10,
+              children: [
+                for (final d in ['CDF', 'USD'])
+                  ChoiceChip(
+                    label: Text(context.t('devise_$d'), style: const TextStyle(fontSize: 17)),
+                    selected: _devise == d,
+                    onSelected: (_) => setState(() => _devise = d),
+                  ),
+              ],
+            ),
             const Etiquette('cotisation_chacun'),
             TextField(
               controller: _montant,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-              decoration: const InputDecoration(suffixText: 'FC'),
+              decoration: InputDecoration(suffixText: _devise == 'USD' ? r'$' : 'FC'),
               onChanged: (_) => setState(() {}),
             ),
             const Etiquette('rythme'),
@@ -490,9 +955,18 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
               Text(context.t('aucun_collegue'), style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
             if (_ordre.length >= 2 && montant > 0) ...[
               const SizedBox(height: 12),
-              Text(context.t('chaque_tour_recoit', {'montant': fc(montant * _ordre.length)}),
+              Text(context.t('chaque_tour_recoit', {'montant': argent(montant * _ordre.length, _devise)}),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             ],
+            const Etiquette('regles_groupe'),
+            TextField(
+              controller: _regles,
+              minLines: 4,
+              maxLines: 10,
+              maxLength: 2000,
+              style: const TextStyle(fontSize: 16),
+              decoration: InputDecoration(helperText: context.t('regles_aide')),
+            ),
             const SizedBox(height: 24),
             FilledButton(onPressed: _valide && !_occupe ? _enregistrer : null, child: Text(context.t('enregistrer'))),
           ],

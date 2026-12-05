@@ -1,0 +1,982 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "718baa51-90c6-4d35-b25a-0f097caf3cf8",
+  "prevIds": [
+    "defadcb2-8a6b-4e35-b1a4-18f0534599e9"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "devise"
+      ],
+      "writes": [
+        "s|enum|public.devise",
+        "n|enum|public.devise",
+        "e|enum|public.devise",
+        "n|type|public.devise"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "mode_paiement"
+      ],
+      "writes": [
+        "s|enum|public.mode_paiement",
+        "n|enum|public.mode_paiement",
+        "e|enum|public.mode_paiement",
+        "n|type|public.mode_paiement"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "operateur_mobile"
+      ],
+      "writes": [
+        "s|enum|public.operateur_mobile",
+        "n|enum|public.operateur_mobile",
+        "e|enum|public.operateur_mobile",
+        "n|type|public.operateur_mobile"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "statut_paiement"
+      ],
+      "writes": [
+        "s|enum|public.statut_paiement",
+        "n|enum|public.statut_paiement",
+        "e|enum|public.statut_paiement",
+        "n|type|public.statut_paiement"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "paiements_likelemba"
+      ],
+      "writes": [
+        "s|tbl|public.paiements_likelemba",
+        "n|tbl|public.paiements_likelemba",
+        "e|tbl|public.paiements_likelemba",
+        "n|rel|public.paiements_likelemba",
+        "n|type|public.paiements_likelemba",
+        "n|rel|public.paiements_likelemba_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.devise",
+        "n|enum|public.mode_paiement",
+        "n|enum|public.operateur_mobile",
+        "n|enum|public.statut_paiement"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "likelembas",
+        "devise"
+      ],
+      "writes": [
+        "s|col|public.likelembas.devise",
+        "n|col|public.likelembas.devise",
+        "e|col|public.likelembas.devise"
+      ],
+      "reads": [
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|enum|public.devise"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "likelembas",
+        "regles"
+      ],
+      "writes": [
+        "s|col|public.likelembas.regles",
+        "n|col|public.likelembas.regles",
+        "e|col|public.likelembas.regles"
+      ],
+      "reads": [
+        "n|tbl|public.likelembas",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "membres_likelemba",
+        "operateur"
+      ],
+      "writes": [
+        "s|col|public.membres_likelemba.operateur",
+        "n|col|public.membres_likelemba.operateur",
+        "e|col|public.membres_likelemba.operateur"
+      ],
+      "reads": [
+        "n|tbl|public.membres_likelemba",
+        "n|sch|public",
+        "n|enum|public.operateur_mobile"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "membres_likelemba",
+        "numero_mobile"
+      ],
+      "writes": [
+        "s|col|public.membres_likelemba.numero_mobile",
+        "n|col|public.membres_likelemba.numero_mobile",
+        "e|col|public.membres_likelemba.numero_mobile"
+      ],
+      "reads": [
+        "n|tbl|public.membres_likelemba",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "membres_likelemba",
+        "regles_acceptees_le"
+      ],
+      "writes": [
+        "s|col|public.membres_likelemba.regles_acceptees_le",
+        "n|col|public.membres_likelemba.regles_acceptees_le",
+        "e|col|public.membres_likelemba.regles_acceptees_le"
+      ],
+      "reads": [
+        "n|tbl|public.membres_likelemba",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "membres_likelemba",
+        "cle_confirmation"
+      ],
+      "writes": [
+        "s|col|public.membres_likelemba.cle_confirmation",
+        "n|col|public.membres_likelemba.cle_confirmation",
+        "e|col|public.membres_likelemba.cle_confirmation"
+      ],
+      "reads": [
+        "n|tbl|public.membres_likelemba",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "paiements_likelemba",
+        "paiements_likelemba_reference_unique"
+      ],
+      "writes": [
+        "s|idx|public.paiements_likelemba_reference_unique",
+        "n|idx|public.paiements_likelemba_reference_unique",
+        "e|idx|public.paiements_likelemba_reference_unique",
+        "n|rel|public.paiements_likelemba_reference_unique"
+      ],
+      "reads": [
+        "n|tbl|public.paiements_likelemba",
+        "n|sch|public",
+        "n|col|public.paiements_likelemba.reference_transaction"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "paiements_likelemba",
+        "paiements_likelemba_sms_unique"
+      ],
+      "writes": [
+        "s|idx|public.paiements_likelemba_sms_unique",
+        "n|idx|public.paiements_likelemba_sms_unique",
+        "e|idx|public.paiements_likelemba_sms_unique",
+        "n|rel|public.paiements_likelemba_sms_unique"
+      ],
+      "reads": [
+        "n|tbl|public.paiements_likelemba",
+        "n|sch|public",
+        "n|col|public.paiements_likelemba.sms_brut_hash"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "paiements_likelemba",
+        "paiements_likelemba_tour_idx"
+      ],
+      "writes": [
+        "s|idx|public.paiements_likelemba_tour_idx",
+        "n|idx|public.paiements_likelemba_tour_idx",
+        "e|idx|public.paiements_likelemba_tour_idx",
+        "n|rel|public.paiements_likelemba_tour_idx"
+      ],
+      "reads": [
+        "n|tbl|public.paiements_likelemba",
+        "n|sch|public",
+        "n|col|public.paiements_likelemba.likelemba_id",
+        "n|col|public.paiements_likelemba.tour"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "paiements_likelemba",
+        "paiements_likelemba_payeur_idx"
+      ],
+      "writes": [
+        "s|idx|public.paiements_likelemba_payeur_idx",
+        "n|idx|public.paiements_likelemba_payeur_idx",
+        "e|idx|public.paiements_likelemba_payeur_idx",
+        "n|rel|public.paiements_likelemba_payeur_idx"
+      ],
+      "reads": [
+        "n|tbl|public.paiements_likelemba",
+        "n|sch|public",
+        "n|col|public.paiements_likelemba.payeur_id",
+        "n|col|public.paiements_likelemba.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "paiements_likelemba"
+      ],
+      "writes": [
+        "s|fk|public.paiements_likelemba.paiements_likelemba_likelemba_id_likelembas_id_fkey",
+        "n|fk|public.paiements_likelemba.paiements_likelemba_likelemba_id_likelembas_id_fkey",
+        "e|fk|public.paiements_likelemba.paiements_likelemba_likelemba_id_likelembas_id_fkey",
+        "n|con|public.paiements_likelemba.paiements_likelemba_likelemba_id_likelembas_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.paiements_likelemba",
+        "n|sch|public",
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|col|public.paiements_likelemba.likelemba_id",
+        "n|col|public.likelembas.id",
+        "e|uniqueness|public.likelembas.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "paiements_likelemba"
+      ],
+      "writes": [
+        "s|fk|public.paiements_likelemba.paiements_likelemba_payeur_id_vendeurs_id_fkey",
+        "n|fk|public.paiements_likelemba.paiements_likelemba_payeur_id_vendeurs_id_fkey",
+        "e|fk|public.paiements_likelemba.paiements_likelemba_payeur_id_vendeurs_id_fkey",
+        "n|con|public.paiements_likelemba.paiements_likelemba_payeur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.paiements_likelemba",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.paiements_likelemba.payeur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "paiements_likelemba"
+      ],
+      "writes": [
+        "s|fk|public.paiements_likelemba.paiements_likelemba_receveur_id_vendeurs_id_fkey",
+        "n|fk|public.paiements_likelemba.paiements_likelemba_receveur_id_vendeurs_id_fkey",
+        "e|fk|public.paiements_likelemba.paiements_likelemba_receveur_id_vendeurs_id_fkey",
+        "n|con|public.paiements_likelemba.paiements_likelemba_receveur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.paiements_likelemba",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.paiements_likelemba.receveur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "paiements_likelemba",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "devise",
+        "values": [
+          "CDF",
+          "USD"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mode_paiement",
+        "values": [
+          "mobile_money",
+          "especes"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "operateur_mobile",
+        "values": [
+          "mpesa",
+          "airtel",
+          "orange"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "statut_paiement",
+        "values": [
+          "declare",
+          "valide",
+          "conteste",
+          "rejete"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "devise",
+        "type": "devise",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'CDF'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "regles",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "operateur",
+        "type": "operateur_mobile",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "numero_mobile",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "regles_acceptees_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "cle_confirmation",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "replace(gen_random_uuid()::text, '-', '')",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "likelemba_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "tour",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "payeur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "receveur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "montant",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "devise",
+        "type": "devise",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "mode",
+        "type": "mode_paiement",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "operateur",
+        "type": "operateur_mobile",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "reference_transaction",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "sms_brut_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "statut",
+        "type": "statut_paiement",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'declare'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "code_echoue",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "date_declaration_local",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "valide_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "motif_litige",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "paiements_likelemba_reference_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "reference_transaction",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "paiements_likelemba_sms_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sms_brut_hash",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "paiements_likelemba_tour_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "likelemba_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "tour",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "paiements_likelemba_payeur_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "payeur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "paiements_likelemba_likelemba_id_likelembas_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "likelemba_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "likelembas",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "paiements_likelemba_payeur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "payeur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "paiements_likelemba_receveur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "receveur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "paiements_likelemba_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paiements_likelemba",
+        "name": "paiements_likelemba_montant_positif",
+        "value": "\"montant\" > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

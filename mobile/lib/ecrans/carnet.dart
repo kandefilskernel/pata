@@ -54,6 +54,9 @@ String fc(num montant) {
   return '${groupes.join(' ')} FC';
 }
 
+/// Montant dans la devise d'une likelemba : 10000 CDF → « 10 000 FC », 20 USD → « 20 $ ».
+String argent(num montant, String? devise) => devise == 'USD' ? '${fc(montant).replaceFirst(' FC', '')} \$' : fc(montant);
+
 /// « 2026-12-05 » → « 05/12 ».
 String jourCourt(String jour) {
   final morceaux = jour.split('-');

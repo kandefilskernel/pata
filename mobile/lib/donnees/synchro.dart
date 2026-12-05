@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../api/api_client.dart';
+import 'coffre_likelemba.dart';
 
 /// Types d'opérations mises en file d'attente.
 class TypeEnvoi {
@@ -20,6 +21,9 @@ class TypeEnvoi {
   static const credit = 'credit';
   static const paiementCredit = 'paiement_credit';
   static const caisse = 'caisse';
+  // Likelemba : la déclaration attend dans le coffre chiffré, la file ne garde que son id.
+  static const paiementLikelemba = 'paiement_likelemba';
+  static const confirmationLikelemba = 'confirmation_likelemba';
 }
 
 /// File d'envoi hors-ligne (architecture, section 4) :
@@ -121,6 +125,22 @@ class Synchro extends ChangeNotifier {
         await _api.post('/credits/${d['creditId']}/paiements', {'id': d['id'], 'montant': d['montant']});
       case TypeEnvoi.caisse:
         await _api.post('/caisse', d);
+      case TypeEnvoi.paiementLikelemba:
+        final declaration = await CoffreLikelemba.declaration(d['id'] as String);
+        if (declaration == null) return; // effacée entre-temps
+        final corps = Map<String, dynamic>.of(declaration)
+          ..remove('likelembaId')
+          ..remove('smsBrut')
+          ..remove('erreur');
+        try {
+          await _api.post('/likelembas/${declaration['likelembaId']}/paiements', corps);
+        } on ApiException catch (e) {
+          if (e.definitive) await CoffreLikelemba.marquerRefusee(d['id'] as String, e.message);
+          rethrow;
+        }
+        await CoffreLikelemba.oublierDeclaration(d['id'] as String);
+      case TypeEnvoi.confirmationLikelemba:
+        await _api.post('/likelembas/paiements/${d['paiementId']}/confirmation', {'recu': d['recu'], 'motif': ?d['motif']});
     }
   }
 

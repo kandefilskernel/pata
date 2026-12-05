@@ -9,6 +9,8 @@
  * Ajouts demandés le 4 décembre 2026, hors du cahier des charges : carnet de crédit client
  * et prêts de marchandise entre vendeurs. Pata ne détient aucun fonds : il note seulement.
  * Puis : suivi de la likelemba (tontine) et petit cahier de caisse.
+ * 5 décembre 2026 : paiements de likelemba en double validation (Mobile Money ou espèces),
+ * toujours sans conservation de fonds : Pata garde les preuves, jamais l'argent.
  */
 import { sql } from 'drizzle-orm';
 import {
@@ -48,6 +50,15 @@ export const statutCommande = pgEnum('statut_commande', ['ouverte', 'envoyee', '
 /** en_attente : l'emprunteur n'a pas encore dit « Oui, j'ai reçu ». */
 export const statutPret = pgEnum('statut_pret', ['en_attente', 'en_cours', 'refuse', 'rendu']);
 export const frequenceLikelemba = pgEnum('frequence_likelemba', ['jour', 'semaine', 'mois']);
+/** Les deux monnaies de RDC : francs congolais et dollars. */
+export const devise = pgEnum('devise', ['CDF', 'USD']);
+export const operateurMobile = pgEnum('operateur_mobile', ['mpesa', 'airtel', 'orange']);
+export const modePaiement = pgEnum('mode_paiement', ['mobile_money', 'especes']);
+/**
+ * declare : le cotisant dit avoir payé, le receveur doit confirmer ; valide : confirmé (reçu horodaté) ;
+ * conteste : le receveur dit ne pas avoir reçu, l'organisatrice tranche ; rejete : preuve refusée.
+ */
+export const statutPaiement = pgEnum('statut_paiement', ['declare', 'valide', 'conteste', 'rejete']);
 /** vente : argent qui entre ; achat : marchandise achetée ; depense : transport, taxe, repas… */
 export const typeCaisse = pgEnum('type_caisse', ['vente', 'achat', 'depense']);
 
@@ -365,9 +376,11 @@ export const likelembas = pgTable(
     createurId: uuid('createur_id')
       .notNull()
       .references(() => vendeurs.id, { onDelete: 'cascade' }),
-    montant: integer().notNull(), // cotisation de chaque membre à chaque tour, en francs congolais
+    montant: integer().notNull(), // cotisation de chaque membre à chaque tour, dans la devise du groupe
+    devise: devise().notNull().default('CDF'),
     frequence: frequenceLikelemba().notNull(),
     debut: date({ mode: 'string' }).notNull(), // jour du premier tour, heure de Lubumbashi
+    regles: text(), // règles du groupe, acceptées par chaque membre avant de payer
     creeLe: creeLe(),
   },
   (t) => [index('likelembas_createur_idx').on(t.createurId), check('likelembas_montant_positif', sql`${t.montant} > 0`)],
@@ -384,6 +397,14 @@ export const membresLikelemba = pgTable(
       .notNull()
       .references(() => vendeurs.id, { onDelete: 'cascade' }),
     ordre: integer().notNull(),
+    // Où ce membre reçoit l'argent quand c'est son tour (par défaut : son téléphone).
+    operateur: operateurMobile(),
+    numeroMobile: text('numero_mobile'),
+    reglesAccepteesLe: timestamp('regles_acceptees_le', { withTimezone: true }),
+    // Secret de ce membre pour calculer, même sans réseau, le code des remises en espèces.
+    cleConfirmation: text('cle_confirmation')
+      .notNull()
+      .default(sql`replace(gen_random_uuid()::text, '-', '')`),
   },
   (t) => [
     uniqueIndex('membres_likelemba_unique').on(t.likelembaId, t.vendeurId),
@@ -406,6 +427,47 @@ export const cotisations = pgTable(
     creeLe: creeLe(),
   },
   (t) => [uniqueIndex('cotisations_unique').on(t.likelembaId, t.tour, t.vendeurId)],
+);
+
+/**
+ * Paiement de cotisation en double validation : le cotisant déclare (preuve Mobile Money ou code de
+ * remise en espèces), le receveur confirme. Une fois validé, la cotisation est notée.
+ */
+export const paiementsLikelemba = pgTable(
+  'paiements_likelemba',
+  {
+    id: uuid().primaryKey(), // créé par le téléphone (déclaré même sans réseau)
+    likelembaId: uuid('likelemba_id')
+      .notNull()
+      .references(() => likelembas.id, { onDelete: 'cascade' }),
+    tour: integer().notNull(),
+    payeurId: uuid('payeur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    // Le bénéficiaire du tour, ou l'organisatrice qui sert de trésorière.
+    receveurId: uuid('receveur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    montant: integer().notNull(),
+    devise: devise().notNull(),
+    mode: modePaiement().notNull(),
+    operateur: operateurMobile(),
+    referenceTransaction: text('reference_transaction'), // ID de transaction de l'opérateur
+    smsBrutHash: text('sms_brut_hash'), // empreinte SHA-256 du SMS collé (le SMS reste sur le téléphone)
+    statut: statutPaiement().notNull().default('declare'),
+    codeEchoue: boolean('code_echoue').notNull().default(false), // code espèces faux : à confirmer à la main
+    dateDeclarationLocal: timestamp('date_declaration_local', { withTimezone: true }).notNull(), // heure du téléphone
+    valideLe: timestamp('valide_le', { withTimezone: true }),
+    motifLitige: text('motif_litige'),
+    creeLe: creeLe(),
+  },
+  (t) => [
+    uniqueIndex('paiements_likelemba_reference_unique').on(t.referenceTransaction),
+    uniqueIndex('paiements_likelemba_sms_unique').on(t.smsBrutHash),
+    index('paiements_likelemba_tour_idx').on(t.likelembaId, t.tour),
+    index('paiements_likelemba_payeur_idx').on(t.payeurId, t.creeLe),
+    check('paiements_likelemba_montant_positif', sql`${t.montant} > 0`),
+  ],
 );
 
 /** Petit cahier de caisse : ventes, achats et dépenses du jour, pour savoir ce qu'on a gagné. */
@@ -447,6 +509,8 @@ export type CommandeGroupee = typeof commandesGroupees.$inferSelect;
 export type Credit = typeof credits.$inferSelect;
 export type Pret = typeof prets.$inferSelect;
 export type Likelemba = typeof likelembas.$inferSelect;
+export type PaiementLikelemba = typeof paiementsLikelemba.$inferSelect;
+export type Devise = (typeof devise.enumValues)[number];
 export type FrequenceLikelemba = (typeof frequenceLikelemba.enumValues)[number];
 export type Role = (typeof role.enumValues)[number];
 export type EtatStock = (typeof etatStock.enumValues)[number];

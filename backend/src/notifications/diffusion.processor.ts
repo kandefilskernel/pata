@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import type { Job } from 'bullmq';
-import { and, count, eq, exists, gte, isNotNull, ne, or, sql } from 'drizzle-orm';
+import { and, count, eq, exists, gte, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from '../db/database.js';
 import {
@@ -12,6 +12,7 @@ import {
   notifications,
   likelembas,
   membresLikelemba,
+  paiementsLikelemba,
   participations,
   prets,
   produits,
@@ -20,6 +21,7 @@ import {
   stocks,
   vendeurs,
 } from '../db/schema.js';
+import { argent } from '../carnet/devise.js';
 import { estOuvert } from '../vendeurs/heures.js';
 import { AlerteService } from './alerte.service.js';
 import {
@@ -27,6 +29,7 @@ import {
   MESSAGE,
   type TravailCommande,
   type TravailLikelemba,
+  type TravailPaiementLikelemba,
   type TravailDiffusion,
   type TravailPenurie,
   type TravailPret,
@@ -77,6 +80,8 @@ export class DiffusionProcessor extends WorkerHost {
         return this.pret(job.name, job.data as TravailPret, new Date(job.timestamp));
       case MESSAGE.likelemba:
         return this.likelemba(job.data as TravailLikelemba);
+      case MESSAGE.paiementLikelemba:
+        return this.paiementLikelemba(job.data as TravailPaiementLikelemba);
     }
   }
 
@@ -426,9 +431,59 @@ export class DiffusionProcessor extends WorkerHost {
       .values(aPrevenir.map((v) => ({ vendeurId: v.id, type: 'likelemba' as const, likelembaId })));
     await this.alertes.prevenir(aPrevenir, {
       titre: `${organisatrice?.nom ?? 'Une collègue'} vous a ajouté à la likelemba « ${likelemba.nom} »`,
-      corps: `${likelemba.montant.toLocaleString('fr-FR')} FC par tour. Touchez pour voir votre tour.`,
+      corps: `${argent(likelemba.montant, likelemba.devise)} par tour. Touchez pour voir votre tour.`,
       donnees: { type: 'likelemba', likelembaId },
     });
+  }
+
+  /** Paiement de likelemba : le receveur confirme, le cotisant apprend la suite, l'organisatrice tranche les litiges. */
+  private async paiementLikelemba({ paiementId }: TravailPaiementLikelemba): Promise<void> {
+    const [ligne] = await this.db
+      .select({ paiement: paiementsLikelemba, likelemba: likelembas })
+      .from(paiementsLikelemba)
+      .innerJoin(likelembas, eq(likelembas.id, paiementsLikelemba.likelembaId))
+      .where(eq(paiementsLikelemba.id, paiementId));
+    if (!ligne) return;
+    const { paiement: p, likelemba: l } = ligne;
+    const gens = await this.db
+      .select()
+      .from(vendeurs)
+      .where(inArray(vendeurs.id, [p.payeurId, p.receveurId, l.createurId]));
+    const payeur = gens.find((v) => v.id === p.payeurId);
+    const receveur = gens.find((v) => v.id === p.receveurId);
+    const organisatrice = gens.find((v) => v.id === l.createurId);
+    if (!payeur || !receveur) return;
+    const somme = argent(p.montant, p.devise);
+    const titre = `Likelemba « ${l.nom} »`;
+    const donnees = { type: 'likelemba', likelembaId: l.id };
+    switch (p.statut) {
+      case 'declare':
+        await this.alertes.prevenir([receveur], {
+          titre,
+          corps:
+            p.mode === 'mobile_money'
+              ? `${payeur.nom} dit vous avoir envoyé ${somme} (réf. ${p.referenceTransaction}). Vérifiez votre SMS et confirmez.`
+              : `${payeur.nom} dit vous avoir remis ${somme} en espèces. Confirmez si c’est vrai.`,
+          donnees,
+        });
+        return;
+      case 'valide':
+        await this.alertes.prevenir([payeur], { titre, corps: `${receveur.nom} a confirmé : ${somme} reçus. Votre reçu est prêt.`, donnees });
+        return;
+      case 'conteste':
+        await this.alertes.prevenir([payeur], { titre, corps: `${receveur.nom} dit ne pas avoir reçu ${somme}. L’organisatrice va trancher.`, donnees });
+        if (organisatrice && organisatrice.id !== payeur.id && organisatrice.id !== receveur.id) {
+          await this.alertes.prevenir([organisatrice], {
+            titre,
+            corps: `Litige : ${receveur.nom} dit ne pas avoir reçu ${somme} de ${payeur.nom}. Touchez pour trancher.`,
+            donnees,
+          });
+        }
+        return;
+      case 'rejete':
+        await this.alertes.prevenir([payeur], { titre, corps: `Votre paiement de ${somme} a été refusé par l’organisatrice.`, donnees });
+        return;
+    }
   }
 
   private async chargerRecommandation(id: string) {

@@ -8,6 +8,7 @@ import type { Env } from '../config/env.js';
 import type { Database } from '../db/database.js';
 import { alias } from 'drizzle-orm/pg-core';
 import { position } from '../carnet/calendrier-likelemba.js';
+import { argent } from '../carnet/devise.js';
 import { jourLocal } from '../carnet/etat-credit.js';
 import {
   commandesGroupees,
@@ -194,12 +195,12 @@ export class TachesProcessor extends WorkerHost {
       const donnees = { type: 'likelemba', likelembaId: l.id };
       await this.alertes.prevenir([beneficiaire], {
         titre: `Likelemba « ${l.nom} » : c’est votre tour aujourd’hui`,
-        corps: `Vous recevez ${(l.montant * membres.length).toLocaleString('fr-FR')} FC`,
+        corps: `Vous recevez ${argent(l.montant * membres.length, l.devise)}`,
         donnees,
       });
       await this.alertes.prevenir(aCotiser, {
         titre: `Likelemba « ${l.nom} » : cotisez aujourd’hui`,
-        corps: `${l.montant.toLocaleString('fr-FR')} FC pour ${beneficiaire.nom}`,
+        corps: `${argent(l.montant, l.devise)} pour ${beneficiaire.nom}`,
         donnees,
       });
       total++;

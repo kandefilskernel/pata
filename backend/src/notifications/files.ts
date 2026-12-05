@@ -29,7 +29,13 @@ export const MESSAGE = {
   pretRendu: 'pret-rendu',
   /** On m'a ajouté à une likelemba */
   likelemba: 'likelemba',
+  /** Paiement de cotisation déclaré, validé, contesté ou rejeté */
+  paiementLikelemba: 'paiement-likelemba',
 } as const;
+
+export interface TravailPaiementLikelemba {
+  paiementId: string;
+}
 
 export interface TravailLikelemba {
   likelembaId: string;

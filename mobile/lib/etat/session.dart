@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../api/api_client.dart';
+import '../donnees/coffre_likelemba.dart';
 import '../donnees/synchro.dart';
 
 /// Le vendeur connecté, son profil et sa langue.
@@ -135,6 +136,7 @@ class Session extends ChangeNotifier {
   Future<void> _effacerDonneesLocales() async {
     await _db.delete('stock');
     await _synchro.vider();
+    await CoffreLikelemba.toutEffacer();
   }
 
   Future<void> _enregistrerProfil(Map<String, dynamic> nouveau) async {
