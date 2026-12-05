@@ -1,0 +1,151 @@
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../i18n/textes.dart';
+import '../theme.dart';
+
+/// Lecture à voix haute (Pata.pdf, règles de conception : « icônes et voix pour limiter le texte ») :
+/// une vendeuse qui ne lit pas touche le haut-parleur et entend ce que dit l'écran.
+class Voix {
+  static final _tts = FlutterTts();
+  static bool _pret = false;
+
+  static Future<void> dire(String texte) async {
+    if (!_pret) {
+      // Les textes n'existent qu'en français pour l'instant : on lit en français.
+      await _tts.setLanguage('fr-FR');
+      await _tts.setSpeechRate(0.45); // lentement
+      _pret = true;
+    }
+    await _tts.stop();
+    await _tts.speak(texte);
+  }
+
+  static Future<void> arreter() => _tts.stop();
+}
+
+/// 5000 CDF → « 5000 francs congolais », pour la voix (« 5 000 FC » se lit mal).
+String argentParle(num montant, String? devise) =>
+    '${montant.round()} ${devise == 'USD' ? 'dollars' : 'francs congolais'}';
+
+/// « 0811111103 » → « 0 8 1 1 1 1 1 1 0 3 » : un numéro se dit chiffre par chiffre.
+String chiffresParles(String chiffres) => chiffres.replaceAll(RegExp(r'[^0-9]'), '').split('').join(' ');
+
+/// Rond haut-parleur « Écouter » : lit [texte] à voix haute.
+class BoutonEcouter extends StatelessWidget {
+  const BoutonEcouter(this.texte, {super.key, this.taille = 30});
+  final String texte;
+  final double taille;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton.filledTonal(
+      iconSize: taille,
+      style: IconButton.styleFrom(backgroundColor: Couleurs.vertClair, foregroundColor: Couleurs.vert),
+      tooltip: context.t('ecouter'),
+      onPressed: () => Voix.dire(texte),
+      icon: const Icon(Icons.volume_up),
+    );
+  }
+}
+
+/// Grande tuile à toucher : icône, mot, couleur (une action claire, même sans savoir lire).
+class GrandeTuile extends StatelessWidget {
+  const GrandeTuile({
+    super.key,
+    required this.icone,
+    required this.texte,
+    required this.couleur,
+    required this.onTap,
+    this.sousTexte,
+    this.choisie = false,
+  });
+  final IconData icone;
+  final String texte;
+  final String? sousTexte;
+  final Color couleur;
+  final VoidCallback? onTap;
+  final bool choisie;
+
+  @override
+  Widget build(BuildContext context) {
+    final actif = onTap != null;
+    return Material(
+      color: choisie ? couleur : (actif ? Colors.white : Couleurs.creme),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: actif ? couleur : Couleurs.bordure, width: 3),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 84),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          child: Row(
+            children: [
+              Icon(icone, size: 44, color: choisie ? Colors.white : (actif ? couleur : Couleurs.gris)),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(texte,
+                        style: TextStyle(
+                            fontSize: 22, fontWeight: FontWeight.w800, color: choisie ? Colors.white : Couleurs.texte)),
+                    if (sousTexte != null)
+                      Text(sousTexte!,
+                          style: TextStyle(fontSize: 16, color: choisie ? Colors.white : Couleurs.gris)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Gros bouton d'action : icône + mot + couleur (vert = oui / continuer, rouge = non).
+class GrosBoutonAction extends StatelessWidget {
+  const GrosBoutonAction({super.key, required this.icone, required this.texte, required this.onPressed, this.couleur = Couleurs.vert});
+  final IconData icone;
+  final String texte;
+  final VoidCallback? onPressed;
+  final Color couleur;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: couleur,
+        minimumSize: const Size.fromHeight(68),
+        textStyle: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+      ),
+      onPressed: onPressed,
+      icon: Icon(icone, size: 32),
+      label: Text(texte),
+    );
+  }
+}
+
+/// Initiale dans un grand rond de couleur, pour reconnaître une personne sans lire son nom.
+class Initiale extends StatelessWidget {
+  const Initiale(this.nom, {super.key, this.taille = 26});
+  final String nom;
+  final double taille;
+
+  static const _couleurs = [Couleurs.vert, Couleurs.bleu, Couleurs.orange, Color(0xFF7B4FA0), Color(0xFF8C5A2C)];
+
+  @override
+  Widget build(BuildContext context) {
+    final lettre = nom.trim().isEmpty ? '?' : nom.trim()[0].toUpperCase();
+    return CircleAvatar(
+      radius: taille,
+      backgroundColor: _couleurs[nom.codeUnits.fold(0, (a, b) => a + b) % _couleurs.length],
+      child: Text(lettre, style: TextStyle(color: Colors.white, fontSize: taille * 0.9, fontWeight: FontWeight.w800)),
+    );
+  }
+}

@@ -10,6 +10,7 @@ import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/voix.dart';
 import 'carnet.dart';
 import 'paiement_likelemba.dart';
 
@@ -288,18 +289,30 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
   }
 
   Future<void> _lireRegles({required bool accepter}) async {
+    // Les règles sont lues à voix haute dès l'ouverture : on peut les accepter sans savoir lire.
+    Voix.dire('${context.t('regles_groupe')}. ${_l['regles']}');
     final oui = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(context.t('regles_groupe')),
-        content: SingleChildScrollView(child: Text('${_l['regles']}', style: const TextStyle(fontSize: 17))),
+        title: Row(
+          children: [
+            const Icon(Icons.gavel, color: Couleurs.orange),
+            const SizedBox(width: 10),
+            Expanded(child: Text(context.t('regles_groupe'))),
+            BoutonEcouter('${context.t('regles_groupe')}. ${_l['regles']}'),
+          ],
+        ),
+        content: SingleChildScrollView(child: Text('${_l['regles']}', style: const TextStyle(fontSize: 18))),
+        actionsOverflowDirection: VerticalDirection.up,
+        actionsOverflowButtonSpacing: 10,
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.t(accepter ? 'annuler' : 'fermer'))),
           if (accepter)
-            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(context.t('j_accepte'))),
+            GrosBoutonAction(icone: Icons.check, texte: context.t('j_accepte'), onPressed: () => Navigator.of(context).pop(true)),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.t(accepter ? 'annuler' : 'fermer'))),
         ],
       ),
     );
+    Voix.arreter();
     if (oui == true && mounted) {
       await _appeler((api) => api.put('/likelembas/${_l['id']}/moi', {'accepteRegles': true}));
     }
@@ -358,14 +371,21 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
   /// Le receveur a vérifié son SMS : « Oui, j'ai reçu » ou « Je n'ai pas reçu » (litige).
   Future<void> _confirmer(Map<String, dynamic> p, bool recu) async {
     final langue = context.read<Session>().langue;
-    String? motif;
     if (!recu) {
-      motif = await _demanderMotif();
-      if (motif == null) return;
+      // Pas de motif à écrire : une question oui / non, dite à voix haute.
+      final sur = await questionOuiNon(
+        context,
+        context.tHorsBuild('vraiment_pas_recu', {
+          'nom': nomDe(_l, p['payeurId'] as String?),
+          'montant': argentParle(p['montant'] as int, p['devise'] as String?),
+        }),
+        ouiCouleur: Couleurs.rouge,
+      );
+      if (!sur) return;
     }
     if (!mounted) return;
     final synchro = context.read<Synchro>();
-    final corps = {'recu': recu, if (motif != null && motif.isNotEmpty) 'motif': motif};
+    final corps = {'recu': recu};
     setState(() => _occupe = true);
     try {
       final r = await context.read<ApiClient>().post('/likelembas/paiements/${p['id']}/confirmation', corps);
@@ -381,30 +401,18 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
     }
   }
 
-  Future<String?> _demanderMotif() async {
-    final motif = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: TextField(
-          controller: motif,
-          maxLines: 3,
-          maxLength: 300,
-          decoration: InputDecoration(labelText: context.t('motif_litige')),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.t('annuler'))),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(context.t('valider'))),
-        ],
-      ),
+  Future<void> _arbitrer(Map<String, dynamic> p, bool valider) async {
+    final sur = await questionOuiNon(
+      context,
+      context.tHorsBuild(valider ? 'vraiment_valider' : 'vraiment_refuser', {
+        'nom': nomDe(_l, p['payeurId'] as String?),
+        'montant': argentParle(p['montant'] as int, p['devise'] as String?),
+      }),
+      ouiCouleur: valider ? Couleurs.vert : Couleurs.rouge,
     );
-    final texteMotif = motif.text.trim();
-    motif.dispose();
-    return ok == true ? texteMotif : null;
+    if (!sur || !mounted) return;
+    await _appeler((api) => api.post('/likelembas/paiements/${p['id']}/arbitrage', {'valider': valider}));
   }
-
-  Future<void> _arbitrer(Map<String, dynamic> p, bool valider) =>
-      _appeler((api) => api.post('/likelembas/paiements/${p['id']}/arbitrage', {'valider': valider}));
 
   Future<void> _ouvrir(Widget ecran) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ecran));
@@ -452,7 +460,17 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                 Text(context.t('organisee_par', {'nom': l['organisatrice']}),
                     style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
               const SizedBox(height: 10),
-              Text(_situation(context, l), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(_situation(context, l), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                  ),
+                  // Tout l'essentiel de l'écran, dit à voix haute.
+                  BoutonEcouter(_resumeParle(context, l, moiId, jeDois: jeDois, monTour: monTour, aConfirmer: aConfirmer.length),
+                      taille: 36),
+                ],
+              ),
               if (enCours) ...[
                 Text(context.t('ont_cotise', {'k': l['cotisesCeTour'], 'n': membres.length}),
                     style: const TextStyle(fontSize: 17)),
@@ -464,21 +482,13 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
               if (l['regles'] != null) ...[
                 const SizedBox(height: 12),
                 if (reglesAAccepter)
-                  Carte(
-                    couleur: Couleurs.orangeClair,
-                    bordure: Couleurs.orange,
+                  GrandeTuile(
+                    icone: Icons.gavel,
+                    texte: context.t('accepter_regles'),
+                    sousTexte: context.t('regles_a_accepter'),
+                    couleur: Couleurs.orange,
+                    choisie: true,
                     onTap: _occupe ? null : () => _lireRegles(accepter: true),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.gavel, color: Couleurs.orange),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(context.t('regles_a_accepter'),
-                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                        ),
-                        Text(context.t('accepter_regles'), style: const TextStyle(color: Couleurs.orange)),
-                      ],
-                    ),
                   )
                 else
                   TextButton.icon(
@@ -499,17 +509,21 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Couleurs.bleu),
                 ),
               if (jeDois && !dejaDeclare)
-                FilledButton.icon(
-                  onPressed: reglesAAccepter || _occupe ? null : () => _ouvrir(PayerCotisationEcran(likelemba: l)),
-                  icon: const Icon(Icons.send_to_mobile),
-                  label: Text(context.t('payer_ma_cotisation')),
+                GrandeTuile(
+                  icone: Icons.payments,
+                  texte: context.t('payer_ma_cotisation'),
+                  sousTexte: argent(l['montant'] as int, devise),
+                  couleur: Couleurs.orange,
+                  choisie: !reglesAAccepter,
+                  onTap: reglesAAccepter || _occupe ? null : () => _ouvrir(PayerCotisationEcran(likelemba: l)),
                 ),
               if (jeRecois) ...[
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: () => _ouvrir(RecevoirEspecesEcran(likelemba: l)),
-                  icon: const Icon(Icons.qr_code_2),
-                  label: Text(context.t('recevoir_especes')),
+                const SizedBox(height: 10),
+                GrandeTuile(
+                  icone: Icons.qr_code_2,
+                  texte: context.t('recevoir_especes'),
+                  couleur: Couleurs.vert,
+                  onTap: () => _ouvrir(RecevoirEspecesEcran(likelemba: l)),
                 ),
               ],
               if (moi != null) ...[
@@ -549,13 +563,26 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                     likelemba: l,
                     paiement: p,
                     titre: context.t('declare_par', {'nom': nomDe(l, p['payeurId'] as String?), 'montant': argent(p['montant'] as int, devise)}),
+                    ecouter: context.t('voix_a_confirmer', {
+                      'nom': nomDe(l, p['payeurId'] as String?),
+                      'montant': argentParle(p['montant'] as int, devise),
+                      'moyen': p['mode'] == 'mobile_money'
+                          ? (p['operateur'] != null ? context.t('op_${p['operateur']}') : context.t('mode_mobile_money'))
+                          : context.t('mode_especes'),
+                    }),
                     actions: [
-                      FilledButton(
+                      GrosBoutonAction(
+                        icone: Icons.check,
+                        texte: context.t(p['statut'] == 'conteste' ? 'finalement_recu' : 'oui_recu'),
                         onPressed: _occupe ? null : () => _confirmer(p, true),
-                        child: Text(context.t(p['statut'] == 'conteste' ? 'finalement_recu' : 'oui_recu')),
                       ),
                       if (p['statut'] == 'declare')
-                        OutlinedButton(onPressed: _occupe ? null : () => _confirmer(p, false), child: Text(context.t('pas_recu'))),
+                        GrosBoutonAction(
+                          icone: Icons.close,
+                          texte: context.t('pas_recu'),
+                          couleur: Couleurs.rouge,
+                          onPressed: _occupe ? null : () => _confirmer(p, false),
+                        ),
                     ],
                   ),
               ],
@@ -571,12 +598,22 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                       'payeur': nomDe(l, p['payeurId'] as String?),
                       'montant': argent(p['montant'] as int, devise),
                     }),
+                    ecouter: context.t('litige_entre', {
+                      'receveur': nomDe(l, p['receveurId'] as String?),
+                      'payeur': nomDe(l, p['payeurId'] as String?),
+                      'montant': argentParle(p['montant'] as int, devise),
+                    }),
                     actions: [
-                      FilledButton(onPressed: _occupe ? null : () => _arbitrer(p, true), child: Text(context.t('valider_paiement'))),
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(foregroundColor: Couleurs.rouge),
+                      GrosBoutonAction(
+                        icone: Icons.check,
+                        texte: context.t('valider_paiement'),
+                        onPressed: _occupe ? null : () => _arbitrer(p, true),
+                      ),
+                      GrosBoutonAction(
+                        icone: Icons.close,
+                        texte: context.t('refuser'),
+                        couleur: Couleurs.rouge,
                         onPressed: _occupe ? null : () => _arbitrer(p, false),
-                        child: Text(context.t('refuser')),
                       ),
                     ],
                   ),
@@ -652,11 +689,19 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
 
 /// Un paiement : qui, combien, comment, quand, statut. Touchez pour le reçu.
 class _CartePaiement extends StatelessWidget {
-  const _CartePaiement({required this.likelemba, required this.paiement, required this.titre, this.actions = const []});
+  const _CartePaiement({
+    required this.likelemba,
+    required this.paiement,
+    required this.titre,
+    this.actions = const [],
+    this.ecouter,
+  });
   final Map<String, dynamic> likelemba;
   final Map<String, dynamic> paiement;
   final String titre;
   final List<Widget> actions;
+  /// Texte dit par le haut-parleur (sinon le titre).
+  final String? ecouter;
 
   @override
   Widget build(BuildContext context) {
@@ -678,13 +723,21 @@ class _CartePaiement extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(titre, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Initiale(nomDe(likelemba, p['payeurId'] as String? ?? '')),
+                const SizedBox(width: 10),
+                Expanded(child: Text(titre, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                BoutonEcouter(ecouter ?? titre),
+              ],
+            ),
             Text(details, style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
             const SizedBox(height: 4),
             StatutPaiement(statut: p['statut'] as String?),
             if (actions.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 6, children: actions),
+              for (final a in actions) Padding(padding: const EdgeInsets.only(bottom: 8), child: a),
             ],
           ],
         ),
@@ -784,6 +837,58 @@ class _LigneMembre extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ce que dit le haut-parleur en haut d'une likelemba : où on en est, et ce que je dois faire.
+String _resumeParle(BuildContext context, Map<String, dynamic> l, String? moiId,
+    {required bool jeDois, required bool monTour, required int aConfirmer}) {
+  final devise = l['devise'] as String?;
+  final phrases = <String>[context.t('likelemba_message', {'nom': l['nom']})];
+  if (l['terminee'] == true) {
+    phrases.add(context.t('likelemba_terminee'));
+  } else {
+    final beneficiaire = (l['beneficiaire'] as Map<String, dynamic>?)?['nom'] ?? '';
+    phrases.add(context.t('voix_tour', {'nom': beneficiaire, 'montant': argentParle(l['cagnotte'] as int, devise)}));
+    if (monTour) phrases.add(context.t('c_est_mon_tour'));
+    final attente = monPaiementEnAttente(l, moiId);
+    if (attente != null) {
+      phrases.add(context.t(attente['statut'] == 'conteste' ? 'mon_paiement_conteste' : 'mon_paiement_declare'));
+    } else if (jeDois) {
+      phrases.add(context.t('voix_je_dois', {'montant': argentParle(l['montant'] as int, devise)}));
+    }
+    if (aConfirmer > 0) phrases.add(context.t('voix_n_a_confirmer', {'n': aConfirmer}));
+  }
+  return phrases.join('. ');
+}
+
+/// Question oui / non dite à voix haute, avec deux gros boutons (rien à écrire).
+Future<bool> questionOuiNon(BuildContext context, String question, {Color ouiCouleur = Couleurs.vert}) async {
+  Voix.dire(question);
+  final oui = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      content: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(question, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
+          BoutonEcouter(question),
+        ],
+      ),
+      actionsOverflowDirection: VerticalDirection.up,
+      actionsOverflowButtonSpacing: 10,
+      actions: [
+        GrosBoutonAction(icone: Icons.check, texte: context.t('oui'), couleur: ouiCouleur, onPressed: () => Navigator.of(context).pop(true)),
+        GrosBoutonAction(
+          icone: Icons.close,
+          texte: context.t('non'),
+          couleur: Couleurs.gris,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+      ],
+    ),
+  );
+  Voix.arreter();
+  return oui == true;
 }
 
 String _fiabilite(BuildContext context, Map<String, dynamic>? f) {

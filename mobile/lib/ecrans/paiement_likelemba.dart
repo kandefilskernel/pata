@@ -16,6 +16,7 @@ import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/voix.dart';
 import 'carnet.dart';
 
 /// Paiements de likelemba en double validation. Pata ne détient jamais l'argent :
@@ -52,6 +53,8 @@ List<Map<String, dynamic>> receveursPossibles(Map<String, dynamic> l, String? mo
 
 // ───────────────────────── Payer ma cotisation ─────────────────────────
 
+/// Payer en étapes courtes, une action par écran, avec icônes, couleurs et voix :
+/// une vendeuse qui ne lit pas doit pouvoir le faire seule.
 class PayerCotisationEcran extends StatefulWidget {
   const PayerCotisationEcran({super.key, required this.likelemba});
   final Map<String, dynamic> likelemba;
@@ -60,20 +63,28 @@ class PayerCotisationEcran extends StatefulWidget {
   State<PayerCotisationEcran> createState() => _PayerCotisationEcranState();
 }
 
+enum _Etape { mode, envoyer, preuve, donner, code }
+
 class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
   late final Map<String, dynamic> _l = widget.likelemba;
   late final String? _moiId = context.read<Session>().profil?['id'] as String?;
   late final List<Map<String, dynamic>> _receveurs = receveursPossibles(_l, _moiId);
   late String? _receveurId = _receveurs.firstOrNull?['id'] as String?;
-  String _mode = 'mobile_money';
-  final _sms = TextEditingController();
+  _Etape _etape = _Etape.mode;
   final _reference = TextEditingController();
   final _code = TextEditingController();
+  String _sms = '';
   String? _operateur;
   SmsLu? _lu;
+  bool _saisieManuelle = false;
   bool _occupe = false;
 
   Map<String, dynamic>? get _receveur => _receveurs.where((r) => r['id'] == _receveurId).firstOrNull;
+  String get _nom => '${_receveur?['nom'] ?? ''}';
+  String get _montant => argent(_l['montant'] as int, _l['devise'] as String?);
+  String get _montantParle => argentParle(_l['montant'] as int, _l['devise'] as String?);
+  bool get _bonMontant =>
+      _lu?.montant == null || (_lu!.montant == _l['montant'] && (_lu!.devise ?? _l['devise']) == _l['devise']);
 
   @override
   void initState() {
@@ -83,27 +94,47 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
 
   @override
   void dispose() {
-    _sms.dispose();
+    Voix.arreter();
     _reference.dispose();
     _code.dispose();
     super.dispose();
   }
 
-  void _lireSms(String texteSms) {
-    final lu = texteSms.trim().isEmpty ? null : lireSmsOperateur(texteSms);
-    setState(() {
-      _lu = lu;
-      if (lu?.reference != null) _reference.text = lu!.reference!;
-      if (lu?.operateur != null) _operateur = lu!.operateur;
-    });
+  void _aller(_Etape etape) => setState(() => _etape = etape);
+
+  /// Retour à l'étape précédente (ou à la likelemba depuis la première).
+  Future<bool> _retour() async {
+    switch (_etape) {
+      case _Etape.mode:
+        return true;
+      case _Etape.envoyer || _Etape.donner:
+        _aller(_Etape.mode);
+      case _Etape.preuve:
+        _aller(_Etape.envoyer);
+      case _Etape.code:
+        _aller(_Etape.donner);
+    }
+    return false;
   }
 
   Future<void> _coller() async {
     final presse = await Clipboard.getData(Clipboard.kTextPlain);
-    final contenu = presse?.text ?? '';
-    if (contenu.isEmpty) return;
-    _sms.text = contenu;
-    _lireSms(contenu);
+    final contenu = presse?.text?.trim() ?? '';
+    if (contenu.isEmpty) {
+      if (mounted) Voix.dire(context.tHorsBuild('voix_presse_vide'));
+      return;
+    }
+    final lu = lireSmsOperateur(contenu);
+    setState(() {
+      _sms = contenu;
+      _lu = lu;
+      if (lu.reference != null) _reference.text = lu.reference!;
+      if (lu.operateur != null) _operateur = lu.operateur;
+    });
+    if (!mounted) return;
+    Voix.dire(_bonMontant
+        ? context.tHorsBuild('voix_sms_ok', {'montant': argentParle(lu.montant ?? _l['montant'] as int, lu.devise ?? _l['devise'] as String?)})
+        : context.tHorsBuild('voix_sms_pas_ok', {'lu': argentParle(lu.montant!, lu.devise), 'attendu': _montantParle}));
   }
 
   Future<void> _copier(String valeur) async {
@@ -116,24 +147,21 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
     final code = await Navigator.of(context).push<String>(MaterialPageRoute(
       builder: (_) => ScannerCodeEcran(likelembaId: _l['id'] as String, tour: tourAPayer(_l), payeurId: _moiId ?? ''),
     ));
-    if (code != null && mounted) setState(() => _code.text = code);
-  }
-
-  bool get _valide {
-    if (_receveur == null || _occupe) return false;
-    if (_mode == 'mobile_money') {
-      return _operateur != null && RegExp(r'^[A-Za-z0-9][A-Za-z0-9.\-]{3,39}$').hasMatch(_reference.text.trim());
+    if (code != null && mounted) {
+      setState(() => _code.text = code);
+      await _declarer('especes');
     }
-    return _code.text.isEmpty || RegExp(r'^(\d{4}|\d{8})$').hasMatch(_code.text);
   }
 
-  Future<void> _declarer() async {
+  bool get _preuveValide =>
+      _operateur != null && RegExp(r'^[A-Za-z0-9][A-Za-z0-9.\-]{3,39}$').hasMatch(_reference.text.trim());
+
+  Future<void> _declarer(String mode) async {
     final langue = context.read<Session>().langue;
     final synchro = context.read<Synchro>();
     final api = context.read<ApiClient>();
-    final nom = _receveur!['nom'] as String;
+    final nom = _nom;
     final id = const Uuid().v4();
-    final smsBrut = _sms.text.trim();
     setState(() => _occupe = true);
     // Enregistré d'abord sur le téléphone (chiffré, avec l'heure réelle), puis envoyé dès que possible.
     await CoffreLikelemba.garderDeclaration({
@@ -141,16 +169,16 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
       'likelembaId': _l['id'],
       'tour': tourAPayer(_l),
       'receveurId': _receveurId,
-      'mode': _mode,
+      'mode': mode,
       'montant': _l['montant'],
       'devise': _l['devise'],
-      if (_mode == 'mobile_money') ...{
+      if (mode == 'mobile_money') ...{
         'operateur': _operateur,
         'referenceTransaction': _reference.text.trim().toUpperCase(),
-        if (smsBrut.isNotEmpty) 'smsBrutHash': empreinteSms(smsBrut),
-        if (smsBrut.isNotEmpty) 'smsBrut': smsBrut,
+        if (_sms.isNotEmpty) 'smsBrutHash': empreinteSms(_sms),
+        if (_sms.isNotEmpty) 'smsBrut': _sms,
       },
-      if (_mode == 'especes' && _code.text.isNotEmpty) 'code': _code.text,
+      if (mode == 'especes' && _code.text.isNotEmpty) 'code': _code.text,
       'dateDeclarationLocal': DateTime.now().toUtc().toIso8601String(),
     });
     await synchro.ajouter(TypeEnvoi.paiementLikelemba, {'id': id});
@@ -171,7 +199,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
       } on ApiException {
         // Idem.
       }
-      message = _mode == 'mobile_money'
+      message = mode == 'mobile_money'
           ? texte(langue, 'paiement_declare', {'nom': nom})
           : texte(langue, statut == 'valide' ? 'remise_validee' : 'remise_declaree', {'nom': nom});
     } else if (reste['erreur'] != null) {
@@ -182,173 +210,315 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
     if (!mounted) return;
     setState(() => _occupe = false);
     annoncer(context, message);
+    Voix.dire(message); // la réponse est aussi dite à voix haute
     if (reste?['erreur'] == null) Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
-    final montant = argent(_l['montant'] as int, _l['devise'] as String?);
-    final receveur = _receveur;
-    final lu = _lu;
-    return Scaffold(
-      appBar: AppBar(title: Text(context.t('payer_ma_cotisation'))),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          children: [
-            Text('${_l['nom']} · ${context.t('tour_n', {'n': tourAPayer(_l)})}',
-                style: const TextStyle(fontSize: 17, color: Couleurs.gris)),
-            Text(montant, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
-            const Etiquette('payer_a'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                for (final r in _receveurs)
-                  ChoiceChip(
-                    label: Text(
-                      r['id'] == _l['organisatriceId'] && r['ordre'] != tourAPayer(_l)
-                          ? context.t('organisatrice_tresoriere', {'nom': r['nom']})
-                          : '${r['nom']}',
-                      style: const TextStyle(fontSize: 17),
-                    ),
-                    selected: _receveurId == r['id'],
-                    onSelected: (_) => setState(() {
-                      _receveurId = r['id'] as String;
-                      _operateur = r['operateur'] as String? ?? _operateur;
-                    }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            SegmentedButton<String>(
-              segments: [
-                ButtonSegment(value: 'mobile_money', icon: const Icon(Icons.phone_android), label: Text(context.t('mode_mobile_money'))),
-                ButtonSegment(value: 'especes', icon: const Icon(Icons.payments_outlined), label: Text(context.t('mode_especes'))),
-              ],
-              selected: {_mode},
-              onSelectionChanged: (s) => setState(() => _mode = s.first),
-            ),
-            const SizedBox(height: 16),
-            if (receveur == null)
-              const SizedBox.shrink()
-            else if (_mode == 'mobile_money') ...[
-              // Étape 1 : numéro, montant exact et devise, copiables d'une touche.
-              Text(context.t('etape_1_envoyer'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              Carte(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _LigneCopiable(
-                      titre: receveur['operateur'] != null
-                          ? '${receveur['nom']} · ${context.t('op_${receveur['operateur']}')}'
-                          : '${receveur['nom']}',
-                      valeur: '${receveur['numeroMobile'] ?? ''}',
-                      onCopier: () => _copier('${receveur['numeroMobile'] ?? ''}'),
-                    ),
-                    const Divider(),
-                    _LigneCopiable(
-                      titre: context.t('recu_montant'),
-                      valeur: montant,
-                      onCopier: () => _copier('${_l['montant']}'),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(context.t('etape_2_canal'), style: const TextStyle(fontSize: 16)),
-              const SizedBox(height: 16),
-              Text(context.t('etape_3_declarer'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _sms,
-                minLines: 3,
-                maxLines: 6,
-                decoration: InputDecoration(hintText: context.t('sms_ici')),
-                onChanged: _lireSms,
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(onPressed: _coller, icon: const Icon(Icons.content_paste), label: Text(context.t('coller_sms'))),
-              ),
-              if (lu != null)
-                Text(
-                  context.t('sms_lu', {
-                    'details': [
-                      if (lu.operateur != null) context.t('op_${lu.operateur}'),
-                      if (lu.montant != null) argent(lu.montant!, lu.devise),
-                      if (lu.reference != null) lu.reference!,
-                    ].join(' · '),
-                  }),
-                  style: const TextStyle(fontSize: 15, color: Couleurs.gris),
-                ),
-              if (lu?.montant != null && (lu!.montant != _l['montant'] || (lu.devise ?? _l['devise']) != _l['devise']))
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    context.t('montant_different', {'lu': argent(lu.montant!, lu.devise), 'attendu': montant}),
-                    style: const TextStyle(fontSize: 16, color: Couleurs.rouge, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              const Etiquette('operateur'),
-              Wrap(
-                spacing: 8,
+    return PopScope(
+      canPop: _etape == _Etape.mode,
+      onPopInvokedWithResult: (sorti, _) {
+        if (!sorti) _retour();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(context.t('payer_ma_cotisation'))),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            children: [
+              // En haut de chaque étape : combien, à qui, et le haut-parleur.
+              Row(
                 children: [
-                  for (final op in ['mpesa', 'airtel', 'orange'])
-                    ChoiceChip(
-                      label: Text(context.t('op_$op')),
-                      selected: _operateur == op,
-                      onSelected: (_) => setState(() => _operateur = op),
+                  if (_receveur != null) Initiale(_nom),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_montant, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900)),
+                        Text('→ $_nom', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                      ],
                     ),
+                  ),
+                  BoutonEcouter(_voixEtape(context), taille: 36),
                 ],
               ),
-              const Etiquette('reference_transaction'),
-              TextField(
-                controller: _reference,
-                textCapitalization: TextCapitalization.characters,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 1),
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 24),
-              FilledButton(onPressed: _valide ? _declarer : null, child: Text(context.t('declarer_paiement'))),
-            ] else ...[
-              Text(context.t('especes_etape_1', {'montant': montant, 'nom': receveur['nom']}),
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              Text(context.t('especes_etape_2'), style: const TextStyle(fontSize: 16)),
-              const SizedBox(height: 8),
-              Text(context.t('especes_etape_3'), style: const TextStyle(fontSize: 16)),
-              const SizedBox(height: 14),
-              OutlinedButton.icon(onPressed: _scanner, icon: const Icon(Icons.qr_code_scanner), label: Text(context.t('scanner_qr'))),
-              const Etiquette('code_4_chiffres'),
-              TextField(
-                controller: _code,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8)],
-                style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: 8),
-                decoration: InputDecoration(helperText: _code.text.length == 8 ? context.t('code_qr_lu') : null),
-                onChanged: (_) => setState(() {}),
-              ),
-              if (_code.text.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(context.t('sans_code', {'nom': receveur['nom']}),
-                      style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
-                ),
-              const SizedBox(height: 24),
-              FilledButton(onPressed: _valide ? _declarer : null, child: Text(context.t('declarer_remise'))),
+              const SizedBox(height: 20),
+              ...switch (_etape) {
+                _Etape.mode => _etapeMode(context),
+                _Etape.envoyer => _etapeEnvoyer(context),
+                _Etape.preuve => _etapePreuve(context),
+                _Etape.donner => _etapeDonner(context),
+                _Etape.code => _etapeCode(context),
+              },
             ],
-          ],
+          ),
         ),
       ),
     );
   }
+
+  String _voixEtape(BuildContext context) {
+    final v = {'montant': _montantParle, 'nom': _nom};
+    return switch (_etape) {
+      _Etape.mode => context.t('voix_comment_payer', v),
+      _Etape.envoyer => context.t('voix_envoyer', {
+          ...v,
+          'numero': chiffresParles('${_receveur?['numeroMobile'] ?? ''}'),
+        }),
+      _Etape.preuve => context.t('voix_coller'),
+      _Etape.donner => context.t('voix_donner', v),
+      _Etape.code => context.t('voix_code', v),
+    };
+  }
+
+  List<Widget> _etapeMode(BuildContext context) => [
+        if (_receveurs.length > 1) ...[
+          Text(context.t('qui_recoit'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          for (final r in _receveurs) ...[
+            Carte(
+              couleur: _receveurId == r['id'] ? Couleurs.vertClair : Colors.white,
+              bordure: _receveurId == r['id'] ? Couleurs.vert : Couleurs.bordure,
+              onTap: () => setState(() {
+                _receveurId = r['id'] as String;
+                _operateur = r['operateur'] as String? ?? _operateur;
+              }),
+              child: Row(
+                children: [
+                  Initiale('${r['nom']}', taille: 22),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      r['id'] == _l['organisatriceId'] && r['ordre'] != tourAPayer(_l)
+                          ? context.t('organisatrice_tresoriere', {'nom': r['nom']})
+                          : '${r['nom']}',
+                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  if (_receveurId == r['id']) const Icon(Icons.check_circle, color: Couleurs.vert, size: 32),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 10),
+        ],
+        GrandeTuile(
+          icone: Icons.phone_android,
+          texte: context.t('mode_mobile_money'),
+          sousTexte: context.t('mode_mobile_money_sous'),
+          couleur: Couleurs.bleu,
+          onTap: _receveur == null ? null : () => _aller(_Etape.envoyer),
+        ),
+        const SizedBox(height: 14),
+        GrandeTuile(
+          icone: Icons.payments,
+          texte: context.t('mode_especes'),
+          sousTexte: context.t('mode_especes_sous'),
+          couleur: Couleurs.vert,
+          onTap: _receveur == null ? null : () => _aller(_Etape.donner),
+        ),
+      ];
+
+  List<Widget> _etapeEnvoyer(BuildContext context) {
+    final r = _receveur!;
+    final numero = '${r['numeroMobile'] ?? ''}';
+    return [
+      Text(context.t('envoyez_a', {'nom': _nom}), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 10),
+      Carte(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (r['operateur'] != null) PastilleOperateur(r['operateur'] as String),
+            const SizedBox(height: 6),
+            _LigneCopiable(icone: Icons.phone, valeur: numero, onCopier: () => _copier(numero)),
+            const Divider(height: 24),
+            _LigneCopiable(icone: Icons.payments_outlined, valeur: _montant, onCopier: () => _copier('${_l['montant']}')),
+          ],
+        ),
+      ),
+      const SizedBox(height: 24),
+      GrosBoutonAction(icone: Icons.check, texte: context.t('j_ai_envoye'), onPressed: () => _aller(_Etape.preuve)),
+    ];
+  }
+
+  List<Widget> _etapePreuve(BuildContext context) {
+    final lu = _lu;
+    return [
+      Text(context.t('collez_sms_titre'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 12),
+      GrandeTuile(
+        icone: Icons.content_paste,
+        texte: context.t('coller_sms'),
+        couleur: Couleurs.bleu,
+        choisie: lu == null,
+        onTap: _coller,
+      ),
+      if (lu != null) ...[
+        const SizedBox(height: 14),
+        Carte(
+          couleur: _bonMontant ? Couleurs.vertClair : const Color(0xFFFBE3E0),
+          bordure: _bonMontant ? Couleurs.vert : Couleurs.rouge,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(_bonMontant ? Icons.check_circle : Icons.cancel,
+                      size: 40, color: _bonMontant ? Couleurs.vert : Couleurs.rouge),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      lu.montant == null ? '—' : argent(lu.montant!, lu.devise ?? _l['devise'] as String?),
+                      style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ],
+              ),
+              Text(context.t(_bonMontant ? 'montant_ok' : 'montant_pas_ok'),
+                  style: TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w800, color: _bonMontant ? Couleurs.vert : Couleurs.rouge)),
+              if (_operateur != null) ...[const SizedBox(height: 6), PastilleOperateur(_operateur!)],
+              if (lu.reference != null)
+                Text(lu.reference!, style: const TextStyle(fontSize: 18, letterSpacing: 1, fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+      ],
+      // Pas de SMS (ou SMS illisible) : taper le code de transaction et choisir l'opérateur.
+      if (_saisieManuelle || (lu != null && lu.reference == null) || (lu != null && _operateur == null)) ...[
+        const Etiquette('operateur'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final op in ['mpesa', 'airtel', 'orange'])
+              ChoiceChip(
+                avatar: CircleAvatar(backgroundColor: couleurOperateur(op), radius: 9),
+                label: Text(context.t('op_$op'), style: const TextStyle(fontSize: 18)),
+                selected: _operateur == op,
+                onSelected: (_) => setState(() => _operateur = op),
+              ),
+          ],
+        ),
+        const Etiquette('reference_transaction'),
+        TextField(
+          controller: _reference,
+          textCapitalization: TextCapitalization.characters,
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1),
+          onChanged: (_) => setState(() {}),
+        ),
+      ] else
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 56),
+              textStyle: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+            ),
+            onPressed: () => setState(() => _saisieManuelle = true),
+            icon: const Icon(Icons.keyboard, size: 30),
+            label: Text(context.t('pas_de_sms')),
+          ),
+        ),
+      const SizedBox(height: 24),
+      GrosBoutonAction(
+        icone: Icons.send,
+        texte: context.t('envoyer_preuve'),
+        onPressed: _preuveValide && !_occupe ? () => _declarer('mobile_money') : null,
+      ),
+    ];
+  }
+
+  List<Widget> _etapeDonner(BuildContext context) => [
+        Center(child: Icon(Icons.payments, size: 96, color: Couleurs.vert)),
+        Text(context.t('donnez_a', {'montant': _montant, 'nom': _nom}),
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 24),
+        GrosBoutonAction(icone: Icons.check, texte: context.t('j_ai_donne'), onPressed: () => _aller(_Etape.code)),
+      ];
+
+  List<Widget> _etapeCode(BuildContext context) => [
+        Text(context.t('demandez_code', {'nom': _nom}), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 12),
+        GrandeTuile(
+          icone: Icons.qr_code_scanner,
+          texte: context.t('scanner_qr'),
+          couleur: Couleurs.bleu,
+          onTap: _occupe ? null : _scanner,
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            const Icon(Icons.pin, size: 36, color: Couleurs.gris),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: _code,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8)],
+                style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: 12),
+                decoration: const InputDecoration(hintText: '• • • •'),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        GrosBoutonAction(
+          icone: Icons.check,
+          texte: context.t('valider'),
+          onPressed: RegExp(r'^(\d{4}|\d{8})$').hasMatch(_code.text) && !_occupe ? () => _declarer('especes') : null,
+        ),
+        const SizedBox(height: 12),
+        // Pas de code (téléphone du receveur éteint) : il confirmera plus tard dans son application.
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(60),
+            textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          onPressed: _occupe
+              ? null
+              : () {
+                  _code.clear();
+                  _declarer('especes');
+                },
+          icon: const Icon(Icons.hourglass_top, size: 28),
+          label: Text(context.t('sans_code_bouton', {'nom': _nom})),
+        ),
+      ];
+}
+
+/// Couleur de chaque opérateur, toujours avec son nom : on la reconnaît sans lire.
+Color couleurOperateur(String op) => switch (op) {
+      'mpesa' => const Color(0xFFD32F2F),
+      'airtel' => const Color(0xFFE53935),
+      'orange' => const Color(0xFFFF7900),
+      _ => Couleurs.gris,
+    };
+
+class PastilleOperateur extends StatelessWidget {
+  const PastilleOperateur(this.operateur, {super.key});
+  final String operateur;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(backgroundColor: couleurOperateur(operateur), radius: 10),
+          const SizedBox(width: 8),
+          Text(context.t('op_$operateur'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        ],
+      );
 }
 
 class _LigneCopiable extends StatelessWidget {
-  const _LigneCopiable({required this.titre, required this.valeur, required this.onCopier});
-  final String titre;
+  const _LigneCopiable({required this.icone, required this.valeur, required this.onCopier});
+  final IconData icone;
   final String valeur;
   final VoidCallback onCopier;
 
@@ -356,19 +526,14 @@ class _LigneCopiable extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(titre, style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
-              SelectableText(valeur, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-            ],
-          ),
-        ),
-        IconButton.filledTonal(
+        Icon(icone, size: 30, color: Couleurs.gris),
+        const SizedBox(width: 10),
+        Expanded(child: SelectableText(valeur, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900))),
+        FilledButton.tonalIcon(
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
           onPressed: onCopier,
           icon: const Icon(Icons.copy),
-          tooltip: context.t('copier'),
+          label: Text(context.t('copier')),
         ),
       ],
     );
@@ -483,7 +648,14 @@ class _RecevoirEspecesEcranState extends State<RecevoirEspecesEcran> {
             if (cle == null)
               Text(context.t('pas_de_cle'), style: const TextStyle(fontSize: 18, color: Couleurs.rouge))
             else if (payeur == null) ...[
-              Text(context.t('qui_vous_paie'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(context.t('qui_vous_paie'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                  ),
+                  BoutonEcouter(context.t('voix_qui_paie')),
+                ],
+              ),
               const SizedBox(height: 10),
               if (doivent.isEmpty) Text(context.t('personne_doit'), style: const TextStyle(fontSize: 17, color: Couleurs.gris)),
               for (final m in doivent)
@@ -493,10 +665,10 @@ class _RecevoirEspecesEcranState extends State<RecevoirEspecesEcran> {
                     onTap: () => setState(() => _payeur = m),
                     child: Row(
                       children: [
-                        const Icon(Icons.person_outline, size: 28),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text('${m['nom']}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
-                        const Icon(Icons.chevron_right, color: Couleurs.gris),
+                        Initiale('${m['nom']}'),
+                        const SizedBox(width: 14),
+                        Expanded(child: Text('${m['nom']}', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800))),
+                        const Icon(Icons.qr_code_2, size: 34, color: Couleurs.vert),
                       ],
                     ),
                   ),
@@ -515,7 +687,16 @@ class _RecevoirEspecesEcranState extends State<RecevoirEspecesEcran> {
     final pin = codeEspeces(cle, l['id'] as String, tour, payeurId, f, 4);
     final code8 = codeEspeces(cle, l['id'] as String, tour, payeurId, f, 8);
     return [
-      Text(context.t('montrer_code', {'nom': payeur['nom']}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      Row(
+        children: [
+          Initiale('${payeur['nom']}'),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(context.t('montrer_code', {'nom': payeur['nom']}),
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
       const SizedBox(height: 12),
       Center(
         child: Container(
@@ -525,8 +706,14 @@ class _RecevoirEspecesEcranState extends State<RecevoirEspecesEcran> {
         ),
       ),
       const SizedBox(height: 12),
-      Center(
-        child: Text(pin, style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w900, letterSpacing: 14)),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(pin, style: const TextStyle(fontSize: 60, fontWeight: FontWeight.w900, letterSpacing: 14)),
+          const SizedBox(width: 8),
+          // Le code dit chiffre par chiffre, à répéter au cotisant.
+          BoutonEcouter(context.t('voix_le_code', {'code': chiffresParles(pin)}), taille: 36),
+        ],
       ),
       Text(context.t('code_change'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
       const SizedBox(height: 16),
@@ -578,8 +765,26 @@ class RecuEcran extends StatelessWidget {
                 children: [
                   Text(context.t('recu_numero', {'n': '${p['id']}'.substring(0, 8).toUpperCase()}),
                       style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
-                  Text(argent(p['montant'] as int, p['devise'] as String?),
-                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(argent(p['montant'] as int, p['devise'] as String?),
+                            style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900)),
+                      ),
+                      BoutonEcouter(context.t('voix_recu', {
+                        'payeur': payeur,
+                        'receveur': receveur,
+                        'montant': argentParle(p['montant'] as int, p['devise'] as String?),
+                        'statut': context.t(switch (statut) {
+                          'valide' => 'statut_valide',
+                          'conteste' => 'statut_conteste',
+                          'rejete' => 'statut_rejete',
+                          'declare' => 'statut_declare',
+                          _ => 'en_attente_envoi',
+                        }),
+                      })),
+                    ],
+                  ),
                   StatutPaiement(statut: statut),
                   const Divider(),
                   ligne('recu_paye_par', payeur),
@@ -622,9 +827,9 @@ class StatutPaiement extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icone, color: couleur, size: 20),
+        Icon(icone, color: couleur, size: 26),
         const SizedBox(width: 6),
-        Text(context.t(cle), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: couleur)),
+        Text(context.t(cle), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: couleur)),
       ],
     );
   }
