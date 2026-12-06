@@ -1,0 +1,1529 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8336567c-958a-4d2b-abb7-6a7b07fa88df",
+  "prevIds": [
+    "bc0858fd-2235-45b7-b949-49022b38cdf7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "cible_signalement"
+      ],
+      "writes": [
+        "s|enum|public.cible_signalement",
+        "n|enum|public.cible_signalement",
+        "e|enum|public.cible_signalement",
+        "n|type|public.cible_signalement"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "genre_annonce"
+      ],
+      "writes": [
+        "s|enum|public.genre_annonce",
+        "n|enum|public.genre_annonce",
+        "e|enum|public.genre_annonce",
+        "n|type|public.genre_annonce"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "motif_signalement"
+      ],
+      "writes": [
+        "s|enum|public.motif_signalement",
+        "n|enum|public.motif_signalement",
+        "e|enum|public.motif_signalement",
+        "n|type|public.motif_signalement"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "statut_signalement"
+      ],
+      "writes": [
+        "s|enum|public.statut_signalement",
+        "n|enum|public.statut_signalement",
+        "e|enum|public.statut_signalement",
+        "n|type|public.statut_signalement"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "type_notification"
+      ],
+      "writes": [
+        "s|enum|public.type_notification"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "annonces"
+      ],
+      "writes": [
+        "s|tbl|public.annonces",
+        "n|tbl|public.annonces",
+        "e|tbl|public.annonces",
+        "n|rel|public.annonces",
+        "n|type|public.annonces",
+        "n|rel|public.annonces_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.genre_annonce"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "notes_admin"
+      ],
+      "writes": [
+        "s|tbl|public.notes_admin",
+        "n|tbl|public.notes_admin",
+        "e|tbl|public.notes_admin",
+        "n|rel|public.notes_admin",
+        "n|type|public.notes_admin",
+        "n|rel|public.notes_admin_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "signalements"
+      ],
+      "writes": [
+        "s|tbl|public.signalements",
+        "n|tbl|public.signalements",
+        "e|tbl|public.signalements",
+        "n|rel|public.signalements",
+        "n|type|public.signalements",
+        "n|rel|public.signalements_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.cible_signalement",
+        "n|enum|public.motif_signalement",
+        "n|enum|public.statut_signalement"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "notifications",
+        "annonce_id"
+      ],
+      "writes": [
+        "s|col|public.notifications.annonce_id",
+        "n|col|public.notifications.annonce_id",
+        "e|col|public.notifications.annonce_id"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "vendeurs",
+        "suspendu_jusqu_a"
+      ],
+      "writes": [
+        "s|col|public.vendeurs.suspendu_jusqu_a",
+        "n|col|public.vendeurs.suspendu_jusqu_a",
+        "e|col|public.vendeurs.suspendu_jusqu_a"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "vendeurs",
+        "motif_suspension"
+      ],
+      "writes": [
+        "s|col|public.vendeurs.motif_suspension",
+        "n|col|public.vendeurs.motif_suspension",
+        "e|col|public.vendeurs.motif_suspension"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "annonces",
+        "annonces_cree_idx"
+      ],
+      "writes": [
+        "s|idx|public.annonces_cree_idx",
+        "n|idx|public.annonces_cree_idx",
+        "e|idx|public.annonces_cree_idx",
+        "n|rel|public.annonces_cree_idx"
+      ],
+      "reads": [
+        "n|tbl|public.annonces",
+        "n|sch|public",
+        "n|col|public.annonces.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "annonces",
+        "annonces_vendeur_idx"
+      ],
+      "writes": [
+        "s|idx|public.annonces_vendeur_idx",
+        "n|idx|public.annonces_vendeur_idx",
+        "e|idx|public.annonces_vendeur_idx",
+        "n|rel|public.annonces_vendeur_idx"
+      ],
+      "reads": [
+        "n|tbl|public.annonces",
+        "n|sch|public",
+        "n|col|public.annonces.vendeur_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "notes_admin",
+        "notes_admin_vendeur_idx"
+      ],
+      "writes": [
+        "s|idx|public.notes_admin_vendeur_idx",
+        "n|idx|public.notes_admin_vendeur_idx",
+        "e|idx|public.notes_admin_vendeur_idx",
+        "n|rel|public.notes_admin_vendeur_idx"
+      ],
+      "reads": [
+        "n|tbl|public.notes_admin",
+        "n|sch|public",
+        "n|col|public.notes_admin.vendeur_id",
+        "n|col|public.notes_admin.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "reponses",
+        "reponses_vendeur_cree_idx"
+      ],
+      "writes": [
+        "s|idx|public.reponses_vendeur_cree_idx",
+        "n|idx|public.reponses_vendeur_cree_idx",
+        "e|idx|public.reponses_vendeur_cree_idx",
+        "n|rel|public.reponses_vendeur_cree_idx"
+      ],
+      "reads": [
+        "n|tbl|public.reponses",
+        "n|sch|public",
+        "n|col|public.reponses.vendeur_id",
+        "n|col|public.reponses.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "signalements",
+        "signalements_auteur_cible_unique"
+      ],
+      "writes": [
+        "s|idx|public.signalements_auteur_cible_unique",
+        "n|idx|public.signalements_auteur_cible_unique",
+        "e|idx|public.signalements_auteur_cible_unique",
+        "n|rel|public.signalements_auteur_cible_unique"
+      ],
+      "reads": [
+        "n|tbl|public.signalements",
+        "n|sch|public",
+        "n|col|public.signalements.auteur_id",
+        "n|col|public.signalements.cible"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "signalements",
+        "signalements_statut_cree_idx"
+      ],
+      "writes": [
+        "s|idx|public.signalements_statut_cree_idx",
+        "n|idx|public.signalements_statut_cree_idx",
+        "e|idx|public.signalements_statut_cree_idx",
+        "n|rel|public.signalements_statut_cree_idx"
+      ],
+      "reads": [
+        "n|tbl|public.signalements",
+        "n|sch|public",
+        "n|col|public.signalements.statut",
+        "n|col|public.signalements.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "signalements",
+        "signalements_vendeur_idx"
+      ],
+      "writes": [
+        "s|idx|public.signalements_vendeur_idx",
+        "n|idx|public.signalements_vendeur_idx",
+        "e|idx|public.signalements_vendeur_idx",
+        "n|rel|public.signalements_vendeur_idx"
+      ],
+      "reads": [
+        "n|tbl|public.signalements",
+        "n|sch|public",
+        "n|col|public.signalements.vendeur_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "annonces"
+      ],
+      "writes": [
+        "s|fk|public.annonces.annonces_admin_id_vendeurs_id_fkey",
+        "n|fk|public.annonces.annonces_admin_id_vendeurs_id_fkey",
+        "e|fk|public.annonces.annonces_admin_id_vendeurs_id_fkey",
+        "n|con|public.annonces.annonces_admin_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.annonces",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.annonces.admin_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "annonces"
+      ],
+      "writes": [
+        "s|fk|public.annonces.annonces_marche_id_marches_id_fkey",
+        "n|fk|public.annonces.annonces_marche_id_marches_id_fkey",
+        "e|fk|public.annonces.annonces_marche_id_marches_id_fkey",
+        "n|con|public.annonces.annonces_marche_id_marches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.annonces",
+        "n|sch|public",
+        "n|tbl|public.marches",
+        "n|sch|public",
+        "n|col|public.annonces.marche_id",
+        "n|col|public.marches.id",
+        "e|uniqueness|public.marches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "annonces"
+      ],
+      "writes": [
+        "s|fk|public.annonces.annonces_vendeur_id_vendeurs_id_fkey",
+        "n|fk|public.annonces.annonces_vendeur_id_vendeurs_id_fkey",
+        "e|fk|public.annonces.annonces_vendeur_id_vendeurs_id_fkey",
+        "n|con|public.annonces.annonces_vendeur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.annonces",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.annonces.vendeur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "notes_admin"
+      ],
+      "writes": [
+        "s|fk|public.notes_admin.notes_admin_vendeur_id_vendeurs_id_fkey",
+        "n|fk|public.notes_admin.notes_admin_vendeur_id_vendeurs_id_fkey",
+        "e|fk|public.notes_admin.notes_admin_vendeur_id_vendeurs_id_fkey",
+        "n|con|public.notes_admin.notes_admin_vendeur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.notes_admin",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.notes_admin.vendeur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "notes_admin"
+      ],
+      "writes": [
+        "s|fk|public.notes_admin.notes_admin_admin_id_vendeurs_id_fkey",
+        "n|fk|public.notes_admin.notes_admin_admin_id_vendeurs_id_fkey",
+        "e|fk|public.notes_admin.notes_admin_admin_id_vendeurs_id_fkey",
+        "n|con|public.notes_admin.notes_admin_admin_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.notes_admin",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.notes_admin.admin_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "notifications"
+      ],
+      "writes": [
+        "s|fk|public.notifications.notifications_annonce_id_annonces_id_fkey",
+        "n|fk|public.notifications.notifications_annonce_id_annonces_id_fkey",
+        "e|fk|public.notifications.notifications_annonce_id_annonces_id_fkey",
+        "n|con|public.notifications.notifications_annonce_id_annonces_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public",
+        "n|tbl|public.annonces",
+        "n|sch|public",
+        "n|col|public.notifications.annonce_id",
+        "n|col|public.annonces.id",
+        "e|uniqueness|public.annonces.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "signalements"
+      ],
+      "writes": [
+        "s|fk|public.signalements.signalements_auteur_id_vendeurs_id_fkey",
+        "n|fk|public.signalements.signalements_auteur_id_vendeurs_id_fkey",
+        "e|fk|public.signalements.signalements_auteur_id_vendeurs_id_fkey",
+        "n|con|public.signalements.signalements_auteur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.signalements",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.signalements.auteur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "signalements"
+      ],
+      "writes": [
+        "s|fk|public.signalements.signalements_vendeur_id_vendeurs_id_fkey",
+        "n|fk|public.signalements.signalements_vendeur_id_vendeurs_id_fkey",
+        "e|fk|public.signalements.signalements_vendeur_id_vendeurs_id_fkey",
+        "n|con|public.signalements.signalements_vendeur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.signalements",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.signalements.vendeur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "signalements"
+      ],
+      "writes": [
+        "s|fk|public.signalements.signalements_traite_par_vendeurs_id_fkey",
+        "n|fk|public.signalements.signalements_traite_par_vendeurs_id_fkey",
+        "e|fk|public.signalements.signalements_traite_par_vendeurs_id_fkey",
+        "n|con|public.signalements.signalements_traite_par_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.signalements",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.signalements.traite_par",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "annonces",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "notes_admin",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "signalements",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "cible_signalement",
+        "values": [
+          "photo",
+          "vendeur"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "genre_annonce",
+        "values": [
+          "annonce",
+          "avertissement"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "motif_signalement",
+        "values": [
+          "photo_choquante",
+          "malhonnete",
+          "autre"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "statut_signalement",
+        "values": [
+          "ouvert",
+          "retenu",
+          "rejete"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "genre",
+        "type": "genre_annonce",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'annonce'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "marche_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "vendeur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "message",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "destinataires",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notes_admin",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notes_admin",
+        "name": "vendeur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notes_admin",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notes_admin",
+        "name": "texte",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notes_admin",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "annonce_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "auteur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "cible",
+        "type": "cible_signalement",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "photo_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "vendeur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "motif",
+        "type": "motif_signalement",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "commentaire",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "statut",
+        "type": "statut_signalement",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'ouvert'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "traite_par",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "traite_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "decision",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vendeurs",
+        "name": "suspendu_jusqu_a",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vendeurs",
+        "name": "motif_suspension",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "annonces_cree_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "annonces_vendeur_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "vendeur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notes_admin",
+        "name": "notes_admin_vendeur_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "vendeur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reponses",
+        "name": "reponses_vendeur_cree_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "vendeur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "signalements_auteur_cible_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "auteur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cible",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "coalesce(\"photo_url\", \"vendeur_id\"::text)",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "signalements_statut_cree_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "statut",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "signalements_vendeur_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "vendeur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "annonces_admin_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "annonces_marche_id_marches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "marche_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "marches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "annonces_vendeur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "vendeur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notes_admin",
+        "name": "notes_admin_vendeur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "vendeur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notes_admin",
+        "name": "notes_admin_admin_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "notifications_annonce_id_annonces_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "annonce_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "annonces",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "signalements_auteur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "auteur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "signalements_vendeur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "vendeur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "signalements_traite_par_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "traite_par"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "annonces",
+        "name": "annonces_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notes_admin",
+        "name": "notes_admin_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "signalements_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signalements",
+        "name": "signalements_cible_renseignee",
+        "value": "(\"cible\" = 'photo' and \"photo_url\" is not null) or (\"cible\" = 'vendeur' and \"vendeur_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"type_notification\"]",
+      "set": {
+        "values": [
+          "demande",
+          "reponse",
+          "rappel_stock",
+          "alerte",
+          "recommandation",
+          "commande",
+          "pret",
+          "credit",
+          "likelemba",
+          "annonce"
+        ]
+      }
+    }
+  ]
+}

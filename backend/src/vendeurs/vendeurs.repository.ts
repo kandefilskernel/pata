@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, eq, isNotNull, ne } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, lte, ne } from 'drizzle-orm';
 import type { Database } from '../db/database.js';
 import { vendeurs, type Vendeur } from '../db/schema.js';
 
@@ -25,6 +25,14 @@ export class VendeursRepository {
   async trouverParId(id: string): Promise<Vendeur | null> {
     const [vendeur] = await this.db.select().from(vendeurs).where(eq(vendeurs.id, id));
     return vendeur ?? null;
+  }
+
+  /** Suspension temporaire arrivée à son terme : le compte redevient visible du réseau tout de suite. */
+  async leverSuspension(id: string): Promise<void> {
+    await this.db
+      .update(vendeurs)
+      .set({ suspendu: false, suspenduJusquA: null, motifSuspension: null })
+      .where(and(eq(vendeurs.id, id), eq(vendeurs.suspendu, true), lte(vendeurs.suspenduJusquA, new Date())));
   }
 
   async mettreAJour(id: string, changements: ChangementsProfil & { jetonPush?: string | null }): Promise<Vendeur> {

@@ -8,6 +8,7 @@ import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/voix.dart';
 import 'carnet.dart';
 import 'client_cherche.dart';
 import 'commandes.dart';
@@ -208,6 +209,37 @@ class _CarteMessage extends StatelessWidget {
             sousTitre: '${fc(likelemba['montant'] as int)} ${context.t('par_${likelemba['frequence']}')} · '
                 '${context.t('likelemba_message_sous')}',
             suite: const Icon(Icons.chevron_right, color: Couleurs.gris),
+          ),
+        );
+
+      // Message de l'équipe Pata (mégaphone) ou avertissement (panneau orange) : à écouter d'un toucher.
+      case 'annonce':
+        final annonce = message['annonce'] as Map<String, dynamic>?;
+        if (annonce == null) return const SizedBox.shrink();
+        final avertissement = annonce['genre'] == 'avertissement';
+        final titre = context.t(avertissement ? 'avertissement_equipe' : 'annonce_equipe');
+        final texteAnnonce = annonce['message'] as String? ?? '';
+        return Carte(
+          bordure: avertissement ? Couleurs.orange : bordure,
+          couleur: avertissement ? Couleurs.orangeClair : Colors.white,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(avertissement ? Icons.warning_amber_rounded : Icons.campaign_outlined,
+                  size: 40, color: avertissement ? Couleurs.orange : Couleurs.vert),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(titre, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(texteAnnonce, style: const TextStyle(fontSize: 18)),
+                  ],
+                ),
+              ),
+              BoutonEcouter('$titre. $texteAnnonce'),
+            ],
           ),
         );
 

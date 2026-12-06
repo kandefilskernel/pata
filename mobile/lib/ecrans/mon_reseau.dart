@@ -6,6 +6,7 @@ import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/signaler.dart';
 import 'historique.dart';
 
 /// Écran « Mon réseau » de la maquette : badge de confiance, dépannages, vendeurs proches, primes à recevoir.
@@ -112,6 +113,7 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
                           LigneReputation(v),
                           const SizedBox(height: 10),
                           BoutonsContact.pour(v),
+                          Align(alignment: Alignment.centerRight, child: BoutonSignaler(CibleSignalement.vendeur(v['id'] as String))),
                         ],
                       ),
                     ),

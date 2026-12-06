@@ -31,6 +31,7 @@ export const TACHE_RAPPEL_STOCK = 'rappel-stock';
 export const TACHE_EXPIRATION = 'expiration-demandes';
 export const TACHE_CLOTURE_COMMANDES = 'cloture-commandes';
 export const TACHE_ECHEANCES = 'echeances';
+export const TACHE_FIN_SUSPENSIONS = 'fin-suspensions';
 
 const preteurs = alias(vendeurs, 'preteurs');
 const emprunteurs = alias(vendeurs, 'emprunteurs');
@@ -56,6 +57,17 @@ export class TachesProcessor extends WorkerHost {
     if (job.name === TACHE_EXPIRATION) return this.expirerDemandes();
     if (job.name === TACHE_CLOTURE_COMMANDES) return this.cloturerCommandes();
     if (job.name === TACHE_ECHEANCES) return this.echeances();
+    if (job.name === TACHE_FIN_SUSPENSIONS) return this.leverSuspensions();
+  }
+
+  /** Suspensions temporaires arrivées à leur terme : les comptes reviennent dans le réseau. */
+  private async leverSuspensions(): Promise<void> {
+    const levees = await this.db
+      .update(vendeurs)
+      .set({ suspendu: false, suspenduJusquA: null, motifSuspension: null })
+      .where(and(eq(vendeurs.suspendu, true), lte(vendeurs.suspenduJusquA, new Date())))
+      .returning({ id: vendeurs.id });
+    if (levees.length > 0) this.logger.log(`${levees.length} suspension(s) temporaire(s) levée(s)`);
   }
 
   /** À la date limite, la commande groupée part toute seule chez le grossiste. */

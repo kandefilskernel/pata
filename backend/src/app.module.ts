@@ -17,6 +17,7 @@ import { ProduitsModule } from './produits/produits.module.js';
 import { RechercheModule } from './recherche/recherche.module.js';
 import { RecommandationsModule } from './recommandations/recommandations.module.js';
 import { SanteModule } from './sante/sante.module.js';
+import { SignalementsModule } from './signalements/signalements.module.js';
 import { StocksModule } from './stocks/stocks.module.js';
 import { VendeursModule } from './vendeurs/vendeurs.module.js';
 
@@ -58,6 +59,7 @@ import { VendeursModule } from './vendeurs/vendeurs.module.js';
     CommandesModule, // étape 3 : commandes groupées
     AdminModule, // étape 3 : marchés, catégories, modération, tableaux de bord
     CarnetModule, // ajout du 4 décembre 2026 : crédits des clients, prêts entre vendeurs
+    SignalementsModule, // « Signaler » une photo ou un vendeur, traité dans l'administration
   ],
 })
 export class AppModule {}

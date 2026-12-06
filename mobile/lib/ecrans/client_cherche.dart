@@ -14,6 +14,7 @@ import '../etat/stock_etat.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/signaler.dart';
 
 /// Écran « Un client cherche… » : recherche voix ou texte, résultats, appel, WhatsApp,
 /// photo de l'article (Pata-modifications.md) et alerte au réseau.
@@ -287,6 +288,7 @@ class _CarteResultat extends StatelessWidget {
           const SizedBox(height: 12),
           BoutonsContact.pour(vendeur),
           BoutonEnvoyerClient(collegue: vendeur, demandeId: demandeId),
+          Align(alignment: Alignment.centerRight, child: BoutonSignaler(CibleSignalement.vendeur(vendeur['id'] as String))),
         ],
       ),
     );

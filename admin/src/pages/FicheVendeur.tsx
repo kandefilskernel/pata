@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { api, urlPhoto, type FicheVendeur as Fiche, type NiveauAdmin, type Role } from '../api';
+import { useState, type FormEvent } from 'react';
+import { api, urlPhoto, type FicheVendeur as Fiche, type NiveauAdmin, type NoteInterne, type Role } from '../api';
 import { Etat, Modale, NIVEAUX, Pastille, ROLES, date, dateHeure, nombre, useAction, useDonnees, useSession } from '../commun';
 
 const ETATS: Record<string, string> = { j_en_ai: 'J’en ai', peu: 'Peu', fini: 'Fini' };
@@ -12,6 +12,7 @@ export function FicheVendeur({ id, fermer, apresChangement }: { id: string; ferm
   const [role, setRole] = useState<Role | ''>('');
   const [niveau, setNiveau] = useState<NiveauAdmin | ''>('');
   const soi = id === moi.id;
+  const [versionNotes, setVersionNotes] = useState(0);
 
   const modifier = (corps: Record<string, unknown>, succes: string) =>
     agir(async () => {
@@ -57,21 +58,38 @@ export function FicheVendeur({ id, fermer, apresChangement }: { id: string; ferm
 
           <div className="actions-fiche">
             <span>
-              {v.suspendu ? <Pastille genre="danger">Suspendu</Pastille> : <Pastille genre="ok">Actif</Pastille>}
+              {v.suspendu ? (
+                <Pastille genre="danger">{v.suspenduJusquA ? `Suspendu jusqu’au ${date(v.suspenduJusquA)}` : 'Suspendu'}</Pastille>
+              ) : (
+                <Pastille genre="ok">Actif</Pastille>
+              )}
+              {v.suspendu && v.motifSuspension && <span className="discret"> · {v.motifSuspension}</span>}
             </span>
-            {peut('moderer') && !soi && (v.role !== 'admin' || peut('gerer')) && (
-              <button
-                type="button"
-                className={v.suspendu ? 'secondaire' : 'danger'}
-                onClick={() => {
-                  if (!v.suspendu && !confirm('Suspendre ce compte ? Il ne pourra plus se connecter.')) return;
-                  void modifier({ suspendu: !v.suspendu }, v.suspendu ? 'Compte réactivé.' : 'Compte suspendu.');
-                }}
-              >
-                {v.suspendu ? 'Réactiver' : 'Suspendre'}
-              </button>
+            <span className="discret">Dernière activité : {v.derniereActivite ? dateHeure(v.derniereActivite) : 'jamais'}</span>
+            {v.signalementsOuverts > 0 && (
+              <a href="#/signalements">
+                <Pastille genre="danger">{v.signalementsOuverts} signalement(s) à traiter</Pastille>
+              </a>
             )}
           </div>
+
+          {peut('moderer') && !soi && (v.role !== 'admin' || peut('gerer')) && (
+            <Moderation
+              suspendu={v.suspendu}
+              surSuspendre={(jours, motif) =>
+                modifier({ suspendu: true, suspenduJours: jours, motifSuspension: motif }, jours ? `Compte suspendu ${jours} jour(s).` : 'Compte suspendu.')
+              }
+              surReactiver={() => modifier({ suspendu: false }, 'Compte réactivé.')}
+              surAvertir={(message) =>
+                agir(async () => {
+                  await api(`/admin/vendeurs/${id}/avertissement`, { methode: 'POST', corps: { message } });
+                  setVersionNotes((n) => n + 1);
+                }, 'Avertissement envoyé.')
+              }
+            />
+          )}
+
+          <NotesInternes id={id} version={versionNotes} peutEcrire={peut('moderer')} />
 
           {peut('gerer') && !soi && (
             <form
@@ -184,5 +202,123 @@ export function FicheVendeur({ id, fermer, apresChangement }: { id: string; ferm
         </div>
       )}
     </Modale>
+  );
+}
+
+/** Suspendre pour une durée (levée d'elle-même) ou jusqu'à nouvel ordre, avec un motif ; ou avertir d'abord. */
+function Moderation({
+  suspendu,
+  surSuspendre,
+  surReactiver,
+  surAvertir,
+}: {
+  suspendu: boolean;
+  surSuspendre: (jours: number | null, motif: string | null) => Promise<unknown>;
+  surReactiver: () => Promise<unknown>;
+  surAvertir: (message: string) => Promise<boolean>;
+}) {
+  const [jours, setJours] = useState('7');
+  const [motif, setMotif] = useState('');
+  const [avertissement, setAvertissement] = useState('');
+
+  if (suspendu) {
+    return (
+      <div className="en-ligne encadre">
+        <button type="button" className="secondaire" onClick={() => void surReactiver()}>
+          Réactiver le compte
+        </button>
+      </div>
+    );
+  }
+
+  const suspendre = (e: FormEvent) => {
+    e.preventDefault();
+    const duree = jours ? `${jours} jour(s)` : 'jusqu’à nouvel ordre';
+    if (!confirm(`Suspendre ce compte ${duree} ? Il ne pourra plus se connecter.`)) return;
+    void surSuspendre(jours ? Number(jours) : null, motif.trim() || null);
+  };
+  const avertir = (e: FormEvent) => {
+    e.preventDefault();
+    if (!confirm('Envoyer cet avertissement ? La vendeuse le recevra dans ses messages, lu à voix haute.')) return;
+    void surAvertir(avertissement.trim()).then((ok) => ok && setAvertissement(''));
+  };
+
+  return (
+    <div className="deux-colonnes">
+      <form className="formulaire encadre" onSubmit={avertir}>
+        <strong>Avertir d’abord</strong>
+        <label>
+          Message à la vendeuse
+          <textarea value={avertissement} onChange={(e) => setAvertissement(e.target.value)} required minLength={3} maxLength={500} rows={2} />
+        </label>
+        <button type="submit" className="secondaire">
+          Envoyer l’avertissement
+        </button>
+      </form>
+      <form className="formulaire encadre" onSubmit={suspendre}>
+        <strong>Suspendre</strong>
+        <label>
+          Durée
+          <select value={jours} onChange={(e) => setJours(e.target.value)}>
+            <option value="1">1 jour</option>
+            <option value="7">7 jours</option>
+            <option value="30">30 jours</option>
+            <option value="">Jusqu’à nouvel ordre</option>
+          </select>
+        </label>
+        <label>
+          Motif (pour l’équipe)
+          <input value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={300} placeholder="Ex. photos choquantes répétées" />
+        </label>
+        <button type="submit" className="danger">
+          Suspendre le compte
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/** Notes de l'équipe sur ce vendeur : jamais montrées au vendeur. */
+function NotesInternes({ id, version, peutEcrire }: { id: string; version: number; peutEcrire: boolean }) {
+  const agir = useAction();
+  const { donnees, recharger } = useDonnees<NoteInterne[]>(`/admin/vendeurs/${id}/notes`, { v: version });
+  const [texte, setTexte] = useState('');
+  const ajouter = (e: FormEvent) => {
+    e.preventDefault();
+    void agir(async () => {
+      await api(`/admin/vendeurs/${id}/notes`, { methode: 'POST', corps: { texte } });
+      setTexte('');
+      recharger();
+    }, 'Note ajoutée.');
+  };
+  return (
+    <>
+      <h3>Notes de l’équipe</h3>
+      {peutEcrire && (
+        <form className="en-ligne" onSubmit={ajouter}>
+          <label className="pleine">
+            Nouvelle note (jamais montrée au vendeur)
+            <input value={texte} onChange={(e) => setTexte(e.target.value)} required maxLength={1000} />
+          </label>
+          <button type="submit">Ajouter</button>
+        </form>
+      )}
+      <table>
+        <tbody>
+          {donnees?.length === 0 && (
+            <tr>
+              <td className="discret">Aucune note.</td>
+            </tr>
+          )}
+          {donnees?.map((n) => (
+            <tr key={n.id}>
+              <td>{n.texte}</td>
+              <td>{n.admin ?? '—'}</td>
+              <td>{dateHeure(n.creeLe)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }

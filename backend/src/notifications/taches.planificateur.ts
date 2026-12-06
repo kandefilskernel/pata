@@ -4,7 +4,13 @@ import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
 import type { Env } from '../config/env.js';
 import { FILE_TACHES, OPTIONS_TRAVAIL } from './files.js';
-import { TACHE_CLOTURE_COMMANDES, TACHE_ECHEANCES, TACHE_EXPIRATION, TACHE_RAPPEL_STOCK } from './taches.processor.js';
+import {
+  TACHE_CLOTURE_COMMANDES,
+  TACHE_ECHEANCES,
+  TACHE_EXPIRATION,
+  TACHE_FIN_SUSPENSIONS,
+  TACHE_RAPPEL_STOCK,
+} from './taches.processor.js';
 
 /**
  * Enregistre les tâches récurrentes dans Redis. Avec plusieurs serveurs, BullMQ
@@ -38,6 +44,12 @@ export class TachesPlanificateur implements OnApplicationBootstrap {
       TACHE_CLOTURE_COMMANDES,
       { every: 5 * 60_000 },
       { name: TACHE_CLOTURE_COMMANDES, opts: OPTIONS_TRAVAIL },
+    );
+
+    await this.file.upsertJobScheduler(
+      TACHE_FIN_SUSPENSIONS,
+      { every: 15 * 60_000 },
+      { name: TACHE_FIN_SUSPENSIONS, opts: OPTIONS_TRAVAIL },
     );
 
     if (this.config.get('DEMANDE_EXPIRATION_MINUTES', { infer: true })) {

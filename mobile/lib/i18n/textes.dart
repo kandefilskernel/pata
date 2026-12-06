@@ -409,6 +409,16 @@ const Map<String, Map<String, String>> _textes = {
     'fiabilite_rejetes': ', {n} paiement(s) refusé(s)',
     'fiabilite_nouveau': 'Nouveau : pas encore d’historique',
     'fermer': 'Fermer',
+    // Messages de l'équipe Pata et signalements
+    'annonce_equipe': 'Message de l’équipe Pata',
+    'avertissement_equipe': 'Avertissement de l’équipe Pata',
+    'signaler': 'Signaler',
+    'signaler_photo_question': 'Qu’est-ce qui ne va pas avec cette photo ?',
+    'signaler_vendeur_question': 'Qu’est-ce qui ne va pas avec ce vendeur ?',
+    'motif_photo_choquante': 'Photo choquante',
+    'motif_malhonnete': 'Pas honnête',
+    'motif_autre': 'Autre problème',
+    'signalement_envoye': 'Merci. L’équipe Pata va regarder.',
     'confirmation_en_attente': 'Pas de connexion : votre réponse partira dès le retour du réseau.',
     'liste_hors_ligne': 'Sans connexion : dernières informations enregistrées.',
     // Cahier de caisse

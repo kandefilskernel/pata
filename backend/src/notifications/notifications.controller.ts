@@ -5,6 +5,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../db/database.js';
 import {
+  annonces,
   commandesGroupees,
   demandes,
   likelembas,
@@ -95,6 +96,14 @@ export class NotificationsController {
       ? await this.db.select().from(likelembas).where(inArray(likelembas.id, idsLikelembas))
       : [];
     const likelembaParId = parId(lks);
+    const idsAnnonces = [...new Set(liste.map((n) => n.annonceId).filter((v): v is string => Boolean(v)))];
+    const anns = idsAnnonces.length
+      ? await this.db
+          .select({ id: annonces.id, genre: annonces.genre, message: annonces.message })
+          .from(annonces)
+          .where(inArray(annonces.id, idsAnnonces))
+      : [];
+    const annonceParId = parId(anns);
     const [recoParId, repParId, demParId, prodParId, vendParId] = [
       parId(recos),
       parId(reps),
@@ -156,6 +165,7 @@ export class NotificationsController {
         produit: n.produitId ? (prodParId.get(n.produitId) ?? null) : null,
         commande: n.commandeId ? (commandeParId.get(n.commandeId) ?? null) : null,
         pret: pretNotif(n.pretId),
+        annonce: n.annonceId ? (annonceParId.get(n.annonceId) ?? null) : null,
         likelemba: (() => {
           const l = n.likelembaId ? likelembaParId.get(n.likelembaId) : undefined;
           return l ? { id: l.id, nom: l.nom, montant: l.montant, frequence: l.frequence } : null;

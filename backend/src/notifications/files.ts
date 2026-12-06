@@ -20,6 +20,10 @@ export const MESSAGE = {
   commandePrix: 'commande-prix',
   commandeLivree: 'commande-livree',
   commandeAnnulee: 'commande-annulee',
+  /** L'équipe Pata a annulé une commande groupée (administration) */
+  commandeAnnuleeEquipe: 'commande-annulee-equipe',
+  /** Annonce de l'équipe Pata à un marché ou à tous, ou avertissement à une vendeuse */
+  annonce: 'annonce',
   // Prêts de marchandise entre vendeurs
   /** Un collègue me prête : je confirme que j'ai reçu */
   pret: 'pret',
@@ -32,6 +36,10 @@ export const MESSAGE = {
   /** Paiement de cotisation déclaré, validé, contesté ou rejeté */
   paiementLikelemba: 'paiement-likelemba',
 } as const;
+
+export interface TravailAnnonce {
+  annonceId: string;
+}
 
 export interface TravailPaiementLikelemba {
   paiementId: string;

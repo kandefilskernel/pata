@@ -6,6 +6,7 @@ import { and, count, eq, exists, gte, inArray, isNotNull, ne, or, sql } from 'dr
 import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from '../db/database.js';
 import {
+  annonces,
   commandesGroupees,
   demandes,
   marches,
@@ -27,6 +28,7 @@ import { AlerteService } from './alerte.service.js';
 import {
   FILE_DIFFUSION,
   MESSAGE,
+  type TravailAnnonce,
   type TravailCommande,
   type TravailLikelemba,
   type TravailPaiementLikelemba,
@@ -73,7 +75,10 @@ export class DiffusionProcessor extends WorkerHost {
       case MESSAGE.commandePrix:
       case MESSAGE.commandeLivree:
       case MESSAGE.commandeAnnulee:
+      case MESSAGE.commandeAnnuleeEquipe:
         return this.commande(job.name, job.data as TravailCommande);
+      case MESSAGE.annonce:
+        return this.annonce(job.data as TravailAnnonce);
       case MESSAGE.pret:
       case MESSAGE.pretReponse:
       case MESSAGE.pretRendu:
@@ -178,6 +183,14 @@ export class DiffusionProcessor extends WorkerHost {
       await this.alertes.prevenir(autres, {
         titre: `Commande groupée annulée : ${produit.nom}`,
         corps: `${createur.nom} a annulé la commande`,
+        donnees,
+      });
+    } else if (etape === MESSAGE.commandeAnnuleeEquipe) {
+      const cibles = [createur, ...autres, grossiste];
+      await noter(cibles);
+      await this.alertes.prevenir(cibles, {
+        titre: `Commande groupée annulée : ${produit.nom}`,
+        corps: 'L’équipe Pata a annulé cette commande. Rien n’est à payer.',
         donnees,
       });
     }
@@ -434,6 +447,66 @@ export class DiffusionProcessor extends WorkerHost {
       corps: `${argent(likelemba.montant, likelemba.devise)} par tour. Touchez pour voir votre tour.`,
       donnees: { type: 'likelemba', likelembaId },
     });
+  }
+
+  /**
+   * Annonce de l'équipe Pata : à tous les vendeurs inscrits d'un marché (ou de tous les marchés), par lots,
+   * sans prévenir deux fois la même personne si le travail est repris après une erreur.
+   * Avertissement : à une seule vendeuse, avec un SMS si elle n'a pas le push.
+   */
+  private async annonce({ annonceId }: TravailAnnonce): Promise<void> {
+    const [annonce] = await this.db.select().from(annonces).where(eq(annonces.id, annonceId));
+    if (!annonce) return;
+    const donnees = { type: 'annonce', annonceId };
+    const titre = annonce.genre === 'avertissement' ? 'Avertissement de l’équipe Pata' : 'Message de l’équipe Pata';
+    const corps = annonce.message.length > 140 ? `${annonce.message.slice(0, 137)}…` : annonce.message;
+
+    if (annonce.vendeurId) {
+      const [vendeur] = await this.db.select().from(vendeurs).where(eq(vendeurs.id, annonce.vendeurId));
+      if (!vendeur || (await this.dejaPrevenuAnnonce(annonceId, [vendeur.id])).size > 0) return;
+      await this.db.insert(notifications).values({ vendeurId: vendeur.id, type: 'annonce', annonceId });
+      await this.alertes.prevenir([vendeur], { titre, corps, donnees }, `Pata : ${annonce.message}`.slice(0, 300));
+      await this.db.update(annonces).set({ destinataires: 1 }).where(eq(annonces.id, annonceId));
+      return;
+    }
+
+    let apres = '00000000-0000-0000-0000-000000000000';
+    let total = 0;
+    for (;;) {
+      const lot = await this.db
+        .select()
+        .from(vendeurs)
+        .where(
+          and(
+            sql`${vendeurs.id} > ${apres}`,
+            isNotNull(vendeurs.nom),
+            eq(vendeurs.suspendu, false),
+            annonce.marcheId ? eq(vendeurs.marcheId, annonce.marcheId) : undefined,
+          ),
+        )
+        .orderBy(vendeurs.id)
+        .limit(500);
+      if (lot.length === 0) break;
+      apres = lot[lot.length - 1].id;
+      total += lot.length;
+      const deja = await this.dejaPrevenuAnnonce(annonceId, lot.map((v) => v.id));
+      const aPrevenir = lot.filter((v) => !deja.has(v.id));
+      if (aPrevenir.length === 0) continue;
+      await this.db
+        .insert(notifications)
+        .values(aPrevenir.map((v) => ({ vendeurId: v.id, type: 'annonce' as const, annonceId })));
+      await this.alertes.prevenir(aPrevenir, { titre, corps, donnees });
+    }
+    await this.db.update(annonces).set({ destinataires: total }).where(eq(annonces.id, annonceId));
+    this.logger.log(`Annonce ${annonceId} : ${total} vendeur(s)`);
+  }
+
+  private async dejaPrevenuAnnonce(annonceId: string, ids: string[]): Promise<Set<string>> {
+    const lignes = await this.db
+      .select({ vendeurId: notifications.vendeurId })
+      .from(notifications)
+      .where(and(eq(notifications.annonceId, annonceId), inArray(notifications.vendeurId, ids)));
+    return new Set(lignes.map((l) => l.vendeurId));
   }
 
   /** Paiement de likelemba : le receveur confirme, le cotisant apprend la suite, l'organisatrice tranche les litiges. */

@@ -119,8 +119,10 @@ export interface VendeurLigne {
   role: Role;
   niveauAdmin: NiveauAdmin | null;
   suspendu: boolean;
+  suspenduJusquA: string | null;
   reseauActif: boolean;
   creeLe: string;
+  derniereActivite: string | null;
   moyenne: number | null;
   nombreNotes: number;
   mauvaisesNotes: number;
@@ -137,6 +139,86 @@ export interface FicheVendeur extends Omit<VendeurLigne, 'moyenne' | 'nombreNote
   stock: { produit: string; etat: string; prixIndicatif: number | null; photo: string | null; misAJourLe: string }[];
   demandes: { id: string; produit: string; statut: string; photo: string | null; creeLe: string }[];
   notes: { valeur: number; commentaire: string | null; auteur: string | null; creeLe: string }[];
+  motifSuspension: string | null;
+  signalementsOuverts: number;
+}
+
+export interface NoteInterne {
+  id: string;
+  texte: string;
+  admin: string | null;
+  creeLe: string;
+}
+
+export interface Annonce {
+  id: string;
+  genre: 'annonce' | 'avertissement';
+  message: string;
+  marche: string | null;
+  vendeurId: string | null;
+  vendeur: string | null;
+  admin: string | null;
+  destinataires: number | null;
+  creeLe: string;
+}
+
+export type MotifSignalement = 'photo_choquante' | 'malhonnete' | 'autre';
+
+export interface SignalementGroupe {
+  cible: 'photo' | 'vendeur';
+  photoUrl: string | null;
+  vendeurId: string | null;
+  vendeur: string | null;
+  marche: string | null;
+  suspendu: boolean | null;
+  nombre: number;
+  motifs: MotifSignalement[];
+  commentaires: string[] | null;
+  premierLe: string;
+  dernierLe: string;
+  decision: string | null;
+  traiteLe: string | null;
+}
+
+export interface SignalementDetail {
+  id: string;
+  auteur: string | null;
+  auteurId: string;
+  motif: MotifSignalement;
+  commentaire: string | null;
+  statut: string;
+  creeLe: string;
+}
+
+export interface MarcheCompare {
+  id: string;
+  nom: string;
+  ville: string;
+  vendeurs: number;
+  reseau: number;
+  actifs: number;
+  demandes: number;
+  satisfaites: number;
+  demandesAvant: number;
+  partSatisfaites: number | null;
+  partStocksAJour: number | null;
+}
+
+export interface CommandeLigne {
+  id: string;
+  produit: string;
+  unite: string | null;
+  marche: string;
+  createurId: string;
+  createur: string | null;
+  grossisteId: string;
+  grossiste: string | null;
+  statut: 'ouverte' | 'envoyee' | 'livree' | 'annulee';
+  dateLimite: string;
+  prixUnitaire: number | null;
+  creeLe: string;
+  participants: number;
+  quantite: number;
 }
 
 export interface Produit {

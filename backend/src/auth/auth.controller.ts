@@ -12,6 +12,7 @@ import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 import { profilDto } from '../vendeurs/vendeurs.dto.js';
 import { VendeursRepository } from '../vendeurs/vendeurs.repository.js';
+import { estSuspendu, suspensionEchue } from '../vendeurs/suspension.js';
 import { CodesService } from './codes.service.js';
 import { normaliserTelephone } from './telephone.js';
 
@@ -46,7 +47,13 @@ export class AuthController {
       throw new UnauthorizedException('Code incorrect ou expiré');
     }
     const vendeur = await this.vendeurs.trouverOuCreer(telephone);
-    if (vendeur.suspendu) throw new ForbiddenException('Compte suspendu. Contactez l’équipe Pata.');
+    if (estSuspendu(vendeur)) {
+      const jusqua = vendeur.suspenduJusquA
+        ? ` jusqu’au ${vendeur.suspenduJusquA.toLocaleDateString('fr-FR', { timeZone: 'Africa/Lubumbashi' })}`
+        : '';
+      throw new ForbiddenException(`Compte suspendu${jusqua}. Contactez l’équipe Pata.`);
+    }
+    if (suspensionEchue(vendeur)) await this.vendeurs.leverSuspension(vendeur.id);
     const { accessToken, expiresIn } = await this.tokens.issue(vendeur.id);
     return { accessToken, expiresIn, vendeur: profilDto(vendeur) };
   }

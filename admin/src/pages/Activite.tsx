@@ -321,6 +321,10 @@ const ACTIONS: Record<string, string> = {
   'produit.fusionner': 'Produits fusionnés',
   'produit.supprimer': 'Produit retiré',
   'photo.retirer': 'Photo retirée',
+  'vendeur.avertir': 'Avertissement envoyé',
+  'annonce.envoyer': 'Annonce envoyée',
+  'signalement.traiter': 'Signalement traité',
+  'commande.annuler': 'Commande groupée annulée',
 };
 
 /** Journal de l'administration : qui a fait quoi, et quand. */
@@ -339,6 +343,9 @@ export function Journal() {
             <option value="categorie.">Catégories</option>
             <option value="produit.">Catalogue</option>
             <option value="photo.">Photos</option>
+            <option value="annonce.">Annonces</option>
+            <option value="signalement.">Signalements</option>
+            <option value="commande.">Commandes groupées</option>
           </select>
         </label>
       </div>

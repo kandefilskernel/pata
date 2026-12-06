@@ -17,10 +17,10 @@ import {
   vendeurs,
   type Vendeur,
 } from '../db/schema.js';
-import { FichiersService } from '../fichiers/fichiers.service.js';
 import { motifRecherche } from '../recherche/motif.js';
 import { JournalService } from './journal.service.js';
 import { decalage, enPage, pageSchema } from './pagination.js';
+import { PhotosService } from './photos.service.js';
 import { Exige, PermissionGuard } from './permissions.js';
 
 const demandesSchema = pageSchema.extend({
@@ -60,7 +60,7 @@ export class AdminActiviteController {
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly journal: JournalService,
-    private readonly fichiers: FichiersService,
+    private readonly servicePhotos: PhotosService,
   ) {}
 
   @Get('demandes')
@@ -159,11 +159,7 @@ export class AdminActiviteController {
     });
 
     // Le même fichier peut servir ailleurs (photo reprise d'un stock dans une demande) : on ne l'efface qu'orphelin.
-    const [encore] = await this.lignes(sql`
-      select (exists (select 1 from stocks where photo = ${url})
-           or exists (select 1 from demandes where photo_article = ${url})
-           or exists (select 1 from vendeurs where photo_etal = ${url})) as utilisee`);
-    if (!encore?.utilisee) await this.fichiers.supprimerPhoto(url);
+    await this.servicePhotos.effacerSiOrpheline(url);
   }
 
   @Get('likelembas')

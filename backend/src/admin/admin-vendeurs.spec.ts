@@ -10,13 +10,31 @@ const collegue: Compte = { id: 'c', role: 'admin', niveauAdmin: 'lecture' };
 
 describe('appliquerModification', () => {
   it('laisse un modérateur suspendre une vendeuse', () => {
-    expect(appliquerModification(moderateur, vendeuse, { suspendu: true })).toEqual({ suspendu: true });
+    expect(appliquerModification(moderateur, vendeuse, { suspendu: true })).toEqual({
+      suspendu: true,
+      suspenduJusquA: null,
+      motifSuspension: null,
+    });
+  });
+
+  it('suspend pour quelques jours avec un motif, et efface tout à la réactivation', () => {
+    const maintenant = new Date('2026-12-06T12:00:00Z');
+    expect(appliquerModification(moderateur, vendeuse, { suspendu: true, suspenduJours: 7, motifSuspension: 'Prix trompeurs' }, maintenant)).toEqual({
+      suspendu: true,
+      suspenduJusquA: new Date('2026-12-13T12:00:00Z'),
+      motifSuspension: 'Prix trompeurs',
+    });
+    expect(appliquerModification(moderateur, vendeuse, { suspendu: false })).toEqual({
+      suspendu: false,
+      suspenduJusquA: null,
+      motifSuspension: null,
+    });
   });
 
   it('réserve les rôles et la suspension de l’équipe au niveau total', () => {
     expect(() => appliquerModification(moderateur, vendeuse, { role: 'grossiste' })).toThrow(ForbiddenException);
     expect(() => appliquerModification(moderateur, collegue, { suspendu: true })).toThrow(ForbiddenException);
-    expect(appliquerModification(total, collegue, { suspendu: true })).toEqual({ suspendu: true });
+    expect(appliquerModification(total, collegue, { suspendu: true })).toMatchObject({ suspendu: true });
   });
 
   it('interdit de se suspendre ou de changer son propre rôle', () => {

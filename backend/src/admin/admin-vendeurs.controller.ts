@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../db/database.js';
 import {
@@ -23,6 +23,7 @@ import {
   notes,
   produits,
   role,
+  signalements,
   stocks,
   vendeurs,
   type NiveauAdmin,
@@ -44,18 +45,42 @@ const listerSchema = pageSchema.extend({
   role: z.enum(role.enumValues).optional(),
   suspendu: z.stringbool().optional(),
   aExaminer: z.stringbool().optional(),
-  tri: z.enum(['mauvaisesNotes', 'nom', 'recents']).default('mauvaisesNotes'),
+  // incomplet : inscription pas finie (sans nom ou sans marché) ; inactif : rien fait depuis joursInactif jours.
+  etat: z.enum(['incomplet', 'inactif']).optional(),
+  joursInactif: z.coerce.number().int().min(1).max(365).default(14),
+  tri: z.enum(['mauvaisesNotes', 'nom', 'recents', 'inactifs']).default('mauvaisesNotes'),
 });
 const modifierSchema = z
   .object({
     role: z.enum(role.enumValues),
     niveauAdmin: z.enum(niveauAdmin.enumValues).nullable(),
     suspendu: z.boolean(),
+    // Avec suspendu: true. Sans durée : jusqu'à nouvel ordre.
+    suspenduJours: z.number().int().min(1).max(365).nullable(),
+    motifSuspension: z.string().trim().min(1).max(300).nullable(),
   })
   .partial()
-  .refine((b) => Object.keys(b).length > 0, 'Rien à modifier');
+  .refine((b) => Object.keys(b).length > 0, 'Rien à modifier')
+  .refine((b) => b.suspendu === true || (b.suspenduJours == null && b.motifSuspension == null), {
+    message: 'La durée et le motif vont avec une suspension',
+  });
 
 export type Modification = z.infer<typeof modifierSchema>;
+type Changements = {
+  role?: Role;
+  niveauAdmin?: NiveauAdmin | null;
+  suspendu?: boolean;
+  suspenduJusquA?: Date | null;
+  motifSuspension?: string | null;
+};
+
+const JOUR_MS = 24 * 60 * 60_000;
+
+/** Date de la dernière chose faite dans Pata : stock mis à jour, demande lancée, réponse donnée. */
+const derniereActivite = sql<Date | null>`greatest(
+  (select max(s.mis_a_jour_le) from stocks s where s.vendeur_id = ${vendeurs.id}),
+  (select max(d.cree_le) from demandes d where d.vendeur_id = ${vendeurs.id}),
+  (select max(r.cree_le) from reponses r where r.vendeur_id = ${vendeurs.id}))`;
 
 /**
  * Règles d'un changement de compte, sans la base : renvoie ce qu'il faut enregistrer.
@@ -67,7 +92,8 @@ export function appliquerModification(
   moi: Pick<Vendeur, 'id' | 'role' | 'niveauAdmin'>,
   cible: Pick<Vendeur, 'id' | 'role' | 'niveauAdmin'>,
   body: Modification,
-): { role?: Role; niveauAdmin?: NiveauAdmin | null; suspendu?: boolean } {
+  maintenant = new Date(),
+): Changements {
   const changeRole = body.role !== undefined || body.niveauAdmin !== undefined;
   if (cible.id === moi.id && (changeRole || body.suspendu !== undefined)) {
     throw new BadRequestException('Vous ne pouvez pas vous suspendre ni changer votre propre rôle');
@@ -77,8 +103,12 @@ export function appliquerModification(
     throw new ForbiddenException('Suspendre un membre de l’équipe demande le niveau « total »');
   }
 
-  const changements: { role?: Role; niveauAdmin?: NiveauAdmin | null; suspendu?: boolean } = {};
-  if (body.suspendu !== undefined) changements.suspendu = body.suspendu;
+  const changements: Changements = {};
+  if (body.suspendu !== undefined) {
+    changements.suspendu = body.suspendu;
+    changements.suspenduJusquA = body.suspendu && body.suspenduJours ? new Date(maintenant.getTime() + body.suspenduJours * JOUR_MS) : null;
+    changements.motifSuspension = body.suspendu ? (body.motifSuspension ?? null) : null;
+  }
   if (changeRole) {
     const nouveauRole = body.role ?? cible.role;
     if (nouveauRole !== 'admin' && body.niveauAdmin) {
@@ -115,16 +145,25 @@ export class AdminVendeursController {
       query.role ? eq(vendeurs.role, query.role) : undefined,
       query.suspendu !== undefined ? eq(vendeurs.suspendu, query.suspendu) : undefined,
       query.aExaminer ? sql`${mauvaises.nombre} >= ${SEUIL_MAUVAISES_NOTES}` : undefined,
+      query.etat === 'incomplet' ? or(isNull(vendeurs.nom), isNull(vendeurs.marcheId)) : undefined,
+      query.etat === 'inactif'
+        ? and(
+            isNotNull(vendeurs.nom),
+            sql`${vendeurs.creeLe} < now() - make_interval(days => ${query.joursInactif})`,
+            sql`coalesce(${derniereActivite}, '-infinity') < now() - make_interval(days => ${query.joursInactif})`,
+          )
+        : undefined,
     );
     const tri = {
       mauvaisesNotes: [sql`${mauvaises.nombre} desc nulls last`, asc(vendeurs.nom)],
       nom: [sql`${vendeurs.nom} asc nulls last`],
       recents: [desc(vendeurs.creeLe)],
+      inactifs: [sql`${derniereActivite} asc nulls first`, desc(vendeurs.creeLe)],
     }[query.tri];
 
     const [lignes, [{ total }]] = await Promise.all([
       this.db
-        .select({ vendeur: vendeurs, marche: marches.nom, mauvaisesNotes: mauvaises.nombre })
+        .select({ vendeur: vendeurs, marche: marches.nom, mauvaisesNotes: mauvaises.nombre, derniereActivite })
         .from(vendeurs)
         .leftJoin(marches, eq(marches.id, vendeurs.marcheId))
         .leftJoin(mauvaises, eq(mauvaises.cibleId, vendeurs.id))
@@ -139,7 +178,7 @@ export class AdminVendeursController {
         .where(filtre),
     ]);
     const reputations = await this.reputation.de(lignes.map((l) => l.vendeur.id));
-    const elements = lignes.map(({ vendeur: v, marche, mauvaisesNotes }) => ({
+    const elements = lignes.map(({ vendeur: v, marche, mauvaisesNotes, derniereActivite: activite }) => ({
       id: v.id,
       nom: v.nom,
       telephone: v.telephone,
@@ -149,8 +188,10 @@ export class AdminVendeursController {
       role: v.role,
       niveauAdmin: v.niveauAdmin,
       suspendu: v.suspendu,
+      suspenduJusquA: v.suspenduJusquA,
       reseauActif: v.reseauActif,
       creeLe: v.creeLe,
+      derniereActivite: activite,
       moyenne: reputations.get(v.id)?.moyenne ?? null,
       nombreNotes: reputations.get(v.id)?.nombreNotes ?? 0,
       mauvaisesNotes: mauvaisesNotes ?? 0,
@@ -171,7 +212,7 @@ export class AdminVendeursController {
     if (!ligne) throw new NotFoundException('Vendeur introuvable');
     const v = ligne.vendeur;
 
-    const [stock, dernieresDemandes, notesRecues, [{ likelembas }], reputations] = await Promise.all([
+    const [stock, dernieresDemandes, notesRecues, [{ likelembas }], reputations, [{ signalements: signales }], [activite]] = await Promise.all([
       this.db
         .select({ produit: produits.nom, etat: stocks.etat, prixIndicatif: stocks.prixIndicatif, photo: stocks.photo, misAJourLe: stocks.misAJourLe })
         .from(stocks)
@@ -195,6 +236,11 @@ export class AdminVendeursController {
         .limit(20),
       this.db.select({ likelembas: count() }).from(membresLikelemba).where(eq(membresLikelemba.vendeurId, id)),
       this.reputation.de([id]),
+      this.db
+        .select({ signalements: count() })
+        .from(signalements)
+        .where(and(eq(signalements.vendeurId, id), eq(signalements.statut, 'ouvert'))),
+      this.db.select({ derniereActivite }).from(vendeurs).where(eq(vendeurs.id, id)),
     ]);
 
     return {
@@ -212,7 +258,11 @@ export class AdminVendeursController {
       role: v.role,
       niveauAdmin: v.niveauAdmin,
       suspendu: v.suspendu,
+      suspenduJusquA: v.suspenduJusquA,
+      motifSuspension: v.motifSuspension,
       creeLe: v.creeLe,
+      derniereActivite: activite?.derniereActivite ?? null,
+      signalementsOuverts: signales,
       reputation: reputations.get(id) ?? null,
       likelembas,
       stock,
@@ -243,13 +293,20 @@ export class AdminVendeursController {
           cibleId: id,
           details: {
             nom: cible.nom,
-            avant: { role: cible.role, niveauAdmin: cible.niveauAdmin, suspendu: cible.suspendu },
+            avant: { role: cible.role, niveauAdmin: cible.niveauAdmin, suspendu: cible.suspendu, suspenduJusquA: cible.suspenduJusquA },
             apres: changements,
           },
         },
         tx,
       );
-      return { id: vendeur.id, role: vendeur.role, niveauAdmin: vendeur.niveauAdmin, suspendu: vendeur.suspendu };
+      return {
+        id: vendeur.id,
+        role: vendeur.role,
+        niveauAdmin: vendeur.niveauAdmin,
+        suspendu: vendeur.suspendu,
+        suspenduJusquA: vendeur.suspenduJusquA,
+        motifSuspension: vendeur.motifSuspension,
+      };
     });
   }
 }

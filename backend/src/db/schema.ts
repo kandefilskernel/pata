@@ -40,6 +40,7 @@ export const typeNotification = pgEnum('type_notification', [
   'pret', // prêt de marchandise : à accepter, accepté, rendu, échéance
   'credit', // des clients doivent payer aujourd'hui
   'likelemba', // ajouté à une likelemba, jour de cotisation, c'est votre tour
+  'annonce', // message de l'équipe Pata ou avertissement (administration)
 ]);
 export const langue = pgEnum('langue', ['fr', 'sw', 'ln']);
 /**
@@ -53,6 +54,13 @@ export const role = pgEnum('role', ['vendeur', 'grossiste', 'comite', 'admin']);
  * total : en plus gérer marchés, catalogue, catégories, rôles et lire le journal.
  */
 export const niveauAdmin = pgEnum('niveau_admin', ['lecture', 'moderation', 'total']);
+/** annonce : à un marché ou à tous ; avertissement : à une vendeuse, avant une suspension. */
+export const genreAnnonce = pgEnum('genre_annonce', ['annonce', 'avertissement']);
+/** Signalement envoyé depuis l'application : une photo ou un vendeur. */
+export const cibleSignalement = pgEnum('cible_signalement', ['photo', 'vendeur']);
+export const motifSignalement = pgEnum('motif_signalement', ['photo_choquante', 'malhonnete', 'autre']);
+/** ouvert : à traiter ; retenu : l'équipe a agi ; rejete : rien à reprocher. */
+export const statutSignalement = pgEnum('statut_signalement', ['ouvert', 'retenu', 'rejete']);
 export const statutCommande = pgEnum('statut_commande', ['ouverte', 'envoyee', 'livree', 'annulee']);
 /** en_attente : l'emprunteur n'a pas encore dit « Oui, j'ai reçu ». */
 export const statutPret = pgEnum('statut_pret', ['en_attente', 'en_cours', 'refuse', 'rendu']);
@@ -97,6 +105,9 @@ export const vendeurs = pgTable(
     role: role().notNull().default('vendeur'),
     // Section 11 : suspension en cas de fraude. Un compte suspendu ne peut plus se connecter.
     suspendu: boolean().notNull().default(false),
+    // Suspension temporaire : levée d'elle-même à cette date (null = jusqu'à nouvel ordre).
+    suspenduJusquA: timestamp('suspendu_jusqu_a', { withTimezone: true }),
+    motifSuspension: text('motif_suspension'),
     // Seulement pour le rôle « admin » : ce que ce membre de l'équipe peut faire (null = lecture).
     niveauAdmin: niveauAdmin('niveau_admin'),
     creeLe: creeLe(),
@@ -186,6 +197,7 @@ export const notifications = pgTable(
     commandeId: uuid('commande_id').references(() => commandesGroupees.id, { onDelete: 'cascade' }),
     pretId: uuid('pret_id').references(() => prets.id, { onDelete: 'cascade' }),
     likelembaId: uuid('likelemba_id').references(() => likelembas.id, { onDelete: 'cascade' }),
+    annonceId: uuid('annonce_id').references(() => annonces.id, { onDelete: 'cascade' }),
     lue: boolean().notNull().default(false),
     creeLe: creeLe(),
   },
@@ -212,7 +224,10 @@ export const reponses = pgTable(
     disponible: boolean().notNull(),
     creeLe: creeLe(),
   },
-  (t) => [uniqueIndex('reponses_demande_vendeur_unique').on(t.demandeId, t.vendeurId)],
+  (t) => [
+    uniqueIndex('reponses_demande_vendeur_unique').on(t.demandeId, t.vendeurId),
+    index('reponses_vendeur_cree_idx').on(t.vendeurId, t.creeLe),
+  ],
 );
 
 /** Dépannages : un vendeur envoie son client chez un collègue (section 9.3). */
@@ -528,6 +543,71 @@ export const journalAdmin = pgTable(
   ],
 );
 
+/** Messages de l'équipe Pata aux vendeuses : à un marché, à tous, ou avertissement à une seule. */
+export const annonces = pgTable(
+  'annonces',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    adminId: uuid('admin_id').references(() => vendeurs.id, { onDelete: 'set null' }),
+    genre: genreAnnonce().notNull().default('annonce'),
+    marcheId: uuid('marche_id').references(() => marches.id, { onDelete: 'set null' }), // null : tous les marchés
+    vendeurId: uuid('vendeur_id').references(() => vendeurs.id, { onDelete: 'cascade' }), // avertissement
+    message: text().notNull(),
+    destinataires: integer(), // compté à l'envoi
+    creeLe: creeLe(),
+  },
+  (t) => [index('annonces_cree_idx').on(t.creeLe), index('annonces_vendeur_idx').on(t.vendeurId)],
+);
+
+/** Notes internes de l'équipe sur un vendeur : jamais montrées au vendeur. */
+export const notesAdmin = pgTable(
+  'notes_admin',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    vendeurId: uuid('vendeur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    adminId: uuid('admin_id').references(() => vendeurs.id, { onDelete: 'set null' }),
+    texte: text().notNull(),
+    creeLe: creeLe(),
+  },
+  (t) => [index('notes_admin_vendeur_idx').on(t.vendeurId, t.creeLe)],
+);
+
+/**
+ * « Signaler » dans l'application : une photo (par son adresse : elle peut servir à un stock, une demande
+ * ou un étal) ou un vendeur. Une personne ne signale qu'une fois la même chose.
+ */
+export const signalements = pgTable(
+  'signalements',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    auteurId: uuid('auteur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    cible: cibleSignalement().notNull(),
+    photoUrl: text('photo_url'),
+    // Le vendeur signalé, ou celui à qui appartient la photo.
+    vendeurId: uuid('vendeur_id').references(() => vendeurs.id, { onDelete: 'cascade' }),
+    motif: motifSignalement().notNull(),
+    commentaire: text(),
+    statut: statutSignalement().notNull().default('ouvert'),
+    traitePar: uuid('traite_par').references(() => vendeurs.id, { onDelete: 'set null' }),
+    traiteLe: timestamp('traite_le', { withTimezone: true }),
+    decision: text(),
+    creeLe: creeLe(),
+  },
+  (t) => [
+    uniqueIndex('signalements_auteur_cible_unique').on(t.auteurId, t.cible, sql`coalesce(${t.photoUrl}, ${t.vendeurId}::text)`),
+    index('signalements_statut_cree_idx').on(t.statut, t.creeLe),
+    index('signalements_vendeur_idx').on(t.vendeurId),
+    check(
+      'signalements_cible_renseignee',
+      sql`(${t.cible} = 'photo' and ${t.photoUrl} is not null) or (${t.cible} = 'vendeur' and ${t.vendeurId} is not null)`,
+    ),
+  ],
+);
+
 /** Codes SMS de connexion en attente (table technique, hors du cahier des charges). */
 export const codesSms = pgTable('codes_sms', {
   telephone: text().primaryKey(),
@@ -551,5 +631,6 @@ export type PaiementLikelemba = typeof paiementsLikelemba.$inferSelect;
 export type Devise = (typeof devise.enumValues)[number];
 export type FrequenceLikelemba = (typeof frequenceLikelemba.enumValues)[number];
 export type Role = (typeof role.enumValues)[number];
+export type Signalement = typeof signalements.$inferSelect;
 export type NiveauAdmin = (typeof niveauAdmin.enumValues)[number];
 export type EtatStock = (typeof etatStock.enumValues)[number];

@@ -12,7 +12,17 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client } from 'pg';
 import request from 'supertest';
-import { demandes, journalAdmin, marches, produits, stocks, vendeurs } from '../src/db/schema.js';
+import {
+  commandesGroupees,
+  demandes,
+  journalAdmin,
+  marches,
+  notesAdmin,
+  notifications,
+  produits,
+  stocks,
+  vendeurs,
+} from '../src/db/schema.js';
 
 const URL_DEV = process.env.DATABASE_URL ?? 'postgres://pata:pata@localhost:5442/pata';
 const NOM_BASE = `pata_e2e_admin_${randomUUID().slice(0, 8)}`;
@@ -193,5 +203,133 @@ describe('marchés, photos et journal', () => {
     await http().get('/admin/journal').set(en('moderateur')).expect(403);
     const { body } = await http().get('/admin/journal?action=produit.').set(en('total')).expect(200);
     expect(body.elements.map((e: { action: string }) => e.action).sort()).toEqual(['produit.fusionner', 'produit.supprimer']);
+  });
+});
+
+/** Attend qu'un travail en arrière-plan (BullMQ) ait fini : il tourne dans le même serveur de test. */
+async function attendre<T>(lire: () => Promise<T>, fini: (valeur: T) => boolean): Promise<T> {
+  for (let i = 0; i < 50; i++) {
+    const valeur = await lire();
+    if (fini(valeur)) return valeur;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return lire();
+}
+
+describe('signalements', () => {
+  it('laisse une vendeuse signaler une photo ou un collègue, une seule fois', async () => {
+    await db.update(vendeurs).set({ photoEtal: '/fichiers/neema.jpg' }).where(eq(vendeurs.id, ids.autre));
+    const photo = { cible: 'photo', photoUrl: '/fichiers/neema.jpg', motif: 'photo_choquante' };
+    await http().post('/signalements').set(en('vendeuse')).send(photo).expect(200);
+    await http().post('/signalements').set(en('vendeuse')).send(photo).expect(200);
+    await http().post('/signalements').set(en('vendeuse')).send({ ...photo, photoUrl: '/fichiers/inconnue.jpg' }).expect(404);
+    await http()
+      .post('/signalements')
+      .set(en('vendeuse'))
+      .send({ cible: 'vendeur', vendeurId: ids.autre, motif: 'malhonnete', commentaire: 'Prix faux' })
+      .expect(200);
+    await http().post('/signalements').set(en('vendeuse')).send({ cible: 'vendeur', vendeurId: ids.vendeuse, motif: 'autre' }).expect(400);
+  });
+
+  it('regroupe les signalements et laisse la modération retirer la photo', async () => {
+    const { body } = await http().get('/admin/signalements').set(en('lecteur')).expect(200);
+    expect(body.total).toBe(2);
+    expect(body.elements.every((e: { nombre: number }) => e.nombre === 1)).toBe(true);
+    const photo = { cible: 'photo', photoUrl: '/fichiers/neema.jpg', decision: 'retirer_photo' };
+    await http().post('/admin/signalements/traiter').set(en('lecteur')).send(photo).expect(403);
+    const traite = await http().post('/admin/signalements/traiter').set(en('moderateur')).send(photo).expect(200);
+    expect(traite.body).toEqual({ signalements: 1, photosRetirees: 1 });
+    const [neema] = await db.select().from(vendeurs).where(eq(vendeurs.id, ids.autre));
+    expect(neema.photoEtal).toBeNull();
+    await http().post('/admin/signalements/traiter').set(en('moderateur')).send(photo).expect(404);
+    const ouverts = await http().get('/admin/signalements').set(en('lecteur')).expect(200);
+    expect(ouverts.body.total).toBe(1);
+  });
+});
+
+describe('annonces, avertissements et notes', () => {
+  it('envoie une annonce aux vendeuses d’un marché, au niveau total seulement', async () => {
+    await http().post('/admin/annonces').set(en('moderateur')).send({ message: 'Marché fermé lundi' }).expect(403);
+    const { body } = await http()
+      .post('/admin/annonces')
+      .set(en('total'))
+      .send({ message: 'Marché fermé lundi', marcheId: ids.marcheA })
+      .expect(201);
+    // Marché A : la vendeuse et le comité (les comptes inscrits, non suspendus).
+    const recus = await attendre(
+      () => db.select().from(notifications).where(eq(notifications.annonceId, body.id)),
+      (lignes) => lignes.length >= 2,
+    );
+    expect(recus.map((n) => n.vendeurId).sort()).toEqual([ids.comite, ids.vendeuse].sort());
+    const messages = await http().get('/notifications').set(en('vendeuse')).expect(200);
+    expect(messages.body[0]).toMatchObject({ type: 'annonce', annonce: { genre: 'annonce', message: 'Marché fermé lundi' } });
+  });
+
+  it('avertit une vendeuse et le garde dans ses notes internes', async () => {
+    await http().post(`/admin/vendeurs/${ids.autre}/avertissement`).set(en('lecteur')).send({ message: 'Respectez les prix' }).expect(403);
+    await http().post(`/admin/vendeurs/${ids.autre}/avertissement`).set(en('moderateur')).send({ message: 'Respectez les prix' }).expect(201);
+    await http().post(`/admin/vendeurs/${ids.autre}/notes`).set(en('moderateur')).send({ texte: 'Vue au marché, promet de changer' }).expect(201);
+    const { body } = await http().get(`/admin/vendeurs/${ids.autre}/notes`).set(en('lecteur')).expect(200);
+    expect(body.map((n: { texte: string }) => n.texte).sort()).toEqual(
+      ['Avertissement envoyé : Respectez les prix', 'Vue au marché, promet de changer'].sort(),
+    );
+    expect(await db.select().from(notesAdmin).where(eq(notesAdmin.vendeurId, ids.autre))).toHaveLength(2);
+  });
+});
+
+describe('suspension temporaire', () => {
+  it('suspend pour une durée, puis rend l’accès à la date de fin', async () => {
+    const { body } = await http()
+      .patch(`/admin/vendeurs/${ids.vendeuse}`)
+      .set(en('moderateur'))
+      .send({ suspendu: true, suspenduJours: 7, motifSuspension: 'Photos choquantes' })
+      .expect(200);
+    expect(new Date(body.suspenduJusquA).getTime()).toBeGreaterThan(Date.now() + 6 * 24 * 3600_000);
+    await http().get('/notifications').set(en('vendeuse')).expect(401);
+
+    await db.update(vendeurs).set({ suspenduJusquA: new Date(Date.now() - 1000) }).where(eq(vendeurs.id, ids.vendeuse));
+    await http().get('/notifications').set(en('vendeuse')).expect(200);
+    const [rose] = await db.select().from(vendeurs).where(eq(vendeurs.id, ids.vendeuse));
+    expect(rose).toMatchObject({ suspendu: false, suspenduJusquA: null, motifSuspension: null });
+  });
+});
+
+describe('suivi', () => {
+  it('compare les marchés avec des chiffres agrégés', async () => {
+    await http().get('/admin/comparaison').set(en('comite')).expect(403);
+    const { body } = await http().get('/admin/comparaison?tri=vendeurs').set(en('lecteur')).expect(200);
+    expect(body.total).toBe(2);
+    expect(body.elements[0]).toMatchObject({ nom: 'Mzee Kabila', vendeurs: 2 });
+    expect(body.elements[1]).toMatchObject({ nom: 'Marché Central', demandes: 1 });
+  });
+
+  it('liste les commandes groupées et laisse la modération en annuler une', async () => {
+    const grossisteId = randomUUID();
+    await db.insert(vendeurs).values({ id: grossisteId, telephone: '+243810000009', nom: 'Grossiste', role: 'grossiste', marcheId: ids.marcheA });
+    const commandeId = randomUUID();
+    await db.insert(commandesGroupees).values({
+      id: commandeId,
+      marcheId: ids.marcheA,
+      createurId: ids.vendeuse,
+      grossisteId,
+      produitId: ids.tomate,
+      dateLimite: new Date(Date.now() + 86_400_000),
+    });
+    const { body } = await http().get('/admin/commandes?statut=ouverte').set(en('lecteur')).expect(200);
+    expect(body.elements).toMatchObject([{ id: commandeId, produit: 'Tomate', grossiste: 'Grossiste' }]);
+    await http().post(`/admin/commandes/${commandeId}/annuler`).set(en('lecteur')).send({ motif: 'Grossiste inconnu' }).expect(403);
+    await http().post(`/admin/commandes/${commandeId}/annuler`).set(en('moderateur')).send({ motif: 'Grossiste inconnu' }).expect(200);
+    await http().post(`/admin/commandes/${commandeId}/annuler`).set(en('moderateur')).send({ motif: 'Grossiste inconnu' }).expect(409);
+  });
+
+  it('trouve les inscriptions à finir et les vendeuses inactives', async () => {
+    await db.insert(vendeurs).values({ telephone: '+243810000010' });
+    const incomplets = await http().get('/admin/vendeurs?etat=incomplet').set(en('lecteur')).expect(200);
+    expect(incomplets.body.elements.map((v: { telephone: string }) => v.telephone)).toContain('+243810000010');
+    expect(incomplets.body.elements.every((v: { nom: string | null; marcheId: string | null }) => !v.nom || !v.marcheId)).toBe(true);
+
+    await db.update(vendeurs).set({ creeLe: new Date(Date.now() - 60 * 86_400_000) }).where(eq(vendeurs.id, ids.lecteur));
+    const inactifs = await http().get('/admin/vendeurs?etat=inactif&joursInactif=30').set(en('lecteur')).expect(200);
+    expect(inactifs.body.elements.map((v: { id: string }) => v.id)).toEqual([ids.lecteur]);
   });
 });

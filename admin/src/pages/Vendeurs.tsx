@@ -12,6 +12,8 @@ export function Vendeurs() {
     role: '',
     suspendu: '',
     aExaminer: false,
+    etat: '',
+    joursInactif: 14,
     tri: 'mauvaisesNotes',
     taille: 25,
   });
@@ -50,11 +52,34 @@ export function Vendeurs() {
           </select>
         </label>
         <label>
+          À aider
+          <select
+            value={filtres.etat}
+            onChange={(e) => changer({ etat: e.target.value, ...(e.target.value === 'inactif' ? { tri: 'inactifs' } : {}) })}
+          >
+            <option value="">Tous</option>
+            <option value="incomplet">Inscription à finir</option>
+            <option value="inactif">Inactives</option>
+          </select>
+        </label>
+        {filtres.etat === 'inactif' && (
+          <label>
+            Sans rien faire depuis
+            <select value={filtres.joursInactif} onChange={(e) => changer({ joursInactif: Number(e.target.value) })}>
+              <option value={7}>7 jours</option>
+              <option value={14}>14 jours</option>
+              <option value={30}>30 jours</option>
+              <option value={90}>90 jours</option>
+            </select>
+          </label>
+        )}
+        <label>
           Tri
           <select value={filtres.tri} onChange={(e) => changer({ tri: e.target.value })}>
             <option value="mauvaisesNotes">Mauvaises notes d’abord</option>
             <option value="nom">Nom</option>
             <option value="recents">Inscrits récemment</option>
+            <option value="inactifs">Inactifs depuis le plus longtemps</option>
           </select>
         </label>
         <label className="case">
@@ -72,13 +97,14 @@ export function Vendeurs() {
             <th className="nombre">Note</th>
             <th className="nombre">Notes 1–2</th>
             <th>Inscrit le</th>
+            <th>Dernière activité</th>
             <th>Compte</th>
           </tr>
         </thead>
         <tbody>
           {donnees?.elements.length === 0 && (
             <tr>
-              <td colSpan={7} className="discret">Aucun vendeur trouvé.</td>
+              <td colSpan={8} className="discret">Aucun vendeur trouvé.</td>
             </tr>
           )}
           {donnees?.elements.map((v) => (
@@ -87,15 +113,22 @@ export function Vendeurs() {
                 <button type="button" className="lien" onClick={() => ouvrirVendeur(v.id)}>
                   {v.nom ?? '(inscription pas finie)'}
                 </button>
-                <div className="discret">{v.telephone}</div>
+                <div className="discret">
+                  <a href={`tel:${v.telephone}`}>{v.telephone}</a>
+                </div>
               </td>
               <td>{v.marche ?? '—'}</td>
               <td>{ROLES[v.role]}</td>
               <td className="nombre">{v.moyenne === null ? '—' : `${nombre(v.moyenne)} (${v.nombreNotes})`}</td>
               <td className="nombre">{v.aExaminer ? <Pastille genre="danger">{v.mauvaisesNotes}</Pastille> : v.mauvaisesNotes}</td>
               <td>{date(v.creeLe)}</td>
+              <td>{v.derniereActivite ? date(v.derniereActivite) : <span className="discret">jamais</span>}</td>
               <td>
-                {v.suspendu ? <Pastille genre="danger">Suspendu</Pastille> : <Pastille genre="ok">Actif</Pastille>}{' '}
+                {v.suspendu ? (
+                  <Pastille genre="danger">{v.suspenduJusquA ? `Suspendu → ${date(v.suspenduJusquA)}` : 'Suspendu'}</Pastille>
+                ) : (
+                  <Pastille genre="ok">Actif</Pastille>
+                )}{' '}
                 {peut('moderer') && (v.role !== 'admin' || peut('gerer')) && (
                   <button type="button" className={v.suspendu ? 'secondaire petit' : 'danger petit'} onClick={() => basculer(v)}>
                     {v.suspendu ? 'Réactiver' : 'Suspendre'}

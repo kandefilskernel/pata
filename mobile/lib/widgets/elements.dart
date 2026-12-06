@@ -10,6 +10,7 @@ import '../donnees/synchro.dart';
 import '../etat/stock_etat.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
+import 'signaler.dart';
 
 /// Grand bouton de l'accueil : couleur, icône et mot (règles de conception, section 7).
 class GrosBouton extends StatelessWidget {
@@ -235,12 +236,14 @@ void annoncer(BuildContext context, String message) {
 /// Photo d'un article, vue par les collègues : une vignette qu'on touche pour l'agrandir.
 /// [chemin] vient du serveur (/fichiers/…), [octets] d'une photo pas encore envoyée.
 /// Sans photo, ou si elle ne se charge pas (réseau faible), une image grise à la place.
+/// En grand, la photo d'un collègue peut être signalée ([signalable] : faux pour mes propres photos).
 class PhotoArticle extends StatelessWidget {
-  const PhotoArticle({super.key, this.chemin, this.octets, this.taille = 64});
+  const PhotoArticle({super.key, this.chemin, this.octets, this.taille = 64, this.signalable = true});
 
   final String? chemin;
   final Uint8List? octets;
   final double taille;
+  final bool signalable;
 
   ImageProvider? get _image {
     if (octets != null) return MemoryImage(octets!);
@@ -265,12 +268,15 @@ class PhotoArticle extends StatelessWidget {
     return Semantics(
       button: true,
       label: context.t('photo_article'),
-      child: GestureDetector(onTap: () => _agrandir(context, image), child: vignette),
+      child: GestureDetector(
+        onTap: () => _agrandir(context, image, signalable && octets == null ? chemin : null),
+        child: vignette,
+      ),
     );
   }
 
   /// Plein écran, sur fond noir : on peut zoomer avec deux doigts ; on ferme avec le gros bouton.
-  static void _agrandir(BuildContext context, ImageProvider image) {
+  static void _agrandir(BuildContext context, ImageProvider image, String? aSignaler) {
     showDialog<void>(
       context: context,
       barrierColor: Colors.black,
@@ -306,6 +312,17 @@ class PhotoArticle extends StatelessWidget {
               ),
             ),
           ),
+          if (aSignaler != null)
+            Positioned(
+              bottom: 0,
+              left: 0,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: BoutonSignaler(CibleSignalement.photo(aSignaler), surFondSombre: true),
+                ),
+              ),
+            ),
         ],
       ),
     );

@@ -104,14 +104,18 @@ montre que ce que le compte a le droit de faire ; le serveur vérifie chaque dro
 | Rubrique | Ce qu'on y fait |
 |---|---|
 | Tableau de bord | Indicateurs agrégés par marché ou pour tous les marchés (le comité ne voit que le sien) |
-| Vendeurs | Recherche et filtres (marché, rôle, compte suspendu, mauvaises notes), fiche (stock, demandes, notes), suspension, rôle et niveau. Le carnet (crédits, caisse) reste privé |
+| Comparer les marchés | Les marchés côte à côte sur 7, 30 ou 90 jours : vendeurs actifs, demandes et leur évolution, % satisfaites, % stocks à jour |
+| Vendeurs | Recherche et filtres (marché, rôle, compte suspendu, mauvaises notes, « À aider » : inscription incomplète ou inactive depuis N jours), fiche (stock, demandes, notes, dernière activité), avertissement, suspension pour 1, 7, 30 jours ou jusqu'à nouvel ordre avec motif (levée d'elle-même), notes internes de l'équipe, rôle et niveau. Le carnet (crédits, caisse) reste privé |
+| Signalements | Photos et vendeurs signalés depuis l'app, regroupés par cible : rejeter, retenir, ou retirer la photo partout |
+| Annonces | Message à tous les vendeurs, à un marché ou à une ville : il arrive dans « Messages », lu à voix haute |
 | Demandes, Photos | Toutes les demandes ; photos d'article et d'étal, retrait d'une photo choquante |
+| Commandes groupées | Toutes les commandes auprès des grossistes ; annuler une commande abusive (participants et grossiste prévenus) |
 | Likelembas | Groupes, membres, paiements et litiges, en lecture seule |
 | Marchés, Catalogue, Catégories | Créer, modifier, retirer un marché vide ; corriger un produit, fusionner les doublons |
 | Journal | Chaque changement fait dans l'administration : qui, quoi, quand |
 
-Niveaux de l'équipe Pata (rôle « admin ») : **lecture** (tout voir), **modération** (en plus : suspendre un vendeur,
-retirer une photo), **total** (en plus : marchés, catalogue, catégories, rôles et niveaux, journal). Le comité de marché
+Niveaux de l'équipe Pata (rôle « admin ») : **lecture** (tout voir), **modération** (en plus : avertir ou suspendre un vendeur,
+retirer une photo, traiter un signalement, annuler une commande groupée), **total** (en plus : annonces, marchés, catalogue, catégories, rôles et niveaux, journal). Le comité de marché
 ne voit que le tableau de bord de son marché. Toutes les listes sont paginées et filtrées par le serveur (100 lignes au plus).
 
 ```powershell

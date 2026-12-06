@@ -38,7 +38,7 @@ class MonStockEcran extends StatelessWidget {
                         onTap: () => _choisirEtat(context, article),
                         child: Row(
                           children: [
-                            PhotoArticle(chemin: article.photo, octets: article.photoOctets, taille: 56),
+                            PhotoArticle(chemin: article.photo, octets: article.photoOctets, taille: 56, signalable: false),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(

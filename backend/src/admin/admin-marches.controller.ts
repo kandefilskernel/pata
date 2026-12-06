@@ -114,10 +114,8 @@ export class AdminMarchesController {
     await this.db.transaction(async (tx) => {
       const [marche] = await tx.select().from(marches).where(eq(marches.id, id)).for('update');
       if (!marche) throw new NotFoundException('Marché introuvable');
-      const [[{ inscrits }], [{ commandes }]] = await Promise.all([
-        tx.select({ inscrits: count() }).from(vendeurs).where(eq(vendeurs.marcheId, id)),
-        tx.select({ commandes: count() }).from(commandesGroupees).where(eq(commandesGroupees.marcheId, id)),
-      ]);
+      const [{ inscrits }] = await tx.select({ inscrits: count() }).from(vendeurs).where(eq(vendeurs.marcheId, id));
+      const [{ commandes }] = await tx.select({ commandes: count() }).from(commandesGroupees).where(eq(commandesGroupees.marcheId, id));
       if (inscrits > 0 || commandes > 0) {
         throw new ConflictException('Ce marché a des vendeurs ou des commandes : il ne peut pas être retiré');
       }

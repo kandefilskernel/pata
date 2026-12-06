@@ -5,6 +5,8 @@ import { Demandes, Journal, Likelembas, Photos } from './pages/Activite';
 import { Catalogue, Categories } from './pages/Catalogue';
 import { FicheVendeur } from './pages/FicheVendeur';
 import { Marches } from './pages/Marches';
+import { Annonces, Signalements } from './pages/Moderation';
+import { Commandes, Comparaison } from './pages/Suivi';
 import { Tableau } from './pages/Tableau';
 import { Vendeurs } from './pages/Vendeurs';
 
@@ -18,9 +20,13 @@ interface Rubrique {
 /** Le menu ne montre que ce que le compte a le droit de faire ; le serveur vérifie de toute façon. */
 const RUBRIQUES: Rubrique[] = [
   { id: 'tableau', titre: 'Tableau de bord', permission: 'tableau', page: () => <Tableau /> },
+  { id: 'comparaison', titre: 'Comparer les marchés', permission: 'voir', page: () => <Comparaison /> },
   { id: 'vendeurs', titre: 'Vendeurs', permission: 'voir', page: () => <Vendeurs /> },
+  { id: 'signalements', titre: 'Signalements', permission: 'voir', page: () => <Signalements /> },
+  { id: 'annonces', titre: 'Annonces', permission: 'voir', page: () => <Annonces /> },
   { id: 'demandes', titre: 'Demandes', permission: 'voir', page: () => <Demandes /> },
   { id: 'photos', titre: 'Photos', permission: 'voir', page: () => <Photos /> },
+  { id: 'commandes', titre: 'Commandes groupées', permission: 'voir', page: () => <Commandes /> },
   { id: 'likelembas', titre: 'Likelembas', permission: 'voir', page: () => <Likelembas /> },
   { id: 'marches', titre: 'Marchés', permission: 'voir', page: () => <Marches /> },
   { id: 'catalogue', titre: 'Catalogue', permission: 'voir', page: () => <Catalogue /> },
