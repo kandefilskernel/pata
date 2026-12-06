@@ -19,6 +19,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -46,6 +47,12 @@ export const langue = pgEnum('langue', ['fr', 'sw', 'ln']);
  * et l'équipe Pata (administration, section 9.2).
  */
 export const role = pgEnum('role', ['vendeur', 'grossiste', 'comite', 'admin']);
+/**
+ * Niveau d'un membre de l'équipe Pata (rôle « admin ») dans la page d'administration :
+ * lecture : tout voir ; moderation : en plus suspendre et retirer des photos ;
+ * total : en plus gérer marchés, catalogue, catégories, rôles et lire le journal.
+ */
+export const niveauAdmin = pgEnum('niveau_admin', ['lecture', 'moderation', 'total']);
 export const statutCommande = pgEnum('statut_commande', ['ouverte', 'envoyee', 'livree', 'annulee']);
 /** en_attente : l'emprunteur n'a pas encore dit « Oui, j'ai reçu ». */
 export const statutPret = pgEnum('statut_pret', ['en_attente', 'en_cours', 'refuse', 'rendu']);
@@ -90,9 +97,14 @@ export const vendeurs = pgTable(
     role: role().notNull().default('vendeur'),
     // Section 11 : suspension en cas de fraude. Un compte suspendu ne peut plus se connecter.
     suspendu: boolean().notNull().default(false),
+    // Seulement pour le rôle « admin » : ce que ce membre de l'équipe peut faire (null = lecture).
+    niveauAdmin: niveauAdmin('niveau_admin'),
     creeLe: creeLe(),
   },
-  (t) => [index('vendeurs_marche_reseau_idx').on(t.marcheId, t.reseauActif)],
+  (t) => [
+    index('vendeurs_marche_reseau_idx').on(t.marcheId, t.reseauActif),
+    index('vendeurs_role_idx').on(t.role),
+  ],
 );
 
 /** Catégories proposées à l'inscription, gérées par l'équipe (section 9.2, module 10). */
@@ -152,7 +164,10 @@ export const demandes = pgTable(
     photoArticle: text('photo_article'), // Pata-modifications.md, modification 1
     creeLe: creeLe(),
   },
-  (t) => [index('demandes_statut_cree_idx').on(t.statut, t.creeLe)],
+  (t) => [
+    index('demandes_statut_cree_idx').on(t.statut, t.creeLe),
+    index('demandes_vendeur_cree_idx').on(t.vendeurId, t.creeLe),
+  ],
 );
 
 export const notifications = pgTable(
@@ -491,6 +506,28 @@ export const operationsCaisse = pgTable(
   ],
 );
 
+/**
+ * Journal de l'administration : chaque changement fait depuis la page d'administration
+ * (qui, quoi, sur quoi, quand). On n'y efface rien.
+ */
+export const journalAdmin = pgTable(
+  'journal_admin',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    adminId: uuid('admin_id').references(() => vendeurs.id, { onDelete: 'set null' }),
+    action: text().notNull(), // « vendeur.suspendre », « produit.fusionner »…
+    cibleType: text('cible_type').notNull(),
+    cibleId: text('cible_id'),
+    details: jsonb().$type<Record<string, unknown>>(),
+    creeLe: creeLe(),
+  },
+  (t) => [
+    index('journal_admin_cree_idx').on(t.creeLe),
+    index('journal_admin_admin_idx').on(t.adminId, t.creeLe),
+    index('journal_admin_cible_idx').on(t.cibleType, t.cibleId),
+  ],
+);
+
 /** Codes SMS de connexion en attente (table technique, hors du cahier des charges). */
 export const codesSms = pgTable('codes_sms', {
   telephone: text().primaryKey(),
@@ -514,4 +551,5 @@ export type PaiementLikelemba = typeof paiementsLikelemba.$inferSelect;
 export type Devise = (typeof devise.enumValues)[number];
 export type FrequenceLikelemba = (typeof frequenceLikelemba.enumValues)[number];
 export type Role = (typeof role.enumValues)[number];
+export type NiveauAdmin = (typeof niveauAdmin.enumValues)[number];
 export type EtatStock = (typeof etatStock.enumValues)[number];

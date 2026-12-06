@@ -82,7 +82,7 @@ Choix faits là où le cahier des charges ne tranche pas (validés le 2 décembr
 - **Dépannage donné / reçu** : « donné » = j'ai envoyé mon client chez un collègue ; « reçu » = un collègue m'a envoyé le sien. C'est le sens de la section 6, où la prime et le point de confiance vont à celui qui recommande.
 - **Badge « Vendeur fiable »** : moyenne d'au moins 4 sur 5 et au moins 5 notes. Réglable par `BADGE_NOTE_MIN` et `BADGE_NOTES_MIN`.
 - **Montant de la prime** : saisi par le vendeur qui a reçu le client quand il confirme la vente (facultatif), en attendant le [TAUX À DÉFINIR].
-- **Mauvaises notes répétées** : à partir de 3 notes de 1 ou 2, le serveur écrit une alerte « à examiner » dans ses logs. Il n'y a pas encore d'outil d'administration.
+- **Mauvaises notes répétées** : à partir de 3 notes de 1 ou 2, le serveur écrit une alerte « à examiner » dans ses logs, et le vendeur apparaît en rouge dans l'administration (filtre « Mauvaises notes répétées »).
 - **Heures d'ouverture** : une plage « 07:00-18:00 » à l'heure de Lubumbashi.
 
 ## Étape 3 (section 5.3 et phase 3 « Croissance »)
@@ -90,21 +90,48 @@ Choix faits là où le cahier des charges ne tranche pas (validés le 2 décembr
 | Fonction | État |
 |---|---|
 | Extension à d'autres marchés et villes | Fait : l'équipe crée les marchés et les villes dans la page d'administration |
-| Administration (section 9.2, module 10) | Fait : marchés, catégories proposées à l'inscription, modération (vendeurs à mauvaises notes répétées, suspension, rôles) |
+| Administration (section 9.2, module 10) | Fait : app web séparée `admin/` (voir plus bas) |
 | Tableaux de bord de la demande | Fait : indicateurs de la section 13, produits les plus demandés, ruptures, demandes par jour. Chiffres agrégés seulement. Le comité de marché ne voit que son marché |
 | Commandes groupées auprès des grossistes | Fait : lancer, se joindre, envoi automatique à la date limite, prix du grossiste, livraison. Paiement hors de Pata |
 | Livraison locale | Pas commencé (à décider : qui livre et comment) |
 | Crédit fournisseur, micro-prêts, assurance | Pas commencé : réservé à des partenaires agréés, avis juridique [À VÉRIFIER] |
 
-Page d'administration et tableaux de bord : http://localhost:3100/tableau/ (connexion par code SMS).
-Pour nommer le premier membre de l'équipe (il doit s'être connecté une fois) :
+### Administration web (`admin/`)
+
+Une app web à part (Vite + React), pour l'équipe Pata et les comités de marché. Elle appelle le serveur et ne
+montre que ce que le compte a le droit de faire ; le serveur vérifie chaque droit de son côté.
+
+| Rubrique | Ce qu'on y fait |
+|---|---|
+| Tableau de bord | Indicateurs agrégés par marché ou pour tous les marchés (le comité ne voit que le sien) |
+| Vendeurs | Recherche et filtres (marché, rôle, compte suspendu, mauvaises notes), fiche (stock, demandes, notes), suspension, rôle et niveau. Le carnet (crédits, caisse) reste privé |
+| Demandes, Photos | Toutes les demandes ; photos d'article et d'étal, retrait d'une photo choquante |
+| Likelembas | Groupes, membres, paiements et litiges, en lecture seule |
+| Marchés, Catalogue, Catégories | Créer, modifier, retirer un marché vide ; corriger un produit, fusionner les doublons |
+| Journal | Chaque changement fait dans l'administration : qui, quoi, quand |
+
+Niveaux de l'équipe Pata (rôle « admin ») : **lecture** (tout voir), **modération** (en plus : suspendre un vendeur,
+retirer une photo), **total** (en plus : marchés, catalogue, catégories, rôles et niveaux, journal). Le comité de marché
+ne voit que le tableau de bord de son marché. Toutes les listes sont paginées et filtrées par le serveur (100 lignes au plus).
+
+```powershell
+cd admin
+npm install
+npm run dev
+```
+
+Puis http://localhost:5180 (le serveur doit tourner sur le port 3100 ; connexion par code SMS). Pour héberger la page
+ailleurs que le serveur : `VITE_API_URL=https://api…` au moment de `npm run build`, et ajouter l'adresse de la page à
+`CORS_ORIGINS` du serveur.
+
+Pour nommer le premier membre de l'équipe, au niveau « total » (il doit s'être connecté une fois) :
 
 ```powershell
 cd backend
 npm run nommer -- +243XXXXXXXXX admin
 ```
 
-Ensuite, les rôles (grossiste, comité de marché, équipe) se donnent depuis l'onglet « Modération ».
+Ensuite, les rôles (grossiste, comité de marché, équipe et son niveau) se donnent depuis la fiche du vendeur.
 
 ## Ajouts hors du cahier des charges (4 décembre 2026)
 

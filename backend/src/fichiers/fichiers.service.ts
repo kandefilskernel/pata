@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { basename, join, resolve } from 'node:path';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
@@ -43,6 +43,18 @@ export class FichiersService {
     const nom = `${randomUUID()}.${extension}`;
     await writeFile(join(this.dossier, nom), fichier.buffer);
     return `/fichiers/${nom}`;
+  }
+
+  /** Efface du disque une photo retirée par la modération. Seulement un fichier de notre dossier. */
+  async supprimerPhoto(chemin: string): Promise<void> {
+    if (!chemin.startsWith('/fichiers/')) return;
+    const nom = basename(chemin);
+    if (!/^[\w-]+\.(jpg|png|webp)$/.test(nom)) return;
+    try {
+      await unlink(join(this.dossier, nom));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
   }
 }
 

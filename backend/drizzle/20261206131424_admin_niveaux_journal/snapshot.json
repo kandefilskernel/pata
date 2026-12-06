@@ -1,0 +1,513 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bc0858fd-2235-45b7-b949-49022b38cdf7",
+  "prevIds": [
+    "911704e1-d625-45bf-9f8f-e3900dcfa1d5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "niveau_admin"
+      ],
+      "writes": [
+        "s|enum|public.niveau_admin",
+        "n|enum|public.niveau_admin",
+        "e|enum|public.niveau_admin",
+        "n|type|public.niveau_admin"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "journal_admin"
+      ],
+      "writes": [
+        "s|tbl|public.journal_admin",
+        "n|tbl|public.journal_admin",
+        "e|tbl|public.journal_admin",
+        "n|rel|public.journal_admin",
+        "n|type|public.journal_admin",
+        "n|rel|public.journal_admin_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "vendeurs",
+        "niveau_admin"
+      ],
+      "writes": [
+        "s|col|public.vendeurs.niveau_admin",
+        "n|col|public.vendeurs.niveau_admin",
+        "e|col|public.vendeurs.niveau_admin"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|enum|public.niveau_admin"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "demandes",
+        "demandes_vendeur_cree_idx"
+      ],
+      "writes": [
+        "s|idx|public.demandes_vendeur_cree_idx",
+        "n|idx|public.demandes_vendeur_cree_idx",
+        "e|idx|public.demandes_vendeur_cree_idx",
+        "n|rel|public.demandes_vendeur_cree_idx"
+      ],
+      "reads": [
+        "n|tbl|public.demandes",
+        "n|sch|public",
+        "n|col|public.demandes.vendeur_id",
+        "n|col|public.demandes.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "journal_admin",
+        "journal_admin_cree_idx"
+      ],
+      "writes": [
+        "s|idx|public.journal_admin_cree_idx",
+        "n|idx|public.journal_admin_cree_idx",
+        "e|idx|public.journal_admin_cree_idx",
+        "n|rel|public.journal_admin_cree_idx"
+      ],
+      "reads": [
+        "n|tbl|public.journal_admin",
+        "n|sch|public",
+        "n|col|public.journal_admin.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "journal_admin",
+        "journal_admin_admin_idx"
+      ],
+      "writes": [
+        "s|idx|public.journal_admin_admin_idx",
+        "n|idx|public.journal_admin_admin_idx",
+        "e|idx|public.journal_admin_admin_idx",
+        "n|rel|public.journal_admin_admin_idx"
+      ],
+      "reads": [
+        "n|tbl|public.journal_admin",
+        "n|sch|public",
+        "n|col|public.journal_admin.admin_id",
+        "n|col|public.journal_admin.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "journal_admin",
+        "journal_admin_cible_idx"
+      ],
+      "writes": [
+        "s|idx|public.journal_admin_cible_idx",
+        "n|idx|public.journal_admin_cible_idx",
+        "e|idx|public.journal_admin_cible_idx",
+        "n|rel|public.journal_admin_cible_idx"
+      ],
+      "reads": [
+        "n|tbl|public.journal_admin",
+        "n|sch|public",
+        "n|col|public.journal_admin.cible_type",
+        "n|col|public.journal_admin.cible_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vendeurs",
+        "vendeurs_role_idx"
+      ],
+      "writes": [
+        "s|idx|public.vendeurs_role_idx",
+        "n|idx|public.vendeurs_role_idx",
+        "e|idx|public.vendeurs_role_idx",
+        "n|rel|public.vendeurs_role_idx"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.vendeurs.role"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "journal_admin"
+      ],
+      "writes": [
+        "s|fk|public.journal_admin.journal_admin_admin_id_vendeurs_id_fkey",
+        "n|fk|public.journal_admin.journal_admin_admin_id_vendeurs_id_fkey",
+        "e|fk|public.journal_admin.journal_admin_admin_id_vendeurs_id_fkey",
+        "n|con|public.journal_admin.journal_admin_admin_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.journal_admin",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.journal_admin.admin_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "journal_admin",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "niveau_admin",
+        "values": [
+          "lecture",
+          "moderation",
+          "total"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_admin",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_admin",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_admin",
+        "name": "action",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_admin",
+        "name": "cible_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_admin",
+        "name": "cible_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_admin",
+        "name": "details",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_admin",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vendeurs",
+        "name": "niveau_admin",
+        "type": "niveau_admin",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes",
+        "name": "demandes_vendeur_cree_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "vendeur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_admin",
+        "name": "journal_admin_cree_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_admin",
+        "name": "journal_admin_admin_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_admin",
+        "name": "journal_admin_cible_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "cible_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cible_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vendeurs",
+        "name": "vendeurs_role_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "role",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_admin",
+        "name": "journal_admin_admin_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_admin",
+        "name": "journal_admin_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

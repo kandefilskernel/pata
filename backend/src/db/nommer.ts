@@ -19,7 +19,11 @@ if (!telephone || !(role.enumValues as readonly string[]).includes(nouveauRole))
 const db = drizzle(process.env.DATABASE_URL ?? 'postgres://pata:pata@localhost:5442/pata');
 const [vendeur] = await db
   .update(vendeurs)
-  .set({ role: nouveauRole as (typeof role.enumValues)[number] })
+  .set({
+    role: nouveauRole as (typeof role.enumValues)[number],
+    // Le premier membre de l'équipe a tous les droits ; les suivants sont nommés depuis la page.
+    niveauAdmin: nouveauRole === 'admin' ? 'total' : null,
+  })
   .where(eq(vendeurs.telephone, telephone))
   .returning({ nom: vendeurs.nom, role: vendeurs.role });
 console.log(vendeur ? `${vendeur.nom ?? telephone} est maintenant « ${vendeur.role} ».` : `Aucun compte pour ${telephone}.`);

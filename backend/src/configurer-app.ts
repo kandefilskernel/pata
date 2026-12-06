@@ -1,4 +1,3 @@
-import { resolve } from 'node:path';
 import { StandardSchemaValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -17,7 +16,5 @@ export function configurerApp(app: NestExpressApplication): void {
     maxAge: '30d',
     index: false,
   });
-  // Page d'administration et tableaux de bord : /tableau/
-  app.useStaticAssets(resolve(import.meta.dirname, '..', 'public'), { index: 'index.html', maxAge: '5m' });
   app.enableShutdownHooks();
 }

@@ -12,11 +12,13 @@ import type { Database } from '../db/database.js';
 export class TableauService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async pour(marcheId: string, jours: number) {
+  /** marcheId null : tous les marchés ensemble (équipe Pata seulement). */
+  async pour(marcheId: string | null, jours: number) {
     const depuis = sql`now() - make_interval(days => ${jours})`;
     // Minuit à Lubumbashi (UTC+2), pour « stock mis à jour aujourd'hui ».
     const minuit = sql`(date_trunc('day', now() at time zone 'Africa/Lubumbashi') at time zone 'Africa/Lubumbashi')`;
-    const duMarche = sql`v.marche_id = ${marcheId}`;
+    const duMarche = marcheId ? sql`v.marche_id = ${marcheId}` : sql`true`;
+    const commandesDuMarche = marcheId ? sql`c.marche_id = ${marcheId}` : sql`true`;
 
     const [chiffres] = await this.lignes(sql`
       select
@@ -40,7 +42,7 @@ export class TableauService {
         (select count(*) from recommandations rc join vendeurs v on v.id = rc.vendeur_source_id
            where ${duMarche} and rc.cree_le >= ${depuis} and rc.confirmee)::int as "ventesSauvees",
         (select round(avg(n.valeur)::numeric, 1) from notes n join vendeurs v on v.id = n.cible_id where ${duMarche})::float as "noteMoyenne",
-        (select count(*) from commandes_groupees c where c.marche_id = ${marcheId} and c.cree_le >= ${depuis})::int as "commandesGroupees"
+        (select count(*) from commandes_groupees c where ${commandesDuMarche} and c.cree_le >= ${depuis})::int as "commandesGroupees"
     `);
 
     const produitsDemandes = await this.lignes(sql`
