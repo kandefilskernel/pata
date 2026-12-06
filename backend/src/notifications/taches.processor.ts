@@ -160,11 +160,11 @@ export class TachesProcessor extends WorkerHost {
       await this.alertes.prevenir(
         [emprunteur],
         { titre: `À rendre aujourd’hui à ${preteur.nom} : ${pret.objet}`, corps: 'Prêt de marchandise', donnees },
-        `Pata : vous avez promis de rendre aujourd’hui ${pret.objet} à ${preteur.nom}.`,
+        `Pata Leo : vous avez promis de rendre aujourd’hui ${pret.objet} à ${preteur.nom}.`,
       );
       await this.alertes.prevenir([preteur], {
         titre: `${emprunteur.nom} doit vous rendre aujourd’hui : ${pret.objet}`,
-        corps: 'Quand c’est rendu, notez-le dans Pata',
+        corps: 'Quand c’est rendu, notez-le dans Pata Leo',
         donnees,
       });
     }

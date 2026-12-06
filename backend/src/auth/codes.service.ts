@@ -51,7 +51,7 @@ export class CodesService {
     if (!ligne) {
       throw new HttpException('Trop de codes demandés. Réessayez dans un quart d’heure.', HttpStatus.TOO_MANY_REQUESTS);
     }
-    await this.sms.envoyer(telephone, `Pata : votre code est ${code}. Il expire dans 5 minutes.`);
+    await this.sms.envoyer(telephone, `Pata Leo : votre code est ${code}. Il expire dans 5 minutes.`);
   }
 
   /** Vrai si le code est bon ; un code ne sert qu'une fois et supporte 5 essais. */

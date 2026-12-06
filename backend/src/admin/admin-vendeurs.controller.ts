@@ -112,7 +112,7 @@ export function appliquerModification(
   if (changeRole) {
     const nouveauRole = body.role ?? cible.role;
     if (nouveauRole !== 'admin' && body.niveauAdmin) {
-      throw new BadRequestException('Le niveau ne concerne que l’équipe Pata');
+      throw new BadRequestException('Le niveau ne concerne que l’équipe Pata Leo');
     }
     changements.role = nouveauRole;
     changements.niveauAdmin = nouveauRole === 'admin' ? (body.niveauAdmin ?? cible.niveauAdmin ?? 'lecture') : null;

@@ -10,7 +10,7 @@ import '../etat/session.dart';
 /// en attendant, les clés absentes s'affichent en français.
 const Map<String, Map<String, String>> _textes = {
   'fr': {
-    'bienvenue': 'Bienvenue sur Pata',
+    'bienvenue': 'Bienvenue sur Pata Leo',
     'slogan': 'Vendez plus, ne perdez aucun client.',
     'telephone': 'Numéro de téléphone',
     'votre_nom': 'Votre nom',
@@ -19,8 +19,8 @@ const Map<String, Map<String, String>> _textes = {
     'choisir_marche': 'Choisir mon marché',
     'marches_chargement': 'Chargement des marchés…',
     'marches_hors_ligne': 'Pas de connexion : la liste des marchés n’a pas pu venir.',
-    'marches_erreur': 'Le serveur Pata ne répond pas. La liste des marchés n’a pas pu venir.',
-    'marches_vides': 'Aucun marché pour le moment. Demandez à l’équipe Pata d’ajouter le vôtre.',
+    'marches_erreur': 'Le serveur Pata Leo ne répond pas. La liste des marchés n’a pas pu venir.',
+    'marches_vides': 'Aucun marché pour le moment. Demandez à l’équipe Pata Leo d’ajouter le vôtre.',
     'reessayer': 'Réessayer',
     'ce_que_je_vends': 'Ce que je vends',
     'ex_vends': 'Légumes, chaussures, huile…',
@@ -188,7 +188,7 @@ const Map<String, Map<String, String>> _textes = {
     'on_me_doit': 'On me doit {montant}',
     'onglet_clients': 'Mes clients',
     'onglet_prets': 'Prêts',
-    'clients_intro': 'Notez qui vous doit de l’argent. Pata ne contacte jamais vos clients.',
+    'clients_intro': 'Notez qui vous doit de l’argent. Pata Leo ne contacte jamais vos clients.',
     'aucun_credit': 'Aucun client ne vous doit rien.',
     'nouveau_credit': '+ Un client me doit',
     'nom_client': 'Nom du client',
@@ -244,7 +244,7 @@ const Map<String, Map<String, String>> _textes = {
     'credit_message_sous': 'Touchez pour les relancer',
     // Likelemba
     'onglet_likelemba': 'Likelemba',
-    'likelemba_intro': 'Pata ne garde jamais votre argent : il va directement à la personne, en espèces ou par Mobile Money. Pata garde les preuves et note qui a cotisé.',
+    'likelemba_intro': 'Pata Leo ne garde jamais votre argent : il va directement à la personne, en espèces ou par Mobile Money. Pata Leo garde les preuves et note qui a cotisé.',
     'nouvelle_likelemba': '+ Nouvelle likelemba',
     'aucune_likelemba': 'Aucune likelemba pour l’instant.',
     'par_jour': 'par jour',
@@ -290,7 +290,7 @@ const Map<String, Map<String, String>> _textes = {
     'regles_groupe': 'Règles du groupe',
     'regles_aide': 'Chaque membre les accepte avant de pouvoir payer.',
     'regles_defaut': '1. Chacun paie le montant exact, le jour du tour, au bénéficiaire (ou à l’organisatrice).\n'
-        '2. Mobile Money : chacun déclare son paiement dans Pata, le bénéficiaire confirme après avoir vu son SMS.\n'
+        '2. Mobile Money : chacun déclare son paiement dans Pata Leo, le bénéficiaire confirme après avoir vu son SMS.\n'
         '3. Espèces : on valide ensemble avec le QR code ou le code à 4 chiffres.\n'
         '4. Retard : on prévient le groupe avant le jour du tour.\n'
         '5. En cas de désaccord, l’organisatrice écoute les deux et tranche.',
@@ -313,7 +313,7 @@ const Map<String, Map<String, String>> _textes = {
     'mode_mobile_money': 'Mobile Money',
     'mode_especes': 'Espèces',
     'etape_1_envoyer': '1. Envoyez exactement ce montant à ce numéro',
-    'etape_2_canal': '2. Envoyez avec votre menu habituel (USSD) ou l’application de votre opérateur. Pata ne touche pas à l’argent.',
+    'etape_2_canal': '2. Envoyez avec votre menu habituel (USSD) ou l’application de votre opérateur. Pata Leo ne touche pas à l’argent.',
     'etape_3_declarer': '3. Collez le SMS de confirmation reçu, ou tapez l’ID de la transaction',
     'copier': 'Copier',
     'copie': 'Copié',
@@ -326,7 +326,7 @@ const Map<String, Map<String, String>> _textes = {
     'paiement_declare': 'Paiement déclaré : {nom} doit confirmer après avoir vu son SMS.',
     'paiement_en_attente_reseau': 'Pas de connexion : la déclaration est gardée (chiffrée) et partira dès le retour du réseau.',
     'especes_etape_1': '1. Remettez {montant} en main propre à {nom}.',
-    'especes_etape_2': '2. Demandez-lui d’ouvrir Pata → cette likelemba → « Recevoir des espèces », et de choisir votre nom.',
+    'especes_etape_2': '2. Demandez-lui d’ouvrir Pata Leo → cette likelemba → « Recevoir des espèces », et de choisir votre nom.',
     'especes_etape_3': '3. Scannez son QR code, ou tapez le code à 4 chiffres qu’il vous dit (marche sans internet).',
     'scanner_qr': 'Scanner son QR code',
     'code_4_chiffres': 'Code à 4 chiffres',
@@ -409,21 +409,21 @@ const Map<String, Map<String, String>> _textes = {
     'recu_statut': 'Statut',
     'recu_motif': 'Motif',
     'recu_sms': 'Mon SMS (gardé sur ce téléphone)',
-    'recu_non_custodial': 'Pata n’a jamais détenu cet argent : il est allé directement de {payeur} à {receveur}.',
+    'recu_non_custodial': 'Pata Leo n’a jamais détenu cet argent : il est allé directement de {payeur} à {receveur}.',
     'fiabilite': '{n} cotisation(s), {retard} en retard',
     'fiabilite_rejetes': ', {n} paiement(s) refusé(s)',
     'fiabilite_nouveau': 'Nouveau : pas encore d’historique',
     'fermer': 'Fermer',
     // Messages de l'équipe Pata et signalements
-    'annonce_equipe': 'Message de l’équipe Pata',
-    'avertissement_equipe': 'Avertissement de l’équipe Pata',
+    'annonce_equipe': 'Message de l’équipe Pata Leo',
+    'avertissement_equipe': 'Avertissement de l’équipe Pata Leo',
     'signaler': 'Signaler',
     'signaler_photo_question': 'Qu’est-ce qui ne va pas avec cette photo ?',
     'signaler_vendeur_question': 'Qu’est-ce qui ne va pas avec ce vendeur ?',
     'motif_photo_choquante': 'Photo choquante',
     'motif_malhonnete': 'Pas honnête',
     'motif_autre': 'Autre problème',
-    'signalement_envoye': 'Merci. L’équipe Pata va regarder.',
+    'signalement_envoye': 'Merci. L’équipe Pata Leo va regarder.',
     'confirmation_en_attente': 'Pas de connexion : votre réponse partira dès le retour du réseau.',
     'liste_hors_ligne': 'Sans connexion : dernières informations enregistrées.',
     // Cahier de caisse

@@ -4,7 +4,7 @@ const BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/
 const CLE_JETON = 'pata-admin-jeton';
 
 const SERVEUR_INJOIGNABLE =
-  'Le serveur Pata ne répond pas. En développement, lancez-le dans backend avec « npm run start:dev » (port 3100), puis réessayez.';
+  'Le serveur Pata Leo ne répond pas. En développement, lancez-le dans backend avec « npm run start:dev » (port 3100), puis réessayez.';
 
 export class ErreurApi extends Error {
   constructor(

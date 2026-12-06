@@ -44,7 +44,7 @@ class PataApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = context.watch<Session>();
     return MaterialApp(
-      title: 'Pata',
+      title: 'Pata Leo',
       debugShowCheckedModeBanner: false,
       theme: themePata(),
       // Sans ça, les sélecteurs natifs de Flutter (date, heure, « OK »/« Cancel ») s'affichent

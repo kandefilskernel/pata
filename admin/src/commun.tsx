@@ -176,7 +176,7 @@ export const ROLES: Record<string, string> = {
   vendeur: 'Vendeur',
   grossiste: 'Grossiste',
   comite: 'Comité de marché',
-  admin: 'Équipe Pata',
+  admin: 'Équipe Pata Leo',
 };
 export const NIVEAUX: Record<string, string> = {
   lecture: 'Lecture seule',

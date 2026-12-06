@@ -51,7 +51,7 @@ export class AuthController {
       const jusqua = vendeur.suspenduJusquA
         ? ` jusqu’au ${vendeur.suspenduJusquA.toLocaleDateString('fr-FR', { timeZone: 'Africa/Lubumbashi' })}`
         : '';
-      throw new ForbiddenException(`Compte suspendu${jusqua}. Contactez l’équipe Pata.`);
+      throw new ForbiddenException(`Compte suspendu${jusqua}. Contactez l’équipe Pata Leo.`);
     }
     if (suspensionEchue(vendeur)) await this.vendeurs.leverSuspension(vendeur.id);
     const { accessToken, expiresIn } = await this.tokens.issue(vendeur.id);

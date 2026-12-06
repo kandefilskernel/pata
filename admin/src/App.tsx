@@ -113,7 +113,7 @@ export function App() {
       <div className="coque">
         <aside>
           <div className="marque">
-            Pata <span>Administration</span>
+            Pata Leo <span>Administration</span>
           </div>
           <nav>
             {permises.map((r) => (
@@ -188,9 +188,9 @@ function Connexion({ message, connecte }: { message: string | null; connecte: ()
     <div className="connexion">
       <form className="formulaire carte-connexion" onSubmit={envoyer}>
         <div className="marque">
-          Pata <span>Administration</span>
+          Pata Leo <span>Administration</span>
         </div>
-        <p className="discret">Réservé à l’équipe Pata et aux comités de marché.</p>
+        <p className="discret">Réservé à l’équipe Pata Leo et aux comités de marché.</p>
         {(erreur ?? message) && <p className="alerte erreur">{erreur ?? message}</p>}
         <label>
           Numéro de téléphone

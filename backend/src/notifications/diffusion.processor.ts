@@ -159,7 +159,7 @@ export class DiffusionProcessor extends WorkerHost {
           corps: `${total}${unite} de ${produit.nom}, ${participants.length} vendeur(s)`,
           donnees,
         },
-        `Pata : commande groupée du marché ${marche} : ${total}${unite} de ${produit.nom} pour ${participants.length} vendeur(s). Détail dans Pata.`,
+        `Pata Leo : commande groupée du marché ${marche} : ${total}${unite} de ${produit.nom} pour ${participants.length} vendeur(s). Détail dans Pata Leo.`,
       );
       await this.alertes.prevenir(participants.map((p) => p.vendeur), {
         titre: `Commande envoyée à ${grossiste.nom}`,
@@ -190,7 +190,7 @@ export class DiffusionProcessor extends WorkerHost {
       await noter(cibles);
       await this.alertes.prevenir(cibles, {
         titre: `Commande groupée annulée : ${produit.nom}`,
-        corps: 'L’équipe Pata a annulé cette commande. Rien n’est à payer.',
+        corps: 'L’équipe Pata Leo a annulé cette commande. Rien n’est à payer.',
         donnees,
       });
     }
@@ -260,7 +260,7 @@ export class DiffusionProcessor extends WorkerHost {
         corps: `${auteur.emplacement ?? ''} · Répondez Oui ou Non`,
         donnees: { type: 'demande', demandeId: demande.id },
       },
-      `Pata : ${auteur.nom} (${auteur.emplacement ?? 'votre marché'}) cherche ${produit.nom}. Si vous en avez, appelez le ${auteur.telephone}.`,
+      `Pata Leo : ${auteur.nom} (${auteur.emplacement ?? 'votre marché'}) cherche ${produit.nom}. Si vous en avez, appelez le ${auteur.telephone}.`,
     );
     this.logger.log(`Demande ${demande.id} diffusée à ${cibles.length} vendeur(s)`);
   }
@@ -289,7 +289,7 @@ export class DiffusionProcessor extends WorkerHost {
         corps: `${repondant.emplacement ?? ''} · Touchez pour l’appeler`,
         donnees: { type: 'reponse', demandeId: demande.id },
       },
-      `Pata : ${repondant.nom} (${repondant.emplacement ?? 'votre marché'}) a ${produit.nom}. Appelez le ${repondant.telephone}.`,
+      `Pata Leo : ${repondant.nom} (${repondant.emplacement ?? 'votre marché'}) a ${produit.nom}. Appelez le ${repondant.telephone}.`,
     );
   }
 
@@ -308,10 +308,10 @@ export class DiffusionProcessor extends WorkerHost {
       [destination],
       {
         titre: `${source.nom} vous envoie un client${quoi}`,
-        corps: 'Après la vente, confirmez dans Pata',
+        corps: 'Après la vente, confirmez dans Pata Leo',
         donnees: { type: 'recommandation', recommandationId },
       },
-      `Pata : ${source.nom} (${source.emplacement ?? 'votre marché'}) vous envoie un client${quoi}. Confirmez la vente dans Pata.`,
+      `Pata Leo : ${source.nom} (${source.emplacement ?? 'votre marché'}) vous envoie un client${quoi}. Confirmez la vente dans Pata Leo.`,
     );
   }
 
@@ -401,8 +401,8 @@ export class DiffusionProcessor extends WorkerHost {
     if (etape === MESSAGE.pret) {
       await this.alertes.prevenir(
         [emprunteur],
-        { titre: `${preteur.nom} vous a prêté : ${pret.objet}`, corps: 'Confirmez dans Pata que vous l’avez reçu', donnees },
-        `Pata : ${preteur.nom} note vous avoir prêté ${pret.objet}. Confirmez dans Pata que vous l’avez reçu.`,
+        { titre: `${preteur.nom} vous a prêté : ${pret.objet}`, corps: 'Confirmez dans Pata Leo que vous l’avez reçu', donnees },
+        `Pata Leo : ${preteur.nom} note vous avoir prêté ${pret.objet}. Confirmez dans Pata Leo que vous l’avez reçu.`,
       );
     } else if (etape === MESSAGE.pretReponse) {
       await this.alertes.prevenir([preteur], {
@@ -458,14 +458,14 @@ export class DiffusionProcessor extends WorkerHost {
     const [annonce] = await this.db.select().from(annonces).where(eq(annonces.id, annonceId));
     if (!annonce) return;
     const donnees = { type: 'annonce', annonceId };
-    const titre = annonce.genre === 'avertissement' ? 'Avertissement de l’équipe Pata' : 'Message de l’équipe Pata';
+    const titre = annonce.genre === 'avertissement' ? 'Avertissement de l’équipe Pata Leo' : 'Message de l’équipe Pata Leo';
     const corps = annonce.message.length > 140 ? `${annonce.message.slice(0, 137)}…` : annonce.message;
 
     if (annonce.vendeurId) {
       const [vendeur] = await this.db.select().from(vendeurs).where(eq(vendeurs.id, annonce.vendeurId));
       if (!vendeur || (await this.dejaPrevenuAnnonce(annonceId, [vendeur.id])).size > 0) return;
       await this.db.insert(notifications).values({ vendeurId: vendeur.id, type: 'annonce', annonceId });
-      await this.alertes.prevenir([vendeur], { titre, corps, donnees }, `Pata : ${annonce.message}`.slice(0, 300));
+      await this.alertes.prevenir([vendeur], { titre, corps, donnees }, `Pata Leo : ${annonce.message}`.slice(0, 300));
       await this.db.update(annonces).set({ destinataires: 1 }).where(eq(annonces.id, annonceId));
       return;
     }
