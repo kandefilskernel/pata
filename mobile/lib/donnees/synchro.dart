@@ -13,6 +13,7 @@ class TypeEnvoi {
   static const stock = 'stock';
   static const demande = 'demande';
   static const photoDemande = 'photo_demande';
+  static const photoStock = 'photo_stock';
   static const profil = 'profil';
   // Étape 2 : répondre et envoyer un client doivent marcher même sans réseau.
   static const reponse = 'reponse';
@@ -45,9 +46,10 @@ class Synchro extends ChangeNotifier {
   bool _enCours = false;
   int enAttente = 0;
 
-  /// Vrai s'il reste des changements de stock pas encore envoyés.
+  /// Vrai s'il reste des changements de stock (état ou photo) pas encore envoyés.
   Future<bool> stockEnAttente() async {
-    final lignes = await _db.query('file_envoi', where: 'type = ?', whereArgs: [TypeEnvoi.stock], limit: 1);
+    final lignes = await _db.query('file_envoi',
+        where: 'type IN (?, ?)', whereArgs: [TypeEnvoi.stock, TypeEnvoi.photoStock], limit: 1);
     return lignes.isNotEmpty;
   }
 
@@ -110,9 +112,16 @@ class Synchro extends ChangeNotifier {
       case TypeEnvoi.stock:
         await _api.put('/moi/stock/${d['produitId']}', {'etat': d['etat'], 'misAJourLe': d['misAJourLe']});
       case TypeEnvoi.demande:
-        await _api.post('/demandes', {'id': d['id'], 'produitId': d['produitId'], 'diffuseeAuReseau': true});
+        await _api.post('/demandes', {
+          'id': d['id'],
+          'produitId': d['produitId'],
+          'diffuseeAuReseau': true,
+          'avecPhoto': d['avecPhoto'] == true,
+        });
       case TypeEnvoi.photoDemande:
         await _api.envoyerPhoto('/demandes/${d['demandeId']}/photo', octets!);
+      case TypeEnvoi.photoStock:
+        await _api.envoyerPhoto('/moi/stock/${d['produitId']}/photo', octets!);
       case TypeEnvoi.profil:
         await _api.patch('/moi', d);
       case TypeEnvoi.reponse:

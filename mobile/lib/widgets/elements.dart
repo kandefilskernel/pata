@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
+import '../config.dart';
 import '../donnees/synchro.dart';
 import '../etat/stock_etat.dart';
 import '../i18n/textes.dart';
@@ -227,4 +230,92 @@ void annoncer(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message, style: const TextStyle(fontSize: 17))));
+}
+
+/// Photo d'un article, vue par les collègues : une vignette qu'on touche pour l'agrandir.
+/// [chemin] vient du serveur (/fichiers/…), [octets] d'une photo pas encore envoyée.
+/// Sans photo, ou si elle ne se charge pas (réseau faible), une image grise à la place.
+class PhotoArticle extends StatelessWidget {
+  const PhotoArticle({super.key, this.chemin, this.octets, this.taille = 64});
+
+  final String? chemin;
+  final Uint8List? octets;
+  final double taille;
+
+  ImageProvider? get _image {
+    if (octets != null) return MemoryImage(octets!);
+    if (chemin != null) return NetworkImage(Config.fichier(chemin!));
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = _image;
+    final vignette = ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: taille,
+        height: taille,
+        child: image == null
+            ? const _SansPhoto()
+            : Image(image: image, fit: BoxFit.cover, errorBuilder: (_, _, _) => const _SansPhoto()),
+      ),
+    );
+    if (image == null) return vignette;
+    return Semantics(
+      button: true,
+      label: context.t('photo_article'),
+      child: GestureDetector(onTap: () => _agrandir(context, image), child: vignette),
+    );
+  }
+
+  /// Plein écran, sur fond noir : on peut zoomer avec deux doigts ; on ferme avec le gros bouton.
+  static void _agrandir(BuildContext context, ImageProvider image) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black,
+      builder: (contexte) => Stack(
+        children: [
+          Positioned.fill(
+            child: InteractiveViewer(
+              maxScale: 5,
+              child: Image(
+                image: image,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) =>
+                    const Center(child: Icon(Icons.broken_image_outlined, color: Colors.white54, size: 96)),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Couleurs.texte,
+                    minimumSize: const Size(0, 56),
+                  ),
+                  onPressed: () => Navigator.pop(contexte),
+                  icon: const Icon(Icons.close, size: 28),
+                  label: Text(contexte.t('fermer'), style: const TextStyle(fontSize: 18)),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SansPhoto extends StatelessWidget {
+  const _SansPhoto();
+
+  @override
+  Widget build(BuildContext context) =>
+      const ColoredBox(color: Color(0xFFF1E7D3), child: Icon(Icons.image_outlined, color: Couleurs.gris));
 }

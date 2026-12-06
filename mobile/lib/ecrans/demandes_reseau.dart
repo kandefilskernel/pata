@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
-import '../config.dart';
 import '../donnees/synchro.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
@@ -121,16 +120,7 @@ class _CarteDemande extends StatelessWidget {
         children: [
           Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  width: active ? 72 : 56,
-                  height: active ? 72 : 56,
-                  child: photo != null
-                      ? Image.network(Config.fichier(photo), fit: BoxFit.cover)
-                      : const ColoredBox(color: Color(0xFFF1E7D3), child: Icon(Icons.image_outlined, color: Couleurs.gris)),
-                ),
-              ),
+              PhotoArticle(chemin: photo, taille: active ? 88 : 64),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

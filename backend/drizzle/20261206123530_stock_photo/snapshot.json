@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "911704e1-d625-45bf-9f8f-e3900dcfa1d5",
+  "prevIds": [
+    "718baa51-90c6-4d35-b25a-0f097caf3cf8"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stocks",
+        "photo"
+      ],
+      "writes": [
+        "s|col|public.stocks.photo",
+        "n|col|public.stocks.photo",
+        "e|col|public.stocks.photo"
+      ],
+      "reads": [
+        "n|tbl|public.stocks",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stocks",
+        "name": "photo",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

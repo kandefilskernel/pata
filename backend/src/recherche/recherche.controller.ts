@@ -26,7 +26,7 @@ export class RechercheController {
     if (!moi.marcheId) throw new ForbiddenException('Choisissez votre marché dans votre profil');
 
     const lignes = await this.db
-      .select({ vendeur: vendeurs, produit: produits, etat: stocks.etat, misAJourLe: stocks.misAJourLe })
+      .select({ vendeur: vendeurs, produit: produits, etat: stocks.etat, photo: stocks.photo, misAJourLe: stocks.misAJourLe })
       .from(stocks)
       .innerJoin(vendeurs, eq(vendeurs.id, stocks.vendeurId))
       .innerJoin(produits, eq(produits.id, stocks.produitId))
@@ -48,6 +48,7 @@ export class RechercheController {
       vendeur: collegueDto(l.vendeur, reputations.get(l.vendeur.id)),
       produit: l.produit,
       etat: l.etat,
+      photo: l.photo, // photo de l'article chez ce collègue
       misAJourLe: l.misAJourLe,
       peuFiable: estPeuFiable(l.misAJourLe),
     }));

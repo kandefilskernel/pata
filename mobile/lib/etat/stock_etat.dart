@@ -17,13 +17,27 @@ enum EtatStock {
 }
 
 class ArticleStock {
-  ArticleStock({required this.produitId, required this.nom, required this.etat, required this.misAJourLe, this.categorie});
+  ArticleStock({
+    required this.produitId,
+    required this.nom,
+    required this.etat,
+    required this.misAJourLe,
+    this.categorie,
+    this.photo,
+    this.photoOctets,
+  });
 
   final String produitId;
   final String nom;
   final String? categorie;
   EtatStock etat;
   DateTime misAJourLe;
+
+  /// Photo de l'article, vue par les collègues : chemin sur le serveur…
+  String? photo;
+
+  /// … ou photo prise sur le téléphone, pas encore envoyée (hors-ligne).
+  Uint8List? photoOctets;
 
   /// Section 9.4 : plus d'une journée sans mise à jour.
   bool get peuFiable => DateTime.now().difference(misAJourLe) > const Duration(hours: 24);
@@ -71,6 +85,7 @@ class StockEtat extends ChangeNotifier {
             'unite': produit['unite'],
             'etat': l['etat'],
             'mis_a_jour_le': l['misAJourLe'],
+            'photo': l['photo'],
           });
         }
       });
@@ -94,6 +109,14 @@ class StockEtat extends ChangeNotifier {
         where: 'produit_id = ?', whereArgs: [article.produitId]);
     await _synchro.ajouter(TypeEnvoi.stock,
         {'produitId': article.produitId, 'etat': etat.code, 'misAJourLe': maintenant.toIso8601String()});
+  }
+
+  /// Photo de l'article : affichée tout de suite, envoyée par la file (même plus tard, hors-ligne).
+  Future<void> changerPhoto(ArticleStock article, Uint8List octets) async {
+    article.photoOctets = octets;
+    notifyListeners();
+    await _db.update('stock', {'photo_octets': octets}, where: 'produit_id = ?', whereArgs: [article.produitId]);
+    await _synchro.ajouter(TypeEnvoi.photoStock, {'produitId': article.produitId}, octets: octets);
   }
 
   /// « + Ajouter un produit » : trouve ou crée le produit dans le catalogue commun (connexion nécessaire).
@@ -139,6 +162,8 @@ class StockEtat extends ChangeNotifier {
           categorie: l['categorie'] as String?,
           etat: EtatStock.depuis(l['etat'] as String),
           misAJourLe: DateTime.parse(l['mis_a_jour_le'] as String),
+          photo: l['photo'] as String?,
+          photoOctets: l['photo_octets'] as Uint8List?,
         ),
     ];
   }

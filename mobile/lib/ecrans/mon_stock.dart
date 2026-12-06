@@ -1,3 +1,4 @@
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -37,6 +38,8 @@ class MonStockEcran extends StatelessWidget {
                         onTap: () => _choisirEtat(context, article),
                         child: Row(
                           children: [
+                            PhotoArticle(chemin: article.photo, octets: article.photoOctets, taille: 56),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,8 +93,10 @@ class MonStockEcran extends StatelessWidget {
     final etat = await showModalBottomSheet<EtatStock>(
       context: context,
       backgroundColor: Couleurs.creme,
+      // Trois états et le bouton photo : sur un petit téléphone, la fenêtre monte plus haut et défile.
+      isScrollControlled: true,
       builder: (contexte) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -111,12 +116,34 @@ class MonStockEcran extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
               ],
+              // Photo de l'article : les collègues la voient quand un client cherche ce produit.
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(64)),
+                onPressed: () {
+                  Navigator.pop(contexte);
+                  _photographier(context, article);
+                },
+                icon: const Icon(Icons.photo_camera_outlined, size: 30),
+                label: Text(
+                  contexte.t(article.photo == null && article.photoOctets == null ? 'changer_photo' : 'reprendre'),
+                  style: const TextStyle(fontSize: 20),
+                ),
+              ),
             ],
           ),
         ),
       ),
     );
     if (etat != null) await stock.changerEtat(article, etat);
+  }
+
+  Future<void> _photographier(BuildContext context, ArticleStock article) async {
+    final stock = context.read<StockEtat>();
+    // Petite photo compressée : la data coûte cher (architecture, section 3).
+    final image = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1024, imageQuality: 60);
+    if (image == null) return;
+    await stock.changerPhoto(article, await image.readAsBytes());
+    if (context.mounted) annoncer(context, context.t('enregistre'));
   }
 
   Future<void> _ajouterProduit(BuildContext context) async {

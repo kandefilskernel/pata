@@ -1,10 +1,12 @@
-import { Body, Controller, Get, Param, Put } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, NotFoundException, Param, Post, Put, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentUser } from '@nestjs/authentication';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, eq, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../db/database.js';
 import { produits, stocks, type Vendeur } from '../db/schema.js';
+import { FichiersService, TAILLE_MAX_PHOTO } from '../fichiers/fichiers.service.js';
 import { estPeuFiable } from '../recherche/motif.js';
 import { BadRequestException } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
@@ -24,6 +26,7 @@ export class StocksController {
   constructor(
     @InjectDrizzle() private readonly db: Database,
     @InjectQueue(FILE_DIFFUSION) private readonly file: Queue,
+    private readonly fichiers: FichiersService,
   ) {}
 
   @Get()
@@ -38,9 +41,30 @@ export class StocksController {
       produit,
       etat: stock.etat,
       prixIndicatif: stock.prixIndicatif,
+      photo: stock.photo,
       misAJourLe: stock.misAJourLe,
       peuFiable: estPeuFiable(stock.misAJourLe),
     }));
+  }
+
+  /**
+   * Photo de l'article chez moi : les collègues la voient quand ils cherchent ce produit.
+   * Le produit doit déjà être dans mon stock (la file du téléphone envoie le stock avant la photo).
+   */
+  @Post(':produitId/photo')
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor('photo', { limits: { fileSize: TAILLE_MAX_PHOTO, files: 1 } }))
+  async photo(
+    @CurrentUser() moi: Vendeur,
+    @Param('produitId', { schema: z.uuid() }) produitId: string,
+    @UploadedFile() photo: Express.Multer.File,
+  ) {
+    const condition = and(eq(stocks.vendeurId, moi.id), eq(stocks.produitId, produitId));
+    const [existant] = await this.db.select({ id: stocks.id }).from(stocks).where(condition);
+    if (!existant) throw new NotFoundException('Produit absent de votre stock');
+    const chemin = await this.fichiers.enregistrerPhoto(photo);
+    const [stock] = await this.db.update(stocks).set({ photo: chemin }).where(condition).returning();
+    return { produitId, photo: stock.photo };
   }
 
   /**
@@ -92,6 +116,7 @@ export class StocksController {
       produitId,
       etat: stock.etat,
       prixIndicatif: stock.prixIndicatif,
+      photo: stock.photo,
       misAJourLe: stock.misAJourLe,
       peuFiable: estPeuFiable(stock.misAJourLe),
     };

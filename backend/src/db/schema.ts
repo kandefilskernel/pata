@@ -128,6 +128,7 @@ export const stocks = pgTable(
       .references(() => produits.id),
     etat: etatStock().notNull(),
     prixIndicatif: integer('prix_indicatif'), // en francs congolais, facultatif
+    photo: text('photo'), // photo de l'article chez ce vendeur, vue par les collègues qui le cherchent
     misAJourLe: timestamp('mis_a_jour_le', { withTimezone: true }).notNull(),
   },
   (t) => [

@@ -26,7 +26,12 @@ const creerSchema = z.object({
   id: z.uuid(), // créé par le téléphone : la demande peut être faite hors-ligne et renvoyée sans doublon
   produitId: z.uuid(),
   diffuseeAuReseau: z.boolean(),
+  // Une photo suit : on attend qu'elle arrive pour prévenir le réseau, afin que tous la voient.
+  avecPhoto: z.boolean().optional(),
 });
+
+/** Si la photo annoncée n'arrive pas (refusée, téléphone coupé…), le réseau est prévenu quand même. */
+export const ATTENTE_PHOTO_MS = 60_000;
 
 @Controller('demandes')
 export class DemandesController {
@@ -63,7 +68,12 @@ export class DemandesController {
     }
     if (demande.diffuseeAuReseau) {
       // jobId fixe : renvoyer la même demande ne la diffuse pas deux fois.
-      await this.diffusion.add(MESSAGE.diffuser, { demandeId: demande.id }, { ...OPTIONS_TRAVAIL, jobId: `diffusion-${demande.id}` });
+      const attendrePhoto = body.avecPhoto === true && !demande.photoArticle;
+      await this.diffusion.add(
+        MESSAGE.diffuser,
+        { demandeId: demande.id },
+        { ...OPTIONS_TRAVAIL, jobId: idDiffusion(demande.id), ...(attendrePhoto ? { delay: ATTENTE_PHOTO_MS } : {}) },
+      );
     }
     return demandeDto(demande);
   }
@@ -89,6 +99,9 @@ export class DemandesController {
       .set({ photoArticle: chemin })
       .where(and(eq(demandes.id, id), eq(demandes.vendeurId, moi.id)))
       .returning();
+    // La diffusion attendait cette photo : elle part maintenant.
+    const diffusion = await this.diffusion.getJob(idDiffusion(id));
+    if (diffusion && (await diffusion.isDelayed())) await diffusion.promote();
     return demandeDto(demande);
   }
 
@@ -98,6 +111,10 @@ export class DemandesController {
     if (demande.vendeurId !== moi.id) throw new ConflictException('Identifiant de demande déjà utilisé');
     return demande;
   }
+}
+
+function idDiffusion(demandeId: string): string {
+  return `diffusion-${demandeId}`;
 }
 
 function demandeDto(d: Demande) {

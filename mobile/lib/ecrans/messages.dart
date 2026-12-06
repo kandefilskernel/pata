@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
-import '../config.dart';
 import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
@@ -354,10 +353,7 @@ class _Ligne extends StatelessWidget {
     return Row(
       children: [
         if (photo != null) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(width: 56, height: 56, child: Image.network(Config.fichier(photo!), fit: BoxFit.cover)),
-          ),
+          PhotoArticle(chemin: photo, taille: 64),
           const SizedBox(width: 12),
         ],
         Expanded(

@@ -134,13 +134,15 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
           as Map<String, dynamic>;
       final demandeId = const Uuid().v4();
       _demandeId = demandeId;
-      await synchro.ajouter(TypeEnvoi.demande, {'id': demandeId, 'produitId': _produit!['id']});
+      // « avecPhoto » : le serveur attend la photo pour prévenir le réseau, que tous la voient.
+      await synchro.ajouter(
+          TypeEnvoi.demande, {'id': demandeId, 'produitId': _produit!['id'], 'avecPhoto': _photo != null});
       if (_photo != null) {
         await synchro.ajouter(TypeEnvoi.photoDemande, {'demandeId': demandeId}, octets: _photo);
       }
       final horsLigne = (await Connectivity().checkConnectivity()).contains(ConnectivityResult.none);
       if (mounted) annoncer(context, texte(_langue, horsLigne ? 'demande_en_attente' : 'reseau_prevenu'));
-      setState(() => _photo = null);
+      if (mounted) setState(() => _photo = null);
     } on HorsLigneException {
       if (mounted) annoncer(context, texte(_langue, 'hors_ligne'));
     } on ApiException catch (e) {
@@ -260,6 +262,11 @@ class _CarteResultat extends StatelessWidget {
         children: [
           Row(
             children: [
+              // La photo de l'article chez ce collègue, s'il en a pris une.
+              if (resultat['photo'] != null) ...[
+                PhotoArticle(chemin: resultat['photo'] as String),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Text(vendeur['nom'] as String? ?? '',
                     style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
@@ -297,16 +304,7 @@ class _BlocPhoto extends StatelessWidget {
       bordure: Couleurs.bordureChamp,
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
-              width: 56,
-              height: 56,
-              child: photo != null
-                  ? Image.memory(photo!, fit: BoxFit.cover)
-                  : const ColoredBox(color: Color(0xFFF1E7D3), child: Icon(Icons.image_outlined, color: Couleurs.gris)),
-            ),
-          ),
+          PhotoArticle(octets: photo, taille: 56),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
