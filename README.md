@@ -41,6 +41,15 @@ Sur un téléphone ou un émulateur Android : `flutter run --dart-define=API_URL
 
 Tests : `npm test` dans `backend/`, `flutter test` dans `mobile/`.
 
+### Publier l'app Android
+
+1. Une seule fois : créer la clé de signature et remplir `mobile/android/key.properties` d'après `key.properties.example`. Garder la clé et ses mots de passe en lieu sûr : sans eux, plus aucune mise à jour possible sur le Play Store.
+2. Compiler avec l'adresse HTTPS du serveur (la compilation s'arrête si elle manque ou si elle est en HTTP) :
+
+```powershell
+flutter build appbundle --dart-define=API_URL=https://<serveur>
+```
+
 ## Ce que fait le MVP (section 5.1)
 
 | Fonction | État |

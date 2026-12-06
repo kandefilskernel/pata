@@ -1,0 +1,8 @@
+# Copier en android/key.properties (jamais commité) pour signer l'app publiée.
+# Créer la clé une seule fois, et la garder en lieu sûr : sans elle, plus de mise à jour possible sur le Play Store.
+#   keytool -genkey -v -keystore pata-publication.jks -keyalg RSA -keysize 2048 -validity 10000 -alias pata
+# storeFile est relatif au dossier android/.
+storeFile=pata-publication.jks
+storePassword=
+keyAlias=pata
+keyPassword=
