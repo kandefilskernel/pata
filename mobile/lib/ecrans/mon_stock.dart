@@ -123,70 +123,14 @@ class MonStockEcran extends StatelessWidget {
     final api = context.read<ApiClient>();
     final session = context.read<Session>();
     final stock = context.read<StockEtat>();
-    final champ = TextEditingController();
-    var suggestions = <String>[];
-
-    final confirme = await showDialog<bool>(
+    // Le champ appartient à _DialogueAjouterProduit (son propre State la crée et la détruit) :
+    // l'animation de fermeture du dialogue continue de redessiner le TextField un instant après
+    // que showDialog a rendu la main, et un contrôleur détruit ici même aurait fini par y replanter.
+    final nom = await showDialog<String>(
       context: context,
-      builder: (contexte) => AlertDialog(
-        backgroundColor: Couleurs.creme,
-        title: Text(contexte.t('ajouter_produit').replaceFirst('+ ', '')),
-        // Suggestions du catalogue commun sous le champ (pas par-dessus les boutons).
-        content: StatefulBuilder(
-          builder: (contexte, rafraichir) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: champ,
-                autofocus: true,
-                textCapitalization: TextCapitalization.sentences,
-                style: const TextStyle(fontSize: 20),
-                decoration: InputDecoration(hintText: contexte.t('nom_produit')),
-                onChanged: (saisie) async {
-                  final q = saisie.trim();
-                  if (q.length < 2) return rafraichir(() => suggestions = []);
-                  try {
-                    final produits = await api.get('/produits', {'q': q}) as List<dynamic>;
-                    if (champ.text.trim() == q) {
-                      rafraichir(() => suggestions = produits.map((p) => p['nom'] as String).take(4).toList());
-                    }
-                  } on HorsLigneException {
-                    rafraichir(() => suggestions = []);
-                  }
-                },
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final s in suggestions)
-                    ActionChip(
-                      label: Text(s, style: const TextStyle(fontSize: 16)),
-                      onPressed: () => rafraichir(() {
-                        champ.text = s;
-                        suggestions = [];
-                      }),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(contexte, false), child: Text(contexte.t('annuler'))),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(120, 48)),
-            onPressed: () => Navigator.pop(contexte, true),
-            child: Text(contexte.t('ajouter')),
-          ),
-        ],
-      ),
+      builder: (contexte) => _DialogueAjouterProduit(api: api),
     );
-    final nom = champ.text;
-    champ.dispose();
-    if (confirme != true || nom.trim().isEmpty) return;
+    if (nom == null || nom.trim().isEmpty) return;
 
     try {
       await stock.ajouterProduit(nom, categorie: session.profil?['categoriePrincipale'] as String?);
@@ -195,5 +139,86 @@ class MonStockEcran extends StatelessWidget {
     } on ApiException catch (e) {
       if (context.mounted) annoncer(context, e.message);
     }
+  }
+}
+
+/// Le contenu du dialogue « Ajouter un produit » : son propre contrôleur, pour que Flutter le
+/// détruise lui-même au bon moment (plutôt qu'à la main, juste après la fermeture — trop tôt,
+/// l'animation de sortie redessine encore le champ).
+class _DialogueAjouterProduit extends StatefulWidget {
+  const _DialogueAjouterProduit({required this.api});
+  final ApiClient api;
+
+  @override
+  State<_DialogueAjouterProduit> createState() => _DialogueAjouterProduitState();
+}
+
+class _DialogueAjouterProduitState extends State<_DialogueAjouterProduit> {
+  final _champ = TextEditingController();
+  var _suggestions = <String>[];
+
+  @override
+  void dispose() {
+    _champ.dispose();
+    super.dispose();
+  }
+
+  Future<void> _chercher(String saisie) async {
+    final q = saisie.trim();
+    if (q.length < 2) return setState(() => _suggestions = []);
+    try {
+      final produits = await widget.api.get('/produits', {'q': q}) as List<dynamic>;
+      if (mounted && _champ.text.trim() == q) {
+        setState(() => _suggestions = produits.map((p) => p['nom'] as String).take(4).toList());
+      }
+    } on HorsLigneException {
+      if (mounted) setState(() => _suggestions = []);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: Couleurs.creme,
+      title: Text(context.t('ajouter_produit').replaceFirst('+ ', '')),
+      // Suggestions du catalogue commun sous le champ (pas par-dessus les boutons).
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _champ,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            style: const TextStyle(fontSize: 20),
+            decoration: InputDecoration(hintText: context.t('nom_produit')),
+            onChanged: _chercher,
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final s in _suggestions)
+                ActionChip(
+                  label: Text(s, style: const TextStyle(fontSize: 16)),
+                  onPressed: () => setState(() {
+                    _champ.text = s;
+                    _suggestions = [];
+                  }),
+                ),
+            ],
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('annuler'))),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(120, 48)),
+          onPressed: () => Navigator.pop(context, _champ.text),
+          child: Text(context.t('ajouter')),
+        ),
+      ],
+    );
   }
 }

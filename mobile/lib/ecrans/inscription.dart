@@ -49,7 +49,7 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
   Future<void> _chargerMarches() async {
     try {
       final marches = await context.read<ApiClient>().get('/marches') as List<dynamic>;
-      setState(() => _marches = marches.cast<Map<String, dynamic>>());
+      if (mounted) setState(() => _marches = marches.cast<Map<String, dynamic>>());
     } on HorsLigneException {
       if (mounted) annoncer(context, texte(context.read<Session>().langue, 'hors_ligne'));
     }
@@ -61,7 +61,7 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
     if (session.connecte) return _terminer(); // numéro déjà vérifié
     await _executer(() async {
       await session.demanderCode(_telephone.text);
-      setState(() => _etapeCode = true);
+      if (mounted) setState(() => _etapeCode = true);
     });
   }
 

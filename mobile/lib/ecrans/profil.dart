@@ -44,7 +44,7 @@ class _ProfilEcranState extends State<ProfilEcran> {
       context: context,
       initialTime: (ouverture ? _ouverture : _fermeture) ?? TimeOfDay(hour: ouverture ? 7 : 18, minute: 0),
     );
-    if (choix != null) setState(() => ouverture ? _ouverture = choix : _fermeture = choix);
+    if (choix != null && mounted) setState(() => ouverture ? _ouverture = choix : _fermeture = choix);
   }
 
   Future<void> _executer(Future<void> Function() action, {String? succes}) async {

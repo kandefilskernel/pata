@@ -67,15 +67,18 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
     try {
       final resultats = (await api.get('/recherche', {'q': q}) as List<dynamic>).cast<Map<String, dynamic>>();
       final produits = (await api.get('/produits', {'q': q}) as List<dynamic>).cast<Map<String, dynamic>>();
-      setState(() {
-        _resultats = resultats;
-        _produit = produits.where((p) => (p['nom'] as String).toLowerCase() == q.toLowerCase()).firstOrNull ??
-            produits.firstOrNull;
-      });
+      // Deux attentes réseau d'affilée : l'écran peut avoir été quitté entre-temps.
+      if (mounted) {
+        setState(() {
+          _resultats = resultats;
+          _produit = produits.where((p) => (p['nom'] as String).toLowerCase() == q.toLowerCase()).firstOrNull ??
+              produits.firstOrNull;
+        });
+      }
     } on HorsLigneException {
-      setState(() => _message = texte(_langue, 'hors_ligne_recherche'));
+      if (mounted) setState(() => _message = texte(_langue, 'hors_ligne_recherche'));
     } on ApiException catch (e) {
-      setState(() => _message = e.message);
+      if (mounted) setState(() => _message = e.message);
     } finally {
       if (mounted) setState(() => _occupe = false);
     }
@@ -84,20 +87,22 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
   Future<void> _parler() async {
     if (_ecoute) {
       await _voix.stop();
-      setState(() => _ecoute = false);
+      if (mounted) setState(() => _ecoute = false);
       return;
     }
     final disponible = await _voix.initialize(onStatus: (statut) {
-      if (statut == 'done' || statut == 'notListening') setState(() => _ecoute = false);
+      if (mounted && (statut == 'done' || statut == 'notListening')) setState(() => _ecoute = false);
     });
+    if (!mounted) return;
     if (!disponible) {
-      if (mounted) annoncer(context, texte(_langue, 'voix_indisponible'));
+      annoncer(context, texte(_langue, 'voix_indisponible'));
       return;
     }
     setState(() => _ecoute = true);
     await _voix.listen(
       listenOptions: SpeechListenOptions(localeId: switch (_langue) { 'sw' => 'sw', 'ln' => 'ln', _ => 'fr_FR' }),
       onResult: (resultat) {
+        if (!mounted) return;
         setState(() => _recherche.text = resultat.recognizedWords);
         if (resultat.finalResult) _chercher();
       },
@@ -108,7 +113,7 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
     final image = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1024, imageQuality: 60);
     if (image != null) {
       final octets = await image.readAsBytes();
-      setState(() => _photo = octets);
+      if (mounted) setState(() => _photo = octets);
     }
   }
 

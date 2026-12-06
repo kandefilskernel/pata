@@ -678,11 +678,11 @@ class _NouveauPretEcranState extends State<NouveauPretEcran> {
     try {
       final liste =
           (await context.read<ApiClient>().get('/vendeurs/proches') as List<dynamic>).cast<Map<String, dynamic>>();
-      setState(() => _collegues = liste);
+      if (mounted) setState(() => _collegues = liste);
     } on HorsLigneException {
-      setState(() => _collegues = []);
+      if (mounted) setState(() => _collegues = []);
     } on ApiException {
-      setState(() => _collegues = []);
+      if (mounted) setState(() => _collegues = []);
     }
   }
 

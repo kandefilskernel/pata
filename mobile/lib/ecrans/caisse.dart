@@ -31,6 +31,12 @@ class _CaisseEcranState extends State<CaisseEcran> {
 
   String get _langue => context.read<Session>().langue;
 
+  @override
+  void dispose() {
+    _voix.cancel(); // sinon le micro continue d'écouter après la sortie de l'écran
+    super.dispose();
+  }
+
   Future<Map<String, dynamic>> _charger() async {
     await context.read<Synchro>().envoyer(); // ce qui a été noté hors-ligne d'abord
     if (!mounted) return {};
@@ -74,14 +80,15 @@ class _CaisseEcranState extends State<CaisseEcran> {
   Future<void> _dicter() async {
     if (_ecoute) {
       await _voix.stop();
-      setState(() => _ecoute = false);
+      if (mounted) setState(() => _ecoute = false);
       return;
     }
     final disponible = await _voix.initialize(onStatus: (statut) {
-      if (statut == 'done' || statut == 'notListening') setState(() => _ecoute = false);
+      if (mounted && (statut == 'done' || statut == 'notListening')) setState(() => _ecoute = false);
     });
+    if (!mounted) return;
     if (!disponible) {
-      if (mounted) annoncer(context, texte(_langue, 'voix_indisponible'));
+      annoncer(context, texte(_langue, 'voix_indisponible'));
       return;
     }
     setState(() {
@@ -91,6 +98,8 @@ class _CaisseEcranState extends State<CaisseEcran> {
     await _voix.listen(
       listenOptions: SpeechListenOptions(localeId: switch (_langue) { 'sw' => 'sw', 'ln' => 'ln', _ => 'fr_FR' }),
       onResult: (resultat) {
+        // Le micro peut encore répondre après la sortie de l'écran.
+        if (!mounted) return;
         setState(() => _entendu = resultat.recognizedWords);
         if (resultat.finalResult && resultat.recognizedWords.trim().isNotEmpty) {
           _saisir(lireDictee(resultat.recognizedWords));

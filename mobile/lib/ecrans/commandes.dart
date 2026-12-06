@@ -175,7 +175,7 @@ class _CommandeDetailEcranState extends State<CommandeDetailEcran> {
     setState(() => _occupe = true);
     try {
       final reponse = await appel(api);
-      if (reponse is Map<String, dynamic>) setState(() => _c = reponse);
+      if (mounted && reponse is Map<String, dynamic>) setState(() => _c = reponse);
       if (mounted) annoncer(context, texte(langue, 'enregistre'));
     } on HorsLigneException {
       if (mounted) annoncer(context, texte(langue, 'hors_ligne'));
@@ -349,14 +349,15 @@ class _NouvelleCommandeEcranState extends State<NouvelleCommandeEcran> {
   Future<void> _chargerGrossistes() async {
     try {
       final liste = (await context.read<ApiClient>().get('/grossistes') as List<dynamic>).cast<Map<String, dynamic>>();
+      if (!mounted) return;
       setState(() {
         _grossistes = liste;
         if (liste.length == 1) _grossisteId = liste.first['id'] as String;
       });
     } on HorsLigneException {
-      setState(() => _grossistes = []);
+      if (mounted) setState(() => _grossistes = []);
     } on ApiException {
-      setState(() => _grossistes = []);
+      if (mounted) setState(() => _grossistes = []);
     }
   }
 
@@ -367,9 +368,12 @@ class _NouvelleCommandeEcranState extends State<NouvelleCommandeEcran> {
     try {
       final produits = (await context.read<ApiClient>().get('/produits', {'q': q}) as List<dynamic>)
           .cast<Map<String, dynamic>>();
-      if (_produit.text.trim() == q) setState(() => _suggestions = produits.take(4).toList());
+      // L'écran peut avoir été quitté pendant la requête : _produit serait déjà détruit.
+      if (mounted && _produit.text.trim() == q) {
+        setState(() => _suggestions = produits.take(4).toList());
+      }
     } on HorsLigneException {
-      setState(() => _suggestions = []);
+      if (mounted) setState(() => _suggestions = []);
     }
   }
 
@@ -382,6 +386,7 @@ class _NouvelleCommandeEcranState extends State<NouvelleCommandeEcran> {
     );
     if (jour == null || !mounted) return;
     final heure = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_dateLimite));
+    if (!mounted) return;
     setState(() => _dateLimite = jour.copyWith(hour: heure?.hour ?? 18, minute: heure?.minute ?? 0));
   }
 
