@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Fond de l'icône : le dégradé vert de Pata (#23915B vers #145C39). -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient
-        android:angle="315"
-        android:startColor="#FF23915B"
-        android:endColor="#FF145C39"
-        android:type="linear" />
-</shape>
