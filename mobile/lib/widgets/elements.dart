@@ -13,6 +13,7 @@ import '../theme.dart';
 import 'signaler.dart';
 
 /// Grand bouton de l'accueil : couleur, icône et mot (règles de conception, section 7).
+/// L'icône est posée dans un cercle clair et une flèche montre qu'on peut toucher.
 class GrosBouton extends StatelessWidget {
   const GrosBouton({
     super.key,
@@ -21,6 +22,7 @@ class GrosBouton extends StatelessWidget {
     required this.texte,
     required this.onTap,
     this.couleurTexte = Colors.white,
+    this.sousTitre,
   });
 
   final Color couleur;
@@ -28,25 +30,163 @@ class GrosBouton extends StatelessWidget {
   final String texte;
   final VoidCallback onTap;
   final Color couleurTexte;
+  final String? sousTitre;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: couleur,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 96),
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(color: couleur.withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 6))],
+      ),
+      child: Material(
+        color: couleur,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 100),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(color: couleurTexte.withValues(alpha: 0.18), shape: BoxShape.circle),
+                  child: Icon(icone, size: 36, color: couleurTexte),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(texte, style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: couleurTexte)),
+                      if (sousTitre != null)
+                        Text(sousTitre!,
+                            style: TextStyle(fontSize: 15, color: couleurTexte.withValues(alpha: 0.85))),
+                    ],
+                  ),
+                ),
+                Icon(Icons.arrow_forward_rounded, size: 30, color: couleurTexte.withValues(alpha: 0.8)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Icône posée dans un cercle teinté de sa couleur : on la reconnaît de loin, sans lire.
+class IconeRonde extends StatelessWidget {
+  const IconeRonde(this.icone, {super.key, this.couleur = Couleurs.vert, this.taille = 52});
+
+  final IconData icone;
+  final Color couleur;
+  final double taille;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: taille,
+      height: taille,
+      decoration: BoxDecoration(color: couleur.withValues(alpha: 0.13), shape: BoxShape.circle),
+      child: Icon(icone, size: taille * 0.55, color: couleur),
+    );
+  }
+}
+
+/// Petite bulle de compte (messages non lus, demandes en attente…).
+class Bulle extends StatelessWidget {
+  const Bulle(this.nombre, {super.key, this.couleur = Couleurs.rouge});
+  final int nombre;
+  final Color couleur;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 28),
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: couleur, borderRadius: BorderRadius.circular(14)),
+      child: Text(nombre > 99 ? '99+' : '$nombre',
+          style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+    );
+  }
+}
+
+/// Titre de section en petites capitales grises, au-dessus d'un groupe de cartes.
+class TitreSection extends StatelessWidget {
+  const TitreSection(this.texte, {super.key, this.icone});
+  final String texte;
+  final IconData? icone;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, top: 8, bottom: 10),
+      child: Row(
+        children: [
+          if (icone != null) ...[Icon(icone, size: 20, color: Couleurs.gris), const SizedBox(width: 8)],
+          Expanded(
+            child: Text(texte.toUpperCase(),
+                style: const TextStyle(
+                    fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: Couleurs.gris)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bandeau vert en haut des écrans sans barre (inscription, code SMS) : titre en grand, une ligne dessous.
+class EnTeteVert extends StatelessWidget {
+  const EnTeteVert({super.key, required this.titre, this.sousTitre, this.icone});
+  final String titre;
+  final String? sousTitre;
+  final IconData? icone;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Couleurs.vert, Couleurs.vertFonce],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 26),
           child: Row(
             children: [
-              Icon(icone, size: 40, color: couleurTexte),
-              const SizedBox(width: 18),
+              if (icone != null) ...[
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
+                  child: Icon(icone, size: 34, color: Colors.white),
+                ),
+                const SizedBox(width: 16),
+              ],
               Expanded(
-                child: Text(texte,
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: couleurTexte)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(titre, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
+                    if (sousTitre != null) ...[
+                      const SizedBox(height: 6),
+                      Text(sousTitre!, style: const TextStyle(fontSize: 17, color: Colors.white70)),
+                    ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -56,7 +196,8 @@ class GrosBouton extends StatelessWidget {
   }
 }
 
-/// Carte blanche à bord beige, comme dans la maquette.
+/// Carte blanche aux coins arrondis et à l'ombre douce. Avec une [bordure] de couleur (orange,
+/// vert…), elle se détache : quelque chose demande l'attention.
 class Carte extends StatelessWidget {
   const Carte({super.key, required this.child, this.onTap, this.couleur = Colors.white, this.bordure = Couleurs.bordure});
 
@@ -67,17 +208,62 @@ class Carte extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: couleur,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: bordure, width: 2),
+    final enAvant = bordure != Couleurs.bordure;
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: ombreDouce),
+      child: Material(
+        color: couleur,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: enAvant ? BorderSide(color: bordure, width: 2) : BorderSide.none,
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(padding: const EdgeInsets.all(16), child: child),
+        ),
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(padding: const EdgeInsets.all(16), child: child),
-      ),
+    );
+  }
+}
+
+/// Ligne de carte : icône ronde, titre, sous-titre et, si on peut toucher, une flèche ou une bulle.
+class LigneCarte extends StatelessWidget {
+  const LigneCarte({
+    super.key,
+    required this.icone,
+    required this.titre,
+    this.sousTitre,
+    this.couleur = Couleurs.vert,
+    this.bulle = 0,
+    this.fleche = true,
+  });
+
+  final IconData icone;
+  final String titre;
+  final String? sousTitre;
+  final Color couleur;
+  final int bulle;
+  final bool fleche;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconeRonde(icone, couleur: couleur),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(titre, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              if (sousTitre != null) Text(sousTitre!, style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
+            ],
+          ),
+        ),
+        if (bulle > 0) ...[const SizedBox(width: 8), Bulle(bulle)],
+        if (fleche) ...[const SizedBox(width: 6), const Icon(Icons.chevron_right_rounded, size: 30, color: Couleurs.gris)],
+      ],
     );
   }
 }
@@ -101,17 +287,19 @@ class PastilleEtat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 16,
-          height: 16,
-          decoration: BoxDecoration(color: couleurEtat(etat), shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 8),
-        Text(context.t(cleEtat(etat)), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-      ],
+    final couleur = couleurEtat(etat);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(color: couleur.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 14, height: 14, decoration: BoxDecoration(color: couleur, shape: BoxShape.circle)),
+          const SizedBox(width: 8),
+          Text(context.t(cleEtat(etat)),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color.lerp(couleur, Colors.black, 0.25))),
+        ],
+      ),
     );
   }
 }

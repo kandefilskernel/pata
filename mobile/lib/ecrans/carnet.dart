@@ -402,7 +402,7 @@ class _NouveauCreditEcranState extends State<NouveauCreditEcran> {
       appBar: AppBar(title: Text(context.t('nouveau_credit').replaceFirst('+ ', ''))),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           children: [
             Etiquette('nom_client'),
             TextField(
@@ -725,7 +725,7 @@ class _NouveauPretEcranState extends State<NouveauPretEcran> {
       appBar: AppBar(title: Text(context.t('nouveau_pret').replaceFirst('+ ', ''))),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           children: [
             Etiquette('a_qui'),
             if (collegues == null)

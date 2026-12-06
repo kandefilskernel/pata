@@ -449,7 +449,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
         child: RefreshIndicator(
           onRefresh: _relire,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
             children: [
               Text(
                 '${argent(l['montant'] as int, devise)} ${_parFrequence(context, l['frequence'] as String)} · '
@@ -997,7 +997,7 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
       appBar: AppBar(title: Text(context.t('nouvelle_likelemba').replaceFirst('+ ', ''))),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           children: [
             const Etiquette('nom_likelemba'),
             TextField(

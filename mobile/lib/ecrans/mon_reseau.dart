@@ -52,10 +52,15 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
             future: _donnees,
             builder: (context, instantane) {
               if (instantane.hasError) {
-                return ListView(padding: const EdgeInsets.all(20), children: [
-                  Text(context.t(instantane.error is HorsLigneException ? 'hors_ligne' : 'erreur'),
-                      style: const TextStyle(fontSize: 18, color: Couleurs.gris)),
-                ]);
+                return ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    Text(
+                      context.t(instantane.error is HorsLigneException ? 'hors_ligne' : 'erreur'),
+                      style: const TextStyle(fontSize: 18, color: Couleurs.gris),
+                    ),
+                  ],
+                );
               }
               final donnees = instantane.data;
               if (donnees == null) return const Center(child: CircularProgressIndicator());
@@ -63,34 +68,36 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
               final primes = stats['primesARecevoir'] as num? ?? 0;
 
               return ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
                 children: [
                   _CarteBadge(stats),
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _Compteur(
-                          valeur: stats['depannagesDonnes'] as int? ?? 0,
-                          libelle: context.t('depannages_donnes'),
-                          couleur: Couleurs.vert,
-                          onTap: _historique,
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _Compteur(
+                            valeur: stats['depannagesDonnes'] as int? ?? 0,
+                            libelle: context.t('depannages_donnes'),
+                            couleur: Couleurs.vert,
+                            onTap: _historique,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _Compteur(
-                          valeur: stats['depannagesRecus'] as int? ?? 0,
-                          libelle: context.t('depannages_recus'),
-                          couleur: Couleurs.bleu,
-                          onTap: _historique,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _Compteur(
+                            valeur: stats['depannagesRecus'] as int? ?? 0,
+                            libelle: context.t('depannages_recus'),
+                            couleur: Couleurs.bleu,
+                            onTap: _historique,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 18),
-                  Text(context.t('vendeurs_proches'), style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
-                  const SizedBox(height: 10),
+                  TitreSection(context.t('vendeurs_proches'), icone: Icons.storefront_outlined),
                   if (!reseauActif)
                     Text(context.t('activer_reseau'), style: const TextStyle(fontSize: 17))
                   else if (proches.isEmpty)
@@ -103,17 +110,24 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
                           Row(
                             children: [
                               Expanded(
-                                child: Text(v['nom'] as String? ?? '',
-                                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                                child: Text(
+                                  v['nom'] as String? ?? '',
+                                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                                ),
                               ),
-                              Text('${v['categoriePrincipale'] ?? ''} · ${v['emplacement'] ?? ''}',
-                                  style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
+                              Text(
+                                '${v['categoriePrincipale'] ?? ''} · ${v['emplacement'] ?? ''}',
+                                style: const TextStyle(fontSize: 15, color: Couleurs.gris),
+                              ),
                             ],
                           ),
                           LigneReputation(v),
                           const SizedBox(height: 10),
                           BoutonsContact.pour(v),
-                          Align(alignment: Alignment.centerRight, child: BoutonSignaler(CibleSignalement.vendeur(v['id'] as String))),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: BoutonSignaler(CibleSignalement.vendeur(v['id'] as String)),
+                          ),
                         ],
                       ),
                     ),
@@ -124,13 +138,11 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
                     couleur: Couleurs.orangeClair,
                     bordure: Couleurs.orange,
                     onTap: _historique,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.t('a_recevoir', {'montant': primes}),
-                            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-                        Text(context.t('primes_redirection'), style: const TextStyle(fontSize: 16)),
-                      ],
+                    child: LigneCarte(
+                      icone: Icons.savings_outlined,
+                      couleur: Couleurs.orange,
+                      titre: context.t('a_recevoir', {'montant': primes}),
+                      sousTitre: context.t('primes_redirection'),
                     ),
                   ),
                 ],
@@ -156,8 +168,11 @@ class _CarteBadge extends StatelessWidget {
       bordure: fiable ? Couleurs.vert : Couleurs.bordure,
       child: Row(
         children: [
-          Icon(fiable ? Icons.verified_user_outlined : Icons.shield_outlined,
-              size: 40, color: fiable ? Couleurs.vert : Couleurs.gris),
+          IconeRonde(
+            fiable ? Icons.verified_user_outlined : Icons.shield_outlined,
+            couleur: fiable ? Couleurs.vert : Couleurs.gris,
+            taille: 58,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -167,12 +182,14 @@ class _CarteBadge extends StatelessWidget {
                   fiable
                       ? context.t('vendeur_fiable')
                       : (moyenne != null
-                          ? context.t('note_sur_5', {'note': moyenne.toString().replaceAll('.', ',')})
-                          : context.t('pas_de_note')),
+                            ? context.t('note_sur_5', {'note': moyenne.toString().replaceAll('.', ',')})
+                            : context.t('pas_de_note')),
                   style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
                 ),
-                Text(context.t(fiable ? 'merci_aider' : 'badge_pas_encore'),
-                    style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
+                Text(
+                  context.t(fiable ? 'merci_aider' : 'badge_pas_encore'),
+                  style: const TextStyle(fontSize: 15, color: Couleurs.gris),
+                ),
               ],
             ),
           ),
@@ -195,8 +212,15 @@ class _Compteur extends StatelessWidget {
       onTap: onTap,
       child: Column(
         children: [
-          Text('$valeur', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: couleur)),
-          Text(libelle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
+          Text(
+            '$valeur',
+            style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: couleur),
+          ),
+          Text(
+            libelle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15, color: Couleurs.gris),
+          ),
         ],
       ),
     );

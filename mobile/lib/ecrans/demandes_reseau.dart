@@ -58,7 +58,7 @@ class _DemandesReseauEcranState extends State<DemandesReseauEcran> {
               final traitees = demandes.where((d) => !ouvertes.contains(d)).toList();
 
               return ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
                 children: [
                   Text(context.t('demandes_intro'), style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
                   const SizedBox(height: 14),

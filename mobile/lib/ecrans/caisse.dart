@@ -127,7 +127,7 @@ class _CaisseEcranState extends State<CaisseEcran> {
         child: RefreshIndicator(
           onRefresh: _recharger,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
             children: [
               FutureBuilder(
                 future: _jour,
@@ -193,7 +193,7 @@ class _CaisseEcranState extends State<CaisseEcran> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(context.t('aujourdhui'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                      TitreSection(context.t('aujourdhui'), icone: Icons.today_outlined),
                       const SizedBox(height: 8),
                       if (operations.isEmpty)
                         Text(context.t('caisse_vide'), style: const TextStyle(fontSize: 17, color: Couleurs.gris)),
@@ -212,7 +212,7 @@ class _CaisseEcranState extends State<CaisseEcran> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(context.t('sept_jours'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                      TitreSection(context.t('sept_jours'), icone: Icons.date_range_outlined),
                       const SizedBox(height: 8),
                       for (final j in jours.reversed)
                         Padding(

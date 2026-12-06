@@ -56,7 +56,7 @@ class _HistoriqueEcranState extends State<HistoriqueEcran> {
             final liste = instantane.data;
             if (liste == null) return const Center(child: CircularProgressIndicator());
             return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
               children: [
                 if (liste.isEmpty)
                   Text(context.t('aucun_depannage'), style: const TextStyle(fontSize: 18, color: Couleurs.gris)),

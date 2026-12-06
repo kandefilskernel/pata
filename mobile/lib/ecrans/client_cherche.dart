@@ -170,7 +170,7 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
               child: Row(
                 children: [
                   Expanded(

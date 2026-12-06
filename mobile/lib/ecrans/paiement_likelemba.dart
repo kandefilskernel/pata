@@ -225,7 +225,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
         appBar: AppBar(title: Text(context.t('payer_ma_cotisation'))),
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
             children: [
               // En haut de chaque étape : combien, à qui, et le haut-parleur.
               Row(
@@ -640,7 +640,7 @@ class _RecevoirEspecesEcranState extends State<RecevoirEspecesEcran> {
       appBar: AppBar(title: Text(context.t('recevoir_especes'))),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
           children: [
             Text('${l['nom']} · ${context.t('tour_n', {'n': tour})} · ${argent(l['montant'] as int, l['devise'] as String?)}',
                 style: const TextStyle(fontSize: 17, color: Couleurs.gris)),
@@ -755,7 +755,7 @@ class RecuEcran extends StatelessWidget {
       appBar: AppBar(title: Text(context.t('recu_titre'))),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
           children: [
             Carte(
               couleur: statut == 'valide' ? Couleurs.vertClair : Colors.white,

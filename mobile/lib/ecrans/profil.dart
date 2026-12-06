@@ -90,7 +90,7 @@ class _ProfilEcranState extends State<ProfilEcran> {
       appBar: AppBar(title: Text(context.t('profil_titre'))),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           children: [
             Carte(
               child: Row(

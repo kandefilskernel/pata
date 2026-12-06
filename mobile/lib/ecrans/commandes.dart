@@ -62,7 +62,7 @@ class _CommandesEcranState extends State<CommandesEcran> {
                     final commandes = instantane.data;
                     if (commandes == null) return const Center(child: CircularProgressIndicator());
                     return ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
                       children: [
                         Text(context.t(grossiste ? 'commandes_grossiste_intro' : 'commandes_intro'),
                             style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
@@ -206,7 +206,7 @@ class _CommandeDetailEcranState extends State<CommandeDetailEcran> {
       appBar: AppBar(title: Text((c['produit'] as Map<String, dynamic>)['nom'] as String)),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           children: [
             _CarteCommande(c, onTap: () {}),
             const SizedBox(height: 8),
@@ -438,7 +438,7 @@ class _NouvelleCommandeEcranState extends State<NouvelleCommandeEcran> {
       appBar: AppBar(title: Text(context.t('nouvelle_commande'))),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           children: [
             etiquette('produit'),
             TextField(

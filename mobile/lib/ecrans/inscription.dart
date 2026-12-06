@@ -108,8 +108,19 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: _etapeCode ? _ecranCode(context) : _ecranFormulaire(context),
+      body: Column(
+        children: [
+          _etapeCode
+              ? EnTeteVert(
+                  icone: Icons.sms_outlined,
+                  titre: context.t('code_sms'),
+                  sousTitre: context.t('code_envoye', {'telephone': _telephone.text}),
+                )
+              : EnTeteVert(icone: Icons.storefront_outlined, titre: context.t('bienvenue'), sousTitre: context.t('slogan')),
+          Expanded(
+            child: SafeArea(top: false, child: _etapeCode ? _ecranCode(context) : _ecranFormulaire(context)),
+          ),
+        ],
       ),
     );
   }
@@ -125,10 +136,6 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text(context.t('bienvenue'), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Text(context.t('slogan'), style: const TextStyle(fontSize: 17, color: Couleurs.gris)),
-          const SizedBox(height: 18),
           ChoixLangue(langue: session.langue, onChoix: session.choisirLangue),
           if (_reconnexion(session)) ...[
             const SizedBox(height: 18),
@@ -228,11 +235,6 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text(context.t('code_sms'), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 10),
-        Text(context.t('code_envoye', {'telephone': _telephone.text}),
-            style: const TextStyle(fontSize: 17, color: Couleurs.gris)),
-        const SizedBox(height: 20),
         TextField(
           controller: _code,
           keyboardType: TextInputType.number,

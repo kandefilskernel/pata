@@ -73,7 +73,7 @@ class _MessagesEcranState extends State<MessagesEcran> {
                 return commandeId == null || vues.add(commandeId);
               }).toList();
               return ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
                 children: [
                   if (messages.isEmpty)
                     Text(context.t('aucun_message'), style: const TextStyle(fontSize: 18, color: Couleurs.gris)),

@@ -98,190 +98,244 @@ class _AccueilEcranState extends State<AccueilEcran> {
     final session = context.watch<Session>();
     final enAttente = context.watch<Synchro>().enAttente;
 
+    final tuiles = <Widget>[
+      _Tuile(
+        icone: Icons.campaign_outlined,
+        couleur: Couleurs.orange,
+        titre: context.t('demandes_reseau'),
+        sousTitre: _demandesEnAttente > 0
+            ? context.t('demandes_en_attente', {'n': _demandesEnAttente})
+            : context.t('aucune_demande'),
+        bulle: _demandesEnAttente,
+        enAvant: _demandesEnAttente > 0,
+        onTap: () => _ouvrir(const DemandesReseauEcran()),
+      ),
+      _Tuile(
+        icone: Icons.notifications_outlined,
+        couleur: Couleurs.rouge,
+        titre: context.t('messages'),
+        sousTitre: _nonLus > 0 ? context.t('messages_non_lus', {'n': _nonLus}) : context.t('aucun_non_lu'),
+        bulle: _nonLus,
+        onTap: () => _ouvrir(const MessagesEcran()),
+      ),
+      _Tuile(
+        icone: Icons.menu_book_outlined,
+        couleur: Couleurs.vert,
+        titre: context.t('carnet'),
+        sousTitre: _pretsAConfirmer > 0
+            ? context.t('pret_a_confirmer')
+            : (_onMeDoit > 0 ? context.t('on_me_doit', {'montant': fc(_onMeDoit)}) : context.t('carnet_intro')),
+        enAvant: _pretsAConfirmer > 0,
+        onTap: () => _ouvrir(CarnetEcran(ongletPrets: _pretsAConfirmer > 0)),
+      ),
+      _Tuile(
+        icone: Icons.payments_outlined,
+        couleur: Couleurs.vertFonce,
+        titre: context.t('ma_caisse'),
+        sousTitre: _resteDuJour == null
+            ? context.t('caisse_intro')
+            : context.t('gagne_aujourdhui_court', {
+                'montant': _resteDuJour! < 0 ? '− ${fc(-_resteDuJour!)}' : fc(_resteDuJour!),
+              }),
+        onTap: () => _ouvrir(const CaisseEcran()),
+      ),
+      _Tuile(
+        icone: Icons.local_shipping_outlined,
+        couleur: Couleurs.bleu,
+        titre: context.t(session.estGrossiste ? 'commandes_recues' : 'commandes'),
+        sousTitre: _commandesOuvertes > 0
+            ? context.t('commandes_ouvertes', {'n': _commandesOuvertes})
+            : context.t('commandes_intro'),
+        bulle: _commandesOuvertes,
+        onTap: () => _ouvrir(const CommandesEcran()),
+      ),
+    ];
+
     return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Row(
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          _EnTete(
+            nom: session.nom,
+            reseauActif: session.reseauActif,
+            changerReseau: session.changerReseau,
+            ouvrirProfil: () => _ouvrir(const ProfilEcran()),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Text(context.t('bonjour', {'nom': session.nom}),
-                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
+                GrosBouton(
+                  couleur: Couleurs.vert,
+                  icone: Icons.inventory_2_outlined,
+                  texte: context.t('mon_stock'),
+                  onTap: () => _ouvrir(const MonStockEcran()),
                 ),
-                TextButton.icon(
-                  onPressed: () => _ouvrir(const ProfilEcran()),
-                  icon: const Icon(Icons.settings_outlined, size: 26),
-                  label: Text(context.t('profil'), style: const TextStyle(fontSize: 16)),
+                const SizedBox(height: 16),
+                GrosBouton(
+                  couleur: Couleurs.orange,
+                  couleurTexte: Couleurs.texte,
+                  icone: Icons.search,
+                  texte: context.t('client_cherche'),
+                  onTap: () => _ouvrir(const ClientChercheEcran()),
                 ),
+                const SizedBox(height: 16),
+                GrosBouton(
+                  couleur: Couleurs.bleu,
+                  icone: Icons.share_outlined,
+                  texte: context.t('mon_reseau'),
+                  onTap: () => _ouvrir(const MonReseauEcran()),
+                ),
+                if (_redirigesAujourdhui != null) ...[
+                  const SizedBox(height: 16),
+                  _ResumeDuJour(nombre: _redirigesAujourdhui!),
+                ],
+                const SizedBox(height: 22),
+                // Deux tuiles par ligne, de même hauteur.
+                for (var i = 0; i < tuiles.length; i += 2) ...[
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: tuiles[i]),
+                        const SizedBox(width: 14),
+                        Expanded(child: i + 1 < tuiles.length ? tuiles[i + 1] : const SizedBox()),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                if (enAttente > 0)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.cloud_upload_outlined, color: Couleurs.gris),
+                      const SizedBox(width: 8),
+                      Text(context.t('en_attente', {'n': enAttente}), style: const TextStyle(color: Couleurs.gris)),
+                    ],
+                  ),
               ],
             ),
-            const SizedBox(height: 16),
-            _CarteReseau(actif: session.reseauActif, onChange: session.changerReseau),
-            const SizedBox(height: 20),
-            GrosBouton(
-              couleur: Couleurs.vert,
-              icone: Icons.inventory_2_outlined,
-              texte: context.t('mon_stock'),
-              onTap: () => _ouvrir(const MonStockEcran()),
-            ),
-            const SizedBox(height: 20),
-            GrosBouton(
-              couleur: Couleurs.orange,
-              couleurTexte: Couleurs.texte,
-              icone: Icons.search,
-              texte: context.t('client_cherche'),
-              onTap: () => _ouvrir(const ClientChercheEcran()),
-            ),
-            const SizedBox(height: 20),
-            GrosBouton(
-              couleur: Couleurs.bleu,
-              icone: Icons.share_outlined,
-              texte: context.t('mon_reseau'),
-              onTap: () => _ouvrir(const MonReseauEcran()),
-            ),
-            if (_redirigesAujourdhui != null) ...[
-              const SizedBox(height: 16),
-              _ResumeDuJour(nombre: _redirigesAujourdhui!),
-            ],
-            const SizedBox(height: 28),
-            Carte(
-              couleur: _demandesEnAttente > 0 ? Couleurs.orangeClair : Colors.white,
-              bordure: _demandesEnAttente > 0 ? Couleurs.orange : Couleurs.bordure,
-              onTap: () => _ouvrir(const DemandesReseauEcran()),
-              child: Row(
-                children: [
-                  Icon(Icons.campaign_outlined, size: 30, color: _demandesEnAttente > 0 ? Couleurs.orange : Couleurs.gris),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.t('demandes_reseau'),
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                        Text(
-                          _demandesEnAttente > 0
-                              ? context.t('demandes_en_attente', {'n': _demandesEnAttente})
-                              : context.t('aucune_demande'),
-                          style: const TextStyle(fontSize: 16, color: Couleurs.gris),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Carte(
-              onTap: () => _ouvrir(const CommandesEcran()),
-              child: Row(
-                children: [
-                  const Icon(Icons.local_shipping_outlined, size: 30, color: Couleurs.bleu),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.t(session.estGrossiste ? 'commandes_recues' : 'commandes'),
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                        Text(
-                          _commandesOuvertes > 0
-                              ? context.t('commandes_ouvertes', {'n': _commandesOuvertes})
-                              : context.t('commandes_intro'),
-                          style: const TextStyle(fontSize: 16, color: Couleurs.gris),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Carte(
-              couleur: _pretsAConfirmer > 0 ? Couleurs.orangeClair : Colors.white,
-              bordure: _pretsAConfirmer > 0 ? Couleurs.orange : Couleurs.bordure,
-              onTap: () => _ouvrir(CarnetEcran(ongletPrets: _pretsAConfirmer > 0)),
-              child: Row(
-                children: [
-                  const Icon(Icons.menu_book_outlined, size: 30, color: Couleurs.vert),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.t('carnet'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                        Text(
-                          _pretsAConfirmer > 0
-                              ? context.t('pret_a_confirmer')
-                              : (_onMeDoit > 0 ? context.t('on_me_doit', {'montant': fc(_onMeDoit)}) : context.t('carnet_intro')),
-                          style: const TextStyle(fontSize: 16, color: Couleurs.gris),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Carte(
-              onTap: () => _ouvrir(const CaisseEcran()),
-              child: Row(
-                children: [
-                  const Icon(Icons.payments_outlined, size: 30, color: Couleurs.vert),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.t('ma_caisse'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                        Text(
-                          _resteDuJour == null
-                              ? context.t('caisse_intro')
-                              : context.t('gagne_aujourdhui_court', {
-                                  'montant': _resteDuJour! < 0 ? '− ${fc(-_resteDuJour!)}' : fc(_resteDuJour!),
-                                }),
-                          style: const TextStyle(fontSize: 16, color: Couleurs.gris),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Carte(
-              onTap: () => _ouvrir(const MessagesEcran()),
-              child: Row(
-                children: [
-                  Icon(Icons.notifications_outlined, size: 30, color: _nonLus > 0 ? Couleurs.orange : Couleurs.gris),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.t('messages'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                        Text(
-                          _nonLus > 0 ? context.t('messages_non_lus', {'n': _nonLus}) : context.t('aucun_non_lu'),
-                          style: const TextStyle(fontSize: 16, color: Couleurs.gris),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (enAttente > 0) ...[
-              const SizedBox(height: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Haut de l'accueil, sur fond vert : bonjour, profil et l'interrupteur du réseau.
+class _EnTete extends StatelessWidget {
+  const _EnTete({
+    required this.nom,
+    required this.reseauActif,
+    required this.changerReseau,
+    required this.ouvrirProfil,
+  });
+
+  final String nom;
+  final bool reseauActif;
+  final ValueChanged<bool> changerReseau;
+  final VoidCallback ouvrirProfil;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Couleurs.vert, Couleurs.vertFonce],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 14, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Row(
                 children: [
-                  const Icon(Icons.cloud_upload_outlined, color: Couleurs.gris),
-                  const SizedBox(width: 8),
-                  Text(context.t('en_attente', {'n': enAttente}), style: const TextStyle(color: Couleurs.gris)),
+                  Expanded(
+                    child: Text(context.t('bonjour', {'nom': nom}),
+                        style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
+                  ),
+                  Material(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    shape: const StadiumBorder(),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: ouvrirProfil,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.person_outline, size: 24, color: Colors.white),
+                            const SizedBox(width: 6),
+                            Text(context.t('profil'),
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
+              const SizedBox(height: 16),
+              _CarteReseau(actif: reseauActif, onChange: changerReseau),
             ],
-          ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Tuile de la grille de l'accueil : icône ronde, mot, petite ligne d'état et bulle de compte.
+class _Tuile extends StatelessWidget {
+  const _Tuile({
+    required this.icone,
+    required this.couleur,
+    required this.titre,
+    required this.sousTitre,
+    required this.onTap,
+    this.bulle = 0,
+    this.enAvant = false,
+  });
+
+  final IconData icone;
+  final Color couleur;
+  final String titre;
+  final String sousTitre;
+  final VoidCallback onTap;
+  final int bulle;
+  final bool enAvant;
+
+  @override
+  Widget build(BuildContext context) {
+    return Carte(
+      couleur: enAvant ? Couleurs.orangeClair : Colors.white,
+      bordure: enAvant ? Couleurs.orange : Couleurs.bordure,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconeRonde(icone, couleur: couleur, taille: 54),
+              const Spacer(),
+              if (bulle > 0) Bulle(bulle),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(titre, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.15)),
+          const SizedBox(height: 4),
+          Text(sousTitre, style: const TextStyle(fontSize: 14, color: Couleurs.gris, height: 1.25)),
+        ],
       ),
     );
   }
@@ -299,22 +353,20 @@ class _ResumeDuJour extends StatelessWidget {
       1 => context.t('un_redirige'),
       _ => context.t('clients_rediriges', {'n': nombre}),
     };
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(Icons.directions_walk, size: 28, color: nombre > 0 ? Couleurs.vert : Couleurs.gris),
-        const SizedBox(width: 10),
-        Flexible(
-          child: Text(
-            texteResume,
-            style: TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-              color: nombre > 0 ? Couleurs.vert : Couleurs.gris,
-            ),
+    final couleur = nombre > 0 ? Couleurs.vert : Couleurs.gris;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(color: couleur.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(18)),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.directions_walk, size: 28, color: couleur),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(texteResume, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: couleur)),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -326,31 +378,40 @@ class _CarteReseau extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Carte(
-      couleur: actif ? Couleurs.vertClair : Colors.white,
-      bordure: actif ? Couleurs.vert : Couleurs.bordure,
-      onTap: () => onChange(!actif),
-      child: Row(
-        children: [
-          Container(
-            width: 16,
-            height: 16,
-            decoration: BoxDecoration(color: actif ? Couleurs.vert : Couleurs.gris, shape: BoxShape.circle),
+    return Material(
+      color: actif ? Colors.white.withValues(alpha: 0.16) : Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => onChange(!actif),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+          child: Row(
+            children: [
+              Icon(actif ? Icons.wifi_tethering : Icons.wifi_tethering_off,
+                  size: 30, color: actif ? Colors.white : Couleurs.gris),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(context.t(actif ? 'reseau_active' : 'reseau_desactive'),
+                        style: TextStyle(
+                            fontSize: 19, fontWeight: FontWeight.w800, color: actif ? Colors.white : Couleurs.texte)),
+                    Text(context.t(actif ? 'reseau_on' : 'reseau_off'),
+                        style: TextStyle(fontSize: 15, color: actif ? Colors.white70 : Couleurs.gris)),
+                  ],
+                ),
+              ),
+              Switch(
+                value: actif,
+                onChanged: onChange,
+                activeTrackColor: Colors.white,
+                thumbColor: WidgetStatePropertyAll(actif ? Couleurs.vert : Colors.white),
+              ),
+            ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.t(actif ? 'reseau_active' : 'reseau_desactive'),
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-                Text(context.t(actif ? 'reseau_on' : 'reseau_off'),
-                    style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
-              ],
-            ),
-          ),
-          Switch(value: actif, activeTrackColor: Couleurs.vert, onChanged: onChange),
-        ],
+        ),
       ),
     );
   }
