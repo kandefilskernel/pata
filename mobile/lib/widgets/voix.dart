@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../i18n/textes.dart';
 import '../theme.dart';
+import 'icones.dart';
 
 /// Lecture à voix haute (Pata.pdf, règles de conception : « icônes et voix pour limiter le texte ») :
 /// une vendeuse qui ne lit pas touche le haut-parleur et entend ce que dit l'écran.
@@ -44,7 +45,7 @@ class BoutonEcouter extends StatelessWidget {
       style: IconButton.styleFrom(backgroundColor: Couleurs.vertClair, foregroundColor: Couleurs.vert),
       tooltip: context.t('ecouter'),
       onPressed: () => Voix.dire(texte),
-      icon: const Icon(Icons.volume_up),
+      icon: const Icone(Ic.volumeUp),
     );
   }
 }
@@ -60,7 +61,7 @@ class GrandeTuile extends StatelessWidget {
     this.sousTexte,
     this.choisie = false,
   });
-  final IconData icone;
+  final Ico icone;
   final String texte;
   final String? sousTexte;
   final Color couleur;
@@ -84,7 +85,7 @@ class GrandeTuile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           child: Row(
             children: [
-              Icon(icone, size: 44, color: choisie ? Colors.white : (actif ? couleur : Couleurs.gris)),
+              Icone(icone, size: 44, color: choisie ? Colors.white : (actif ? couleur : Couleurs.gris)),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -111,7 +112,7 @@ class GrandeTuile extends StatelessWidget {
 /// Gros bouton d'action : icône + mot + couleur (vert = oui / continuer, rouge = non).
 class GrosBoutonAction extends StatelessWidget {
   const GrosBoutonAction({super.key, required this.icone, required this.texte, required this.onPressed, this.couleur = Couleurs.vert});
-  final IconData icone;
+  final Ico icone;
   final String texte;
   final VoidCallback? onPressed;
   final Color couleur;
@@ -125,7 +126,7 @@ class GrosBoutonAction extends StatelessWidget {
         textStyle: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
       ),
       onPressed: onPressed,
-      icon: Icon(icone, size: 32),
+      icon: Icone(icone, size: 32),
       label: Text(texte),
     );
   }

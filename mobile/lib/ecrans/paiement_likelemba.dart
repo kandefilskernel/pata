@@ -18,6 +18,7 @@ import '../theme.dart';
 import '../widgets/elements.dart';
 import '../widgets/voix.dart';
 import 'carnet.dart';
+import '../widgets/icones.dart';
 
 /// Paiements de likelemba en double validation. Pata ne détient jamais l'argent :
 /// il va directement du cotisant au receveur ; Pata garde la preuve et l'accord des deux.
@@ -297,7 +298,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
                       style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
                     ),
                   ),
-                  if (_receveurId == r['id']) const Icon(Icons.check_circle, color: Couleurs.vert, size: 32),
+                  if (_receveurId == r['id']) const Icone(Ic.checkCircle, color: Couleurs.vert, size: 32),
                 ],
               ),
             ),
@@ -306,7 +307,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
           const SizedBox(height: 10),
         ],
         GrandeTuile(
-          icone: Icons.phone_android,
+          icone: Ic.phoneAndroid,
           texte: context.t('mode_mobile_money'),
           sousTexte: context.t('mode_mobile_money_sous'),
           couleur: Couleurs.bleu,
@@ -314,7 +315,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
         ),
         const SizedBox(height: 14),
         GrandeTuile(
-          icone: Icons.payments,
+          icone: Ic.payments,
           texte: context.t('mode_especes'),
           sousTexte: context.t('mode_especes_sous'),
           couleur: Couleurs.vert,
@@ -334,14 +335,14 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
           children: [
             if (r['operateur'] != null) PastilleOperateur(r['operateur'] as String),
             const SizedBox(height: 6),
-            _LigneCopiable(icone: Icons.phone, valeur: numero, onCopier: () => _copier(numero)),
+            _LigneCopiable(icone: Ic.phone, valeur: numero, onCopier: () => _copier(numero)),
             const Divider(height: 24),
-            _LigneCopiable(icone: Icons.payments_outlined, valeur: _montant, onCopier: () => _copier('${_l['montant']}')),
+            _LigneCopiable(icone: Ic.paymentsOutlined, valeur: _montant, onCopier: () => _copier('${_l['montant']}')),
           ],
         ),
       ),
       const SizedBox(height: 24),
-      GrosBoutonAction(icone: Icons.check, texte: context.t('j_ai_envoye'), onPressed: () => _aller(_Etape.preuve)),
+      GrosBoutonAction(icone: Ic.check, texte: context.t('j_ai_envoye'), onPressed: () => _aller(_Etape.preuve)),
     ];
   }
 
@@ -351,7 +352,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
       Text(context.t('collez_sms_titre'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
       const SizedBox(height: 12),
       GrandeTuile(
-        icone: Icons.content_paste,
+        icone: Ic.contentPaste,
         texte: context.t('coller_sms'),
         couleur: Couleurs.bleu,
         choisie: lu == null,
@@ -367,7 +368,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
             children: [
               Row(
                 children: [
-                  Icon(_bonMontant ? Icons.check_circle : Icons.cancel,
+                  Icone(_bonMontant ? Ic.checkCircle : Ic.cancel,
                       size: 40, color: _bonMontant ? Couleurs.vert : Couleurs.rouge),
                   const SizedBox(width: 10),
                   Expanded(
@@ -420,13 +421,13 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
               textStyle: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
             ),
             onPressed: () => setState(() => _saisieManuelle = true),
-            icon: const Icon(Icons.keyboard, size: 30),
+            icon: const Icone(Ic.keyboard, size: 30),
             label: Text(context.t('pas_de_sms')),
           ),
         ),
       const SizedBox(height: 24),
       GrosBoutonAction(
-        icone: Icons.send,
+        icone: Ic.send,
         texte: context.t('envoyer_preuve'),
         onPressed: _preuveValide && !_occupe ? () => _declarer('mobile_money') : null,
       ),
@@ -434,18 +435,18 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
   }
 
   List<Widget> _etapeDonner(BuildContext context) => [
-        Center(child: Icon(Icons.payments, size: 96, color: Couleurs.vert)),
+        Center(child: Icone(Ic.payments, size: 96, color: Couleurs.vert)),
         Text(context.t('donnez_a', {'montant': _montant, 'nom': _nom}),
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
         const SizedBox(height: 24),
-        GrosBoutonAction(icone: Icons.check, texte: context.t('j_ai_donne'), onPressed: () => _aller(_Etape.code)),
+        GrosBoutonAction(icone: Ic.check, texte: context.t('j_ai_donne'), onPressed: () => _aller(_Etape.code)),
       ];
 
   List<Widget> _etapeCode(BuildContext context) => [
         Text(context.t('demandez_code', {'nom': _nom}), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         GrandeTuile(
-          icone: Icons.qr_code_scanner,
+          icone: Ic.qrCodeScanner,
           texte: context.t('scanner_qr'),
           couleur: Couleurs.bleu,
           onTap: _occupe ? null : _scanner,
@@ -453,7 +454,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
         const SizedBox(height: 16),
         Row(
           children: [
-            const Icon(Icons.pin, size: 36, color: Couleurs.gris),
+            const Icone(Ic.pin, size: 36, color: Couleurs.gris),
             const SizedBox(width: 12),
             Expanded(
               child: TextField(
@@ -470,7 +471,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
         ),
         const SizedBox(height: 20),
         GrosBoutonAction(
-          icone: Icons.check,
+          icone: Ic.check,
           texte: context.t('valider'),
           onPressed: RegExp(r'^(\d{4}|\d{8})$').hasMatch(_code.text) && !_occupe ? () => _declarer('especes') : null,
         ),
@@ -487,7 +488,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
                   _code.clear();
                   _declarer('especes');
                 },
-          icon: const Icon(Icons.hourglass_top, size: 28),
+          icon: const Icone(Ic.hourglassTop, size: 28),
           label: Text(context.t('sans_code_bouton', {'nom': _nom})),
         ),
       ];
@@ -518,7 +519,7 @@ class PastilleOperateur extends StatelessWidget {
 
 class _LigneCopiable extends StatelessWidget {
   const _LigneCopiable({required this.icone, required this.valeur, required this.onCopier});
-  final IconData icone;
+  final Ico icone;
   final String valeur;
   final VoidCallback onCopier;
 
@@ -526,13 +527,13 @@ class _LigneCopiable extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icone, size: 30, color: Couleurs.gris),
+        Icone(icone, size: 30, color: Couleurs.gris),
         const SizedBox(width: 10),
         Expanded(child: SelectableText(valeur, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900))),
         FilledButton.tonalIcon(
           style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
           onPressed: onCopier,
-          icon: const Icon(Icons.copy),
+          icon: const Icone(Ic.copy),
           label: Text(context.t('copier')),
         ),
       ],
@@ -668,7 +669,7 @@ class _RecevoirEspecesEcranState extends State<RecevoirEspecesEcran> {
                         Initiale('${m['nom']}'),
                         const SizedBox(width: 14),
                         Expanded(child: Text('${m['nom']}', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800))),
-                        const Icon(Icons.qr_code_2, size: 34, color: Couleurs.vert),
+                        const Icone(Ic.qrCode2, size: 34, color: Couleurs.vert),
                       ],
                     ),
                   ),
@@ -818,16 +819,16 @@ class StatutPaiement extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (couleur, cle, icone) = switch (statut) {
-      'valide' => (Couleurs.vert, 'statut_valide', Icons.verified),
-      'conteste' => (Couleurs.orange, 'statut_conteste', Icons.report_outlined),
-      'rejete' => (Couleurs.rouge, 'statut_rejete', Icons.block),
-      'declare' => (Couleurs.bleu, 'statut_declare', Icons.hourglass_top),
-      _ => (Couleurs.gris, 'en_attente_envoi', Icons.cloud_off),
+      'valide' => (Couleurs.vert, 'statut_valide', Ic.verified),
+      'conteste' => (Couleurs.orange, 'statut_conteste', Ic.reportOutlined),
+      'rejete' => (Couleurs.rouge, 'statut_rejete', Ic.block),
+      'declare' => (Couleurs.bleu, 'statut_declare', Ic.hourglassTop),
+      _ => (Couleurs.gris, 'en_attente_envoi', Ic.cloudOff),
     };
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icone, color: couleur, size: 26),
+        Icone(icone, color: couleur, size: 26),
         const SizedBox(width: 6),
         Text(context.t(cle), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: couleur)),
       ],

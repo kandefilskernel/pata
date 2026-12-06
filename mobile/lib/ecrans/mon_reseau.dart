@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/elements.dart';
 import '../widgets/signaler.dart';
 import 'historique.dart';
+import '../widgets/icones.dart';
 
 /// Écran « Mon réseau » de la maquette : badge de confiance, dépannages, vendeurs proches, primes à recevoir.
 class MonReseauEcran extends StatefulWidget {
@@ -97,7 +98,7 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  TitreSection(context.t('vendeurs_proches'), icone: Icons.storefront_outlined),
+                  TitreSection(context.t('vendeurs_proches'), icone: Ic.storefrontOutlined),
                   if (!reseauActif)
                     Text(context.t('activer_reseau'), style: const TextStyle(fontSize: 17))
                   else if (proches.isEmpty)
@@ -139,7 +140,7 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
                     bordure: Couleurs.orange,
                     onTap: _historique,
                     child: LigneCarte(
-                      icone: Icons.savings_outlined,
+                      icone: Ic.savingsOutlined,
                       couleur: Couleurs.orange,
                       titre: context.t('a_recevoir', {'montant': primes}),
                       sousTitre: context.t('primes_redirection'),
@@ -169,7 +170,7 @@ class _CarteBadge extends StatelessWidget {
       child: Row(
         children: [
           IconeRonde(
-            fiable ? Icons.verified_user_outlined : Icons.shield_outlined,
+            fiable ? Ic.verifiedUserOutlined : Ic.shieldOutlined,
             couleur: fiable ? Couleurs.vert : Couleurs.gris,
             taille: 58,
           ),

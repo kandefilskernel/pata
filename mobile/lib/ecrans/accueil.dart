@@ -19,6 +19,7 @@ import 'messages.dart';
 import 'mon_reseau.dart';
 import 'mon_stock.dart';
 import 'profil.dart';
+import '../widgets/icones.dart';
 
 /// Écran « Accueil » de la maquette : interrupteur du réseau, trois grands boutons, résumé du jour.
 class AccueilEcran extends StatefulWidget {
@@ -100,7 +101,7 @@ class _AccueilEcranState extends State<AccueilEcran> {
 
     final tuiles = <Widget>[
       _Tuile(
-        icone: Icons.campaign_outlined,
+        icone: Ic.campaignOutlined,
         couleur: Couleurs.orange,
         titre: context.t('demandes_reseau'),
         sousTitre: _demandesEnAttente > 0
@@ -111,7 +112,7 @@ class _AccueilEcranState extends State<AccueilEcran> {
         onTap: () => _ouvrir(const DemandesReseauEcran()),
       ),
       _Tuile(
-        icone: Icons.notifications_outlined,
+        icone: Ic.notificationsOutlined,
         couleur: Couleurs.rouge,
         titre: context.t('messages'),
         sousTitre: _nonLus > 0 ? context.t('messages_non_lus', {'n': _nonLus}) : context.t('aucun_non_lu'),
@@ -119,7 +120,7 @@ class _AccueilEcranState extends State<AccueilEcran> {
         onTap: () => _ouvrir(const MessagesEcran()),
       ),
       _Tuile(
-        icone: Icons.menu_book_outlined,
+        icone: Ic.menuBookOutlined,
         couleur: Couleurs.vert,
         titre: context.t('carnet'),
         sousTitre: _pretsAConfirmer > 0
@@ -129,7 +130,7 @@ class _AccueilEcranState extends State<AccueilEcran> {
         onTap: () => _ouvrir(CarnetEcran(ongletPrets: _pretsAConfirmer > 0)),
       ),
       _Tuile(
-        icone: Icons.payments_outlined,
+        icone: Ic.paymentsOutlined,
         couleur: Couleurs.vertFonce,
         titre: context.t('ma_caisse'),
         sousTitre: _resteDuJour == null
@@ -140,7 +141,7 @@ class _AccueilEcranState extends State<AccueilEcran> {
         onTap: () => _ouvrir(const CaisseEcran()),
       ),
       _Tuile(
-        icone: Icons.local_shipping_outlined,
+        icone: Ic.localShippingOutlined,
         couleur: Couleurs.bleu,
         titre: context.t(session.estGrossiste ? 'commandes_recues' : 'commandes'),
         sousTitre: _commandesOuvertes > 0
@@ -168,7 +169,7 @@ class _AccueilEcranState extends State<AccueilEcran> {
               children: [
                 GrosBouton(
                   couleur: Couleurs.vert,
-                  icone: Icons.inventory_2_outlined,
+                  icone: Ic.inventory2Outlined,
                   texte: context.t('mon_stock'),
                   onTap: () => _ouvrir(const MonStockEcran()),
                 ),
@@ -176,14 +177,14 @@ class _AccueilEcranState extends State<AccueilEcran> {
                 GrosBouton(
                   couleur: Couleurs.orange,
                   couleurTexte: Couleurs.texte,
-                  icone: Icons.search,
+                  icone: Ic.search,
                   texte: context.t('client_cherche'),
                   onTap: () => _ouvrir(const ClientChercheEcran()),
                 ),
                 const SizedBox(height: 16),
                 GrosBouton(
                   couleur: Couleurs.bleu,
-                  icone: Icons.share_outlined,
+                  icone: Ic.shareOutlined,
                   texte: context.t('mon_reseau'),
                   onTap: () => _ouvrir(const MonReseauEcran()),
                 ),
@@ -210,7 +211,7 @@ class _AccueilEcranState extends State<AccueilEcran> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.cloud_upload_outlined, color: Couleurs.gris),
+                      const Icone(Ic.cloudUploadOutlined, color: Couleurs.gris),
                       const SizedBox(width: 8),
                       Text(context.t('en_attente', {'n': enAttente}), style: const TextStyle(color: Couleurs.gris)),
                     ],
@@ -273,7 +274,7 @@ class _EnTete extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.person_outline, size: 24, color: Colors.white),
+                            const Icone(Ic.personOutline, size: 24, color: Colors.white),
                             const SizedBox(width: 6),
                             Text(context.t('profil'),
                                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
@@ -306,7 +307,7 @@ class _Tuile extends StatelessWidget {
     this.enAvant = false,
   });
 
-  final IconData icone;
+  final Ico icone;
   final Color couleur;
   final String titre;
   final String sousTitre;
@@ -360,7 +361,7 @@ class _ResumeDuJour extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.directions_walk, size: 28, color: couleur),
+          Icone(Ic.directionsWalk, size: 28, color: couleur),
           const SizedBox(width: 10),
           Flexible(
             child: Text(texteResume, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: couleur)),
@@ -388,7 +389,7 @@ class _CarteReseau extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
           child: Row(
             children: [
-              Icon(actif ? Icons.wifi_tethering : Icons.wifi_tethering_off,
+              Icone(actif ? Ic.wifiTethering : Ic.wifiTetheringOff,
                   size: 30, color: actif ? Colors.white : Couleurs.gris),
               const SizedBox(width: 14),
               Expanded(

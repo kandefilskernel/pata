@@ -13,6 +13,7 @@ import '../widgets/elements.dart';
 import '../widgets/voix.dart';
 import 'carnet.dart';
 import 'paiement_likelemba.dart';
+import '../widgets/icones.dart';
 
 /// La likelemba (tontine) du marché : qui a cotisé, à qui c'est le tour.
 /// Pata ne détient jamais l'argent (espèces ou Mobile Money, directement au receveur) :
@@ -143,12 +144,12 @@ class _CarteLikelemba extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.groups_outlined, size: 28, color: Couleurs.vert),
+              const Icone(Ic.groupsOutlined, size: 28, color: Couleurs.vert),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(l['nom'] as String, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
               ),
-              const Icon(Icons.chevron_right, color: Couleurs.gris),
+              const Icone(Ic.chevronRight, color: Couleurs.gris),
             ],
           ),
           const SizedBox(height: 4),
@@ -296,7 +297,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.gavel, color: Couleurs.orange),
+            const Icone(Ic.gavel, color: Couleurs.orange),
             const SizedBox(width: 10),
             Expanded(child: Text(context.t('regles_groupe'))),
             BoutonEcouter('${context.t('regles_groupe')}. ${_l['regles']}'),
@@ -307,7 +308,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
         actionsOverflowButtonSpacing: 10,
         actions: [
           if (accepter)
-            GrosBoutonAction(icone: Icons.check, texte: context.t('j_accepte'), onPressed: () => Navigator.of(context).pop(true)),
+            GrosBoutonAction(icone: Ic.check, texte: context.t('j_accepte'), onPressed: () => Navigator.of(context).pop(true)),
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.t(accepter ? 'annuler' : 'fermer'))),
         ],
       ),
@@ -483,7 +484,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                 const SizedBox(height: 12),
                 if (reglesAAccepter)
                   GrandeTuile(
-                    icone: Icons.gavel,
+                    icone: Ic.gavel,
                     texte: context.t('accepter_regles'),
                     sousTexte: context.t('regles_a_accepter'),
                     couleur: Couleurs.orange,
@@ -494,7 +495,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                   TextButton.icon(
                     style: TextButton.styleFrom(alignment: Alignment.centerLeft),
                     onPressed: () => _lireRegles(accepter: false),
-                    icon: const Icon(Icons.gavel),
+                    icon: const Icone(Ic.gavel),
                     label: Text(
                       '${context.t('regles_groupe')} · '
                       '${context.t('regles_acceptees_par', {'k': l['reglesAcceptees'] ?? 0, 'n': membres.length})}',
@@ -510,7 +511,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                 ),
               if (jeDois && !dejaDeclare)
                 GrandeTuile(
-                  icone: Icons.payments,
+                  icone: Ic.payments,
                   texte: context.t('payer_ma_cotisation'),
                   sousTexte: argent(l['montant'] as int, devise),
                   couleur: Couleurs.orange,
@@ -520,7 +521,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
               if (jeRecois) ...[
                 const SizedBox(height: 10),
                 GrandeTuile(
-                  icone: Icons.qr_code_2,
+                  icone: Ic.qrCode2,
                   texte: context.t('recevoir_especes'),
                   couleur: Couleurs.vert,
                   onTap: () => _ouvrir(RecevoirEspecesEcran(likelemba: l)),
@@ -532,7 +533,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                   onTap: _occupe ? null : () => _modifierNumero(moi),
                   child: Row(
                     children: [
-                      const Icon(Icons.phone_android, color: Couleurs.vert),
+                      const Icone(Ic.phoneAndroid, color: Couleurs.vert),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -548,7 +549,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                           ],
                         ),
                       ),
-                      const Icon(Icons.edit_outlined, color: Couleurs.gris),
+                      const Icone(Ic.editOutlined, color: Couleurs.gris),
                     ],
                   ),
                 ),
@@ -572,13 +573,13 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                     }),
                     actions: [
                       GrosBoutonAction(
-                        icone: Icons.check,
+                        icone: Ic.check,
                         texte: context.t(p['statut'] == 'conteste' ? 'finalement_recu' : 'oui_recu'),
                         onPressed: _occupe ? null : () => _confirmer(p, true),
                       ),
                       if (p['statut'] == 'declare')
                         GrosBoutonAction(
-                          icone: Icons.close,
+                          icone: Ic.close,
                           texte: context.t('pas_recu'),
                           couleur: Couleurs.rouge,
                           onPressed: _occupe ? null : () => _confirmer(p, false),
@@ -605,12 +606,12 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                     }),
                     actions: [
                       GrosBoutonAction(
-                        icone: Icons.check,
+                        icone: Ic.check,
                         texte: context.t('valider_paiement'),
                         onPressed: _occupe ? null : () => _arbitrer(p, true),
                       ),
                       GrosBoutonAction(
-                        icone: Icons.close,
+                        icone: Ic.close,
                         texte: context.t('refuser'),
                         couleur: Couleurs.rouge,
                         onPressed: _occupe ? null : () => _arbitrer(p, false),
@@ -804,8 +805,8 @@ class _LigneMembre extends StatelessWidget {
                 ),
               ),
               if (tourActuel)
-                Icon(
-                  aCotise ? Icons.check_circle : Icons.radio_button_unchecked,
+                Icone(
+                  aCotise ? Ic.checkCircle : Ic.radioButtonUnchecked,
                   color: aCotise ? Couleurs.vert : Couleurs.gris,
                   size: 30,
                   semanticLabel: context.t(aCotise ? 'a_cotise' : 'pas_cotise'),
@@ -877,9 +878,9 @@ Future<bool> questionOuiNon(BuildContext context, String question, {Color ouiCou
       actionsOverflowDirection: VerticalDirection.up,
       actionsOverflowButtonSpacing: 10,
       actions: [
-        GrosBoutonAction(icone: Icons.check, texte: context.t('oui'), couleur: ouiCouleur, onPressed: () => Navigator.of(context).pop(true)),
+        GrosBoutonAction(icone: Ic.check, texte: context.t('oui'), couleur: ouiCouleur, onPressed: () => Navigator.of(context).pop(true)),
         GrosBoutonAction(
-          icone: Icons.close,
+          icone: Ic.close,
           texte: context.t('non'),
           couleur: Couleurs.gris,
           onPressed: () => Navigator.of(context).pop(false),
@@ -1102,7 +1103,7 @@ class _ChoixMembre extends StatelessWidget {
             backgroundColor: choisi ? Couleurs.vert : Couleurs.bordure,
             child: choisi
                 ? Text('$rang', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))
-                : const Icon(Icons.add, size: 18, color: Couleurs.gris),
+                : const Icone(Ic.add, size: 18, color: Couleurs.gris),
           ),
           const SizedBox(width: 12),
           Expanded(

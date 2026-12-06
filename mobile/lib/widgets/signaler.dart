@@ -6,6 +6,7 @@ import '../i18n/textes.dart';
 import '../theme.dart';
 import 'elements.dart';
 import 'voix.dart';
+import 'icones.dart';
 
 /// Ce qu'on signale : une photo (par son adresse) ou un collègue.
 class CibleSignalement {
@@ -30,7 +31,7 @@ class BoutonSignaler extends StatelessWidget {
     return TextButton.icon(
       style: TextButton.styleFrom(foregroundColor: couleur, minimumSize: const Size(0, 48)),
       onPressed: () => signaler(context, cible),
-      icon: const Icon(Icons.flag_outlined, size: 22),
+      icon: const Icone(Ic.flagOutlined, size: 22),
       label: Text(context.t('signaler'), style: const TextStyle(fontSize: 16)),
     );
   }
@@ -44,7 +45,7 @@ Future<void> signaler(BuildContext context, CibleSignalement cible) async {
     builder: (contexte) {
       final estPhoto = cible.photoUrl != null;
       final question = contexte.t(estPhoto ? 'signaler_photo_question' : 'signaler_vendeur_question');
-      Widget choix(String motif, IconData icone, String cle) => Padding(
+      Widget choix(String motif, Ico icone, String cle) => Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Row(
               children: [
@@ -74,9 +75,9 @@ Future<void> signaler(BuildContext context, CibleSignalement cible) async {
                 BoutonEcouter(question),
               ]),
               const SizedBox(height: 12),
-              if (estPhoto) choix('photo_choquante', Icons.hide_image_outlined, 'motif_photo_choquante'),
-              choix('malhonnete', Icons.money_off, 'motif_malhonnete'),
-              choix('autre', Icons.flag_outlined, 'motif_autre'),
+              if (estPhoto) choix('photo_choquante', Ic.hideImageOutlined, 'motif_photo_choquante'),
+              choix('malhonnete', Ic.moneyOff, 'motif_malhonnete'),
+              choix('autre', Ic.flagOutlined, 'motif_autre'),
             ],
           ),
         ),

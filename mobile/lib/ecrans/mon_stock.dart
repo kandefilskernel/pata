@@ -8,6 +8,7 @@ import '../etat/stock_etat.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/icones.dart';
 
 /// Écran « Mon stock » : produits avec état coloré et texte, ajout de produit, rappel de mise à jour.
 class MonStockEcran extends StatelessWidget {
@@ -123,7 +124,7 @@ class MonStockEcran extends StatelessWidget {
                   Navigator.pop(contexte);
                   _photographier(context, article);
                 },
-                icon: const Icon(Icons.photo_camera_outlined, size: 30),
+                icon: const Icone(Ic.photoCameraOutlined, size: 30),
                 label: Text(
                   contexte.t(article.photo == null && article.photoOctets == null ? 'changer_photo' : 'reprendre'),
                   style: const TextStyle(fontSize: 20),

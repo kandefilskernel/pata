@@ -15,6 +15,7 @@ import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
 import '../widgets/signaler.dart';
+import '../widgets/icones.dart';
 
 /// Écran « Un client cherche… » : recherche voix ou texte, résultats, appel, WhatsApp,
 /// photo de l'article (Pata-modifications.md) et alerte au réseau.
@@ -194,7 +195,7 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
                         minimumSize: const Size(60, 60),
                       ),
                       onPressed: _parler,
-                      child: Icon(_ecoute ? Icons.stop : Icons.mic_none, size: 30, semanticLabel: context.t('parlez')),
+                      child: Icone(_ecoute ? Ic.stop : Ic.micNone, size: 30, semanticLabel: context.t('parlez')),
                     ),
                   ),
                 ],
@@ -324,7 +325,7 @@ class _BlocPhoto extends StatelessWidget {
               minimumSize: const Size(0, 48),
             ),
             onPressed: onPrendre,
-            icon: const Icon(Icons.photo_camera_outlined),
+            icon: const Icone(Ic.photoCameraOutlined),
             label: Text(context.t(photo == null ? 'prendre' : 'reprendre'), style: const TextStyle(fontSize: 16)),
           ),
         ],

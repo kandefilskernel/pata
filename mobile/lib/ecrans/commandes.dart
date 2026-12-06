@@ -7,6 +7,7 @@ import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/icones.dart';
 
 /// Commandes groupées auprès des grossistes (section 5.3).
 /// Le vendeur lance une commande ou s'y joint ; le grossiste voit celles qui lui sont adressées.
@@ -487,7 +488,7 @@ class _NouvelleCommandeEcranState extends State<NouvelleCommandeEcran> {
             etiquette('date_limite'),
             OutlinedButton.icon(
               onPressed: _choisirDate,
-              icon: const Icon(Icons.event_outlined),
+              icon: const Icone(Ic.eventOutlined),
               label: Text(_date(_dateLimite.toIso8601String())),
             ),
             etiquette('ma_quantite'),
@@ -515,24 +516,24 @@ class Compteur extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget bouton(IconData icone, int nouvelle, String libelle) => SizedBox(
+    Widget bouton(Ico icone, int nouvelle, String libelle) => SizedBox(
           width: 64,
           height: 64,
           child: OutlinedButton(
             style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(64, 64)),
             onPressed: nouvelle >= minimum ? () => onChange(nouvelle) : null,
-            child: Icon(icone, size: 30, semanticLabel: libelle),
+            child: Icone(icone, size: 30, semanticLabel: libelle),
           ),
         );
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        bouton(Icons.remove, valeur - 1, '−1'),
+        bouton(Ic.remove, valeur - 1, '−1'),
         SizedBox(
           width: 100,
           child: Text('$valeur', textAlign: TextAlign.center, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
         ),
-        bouton(Icons.add, valeur + 1, '+1'),
+        bouton(Ic.add, valeur + 1, '+1'),
       ],
     );
   }

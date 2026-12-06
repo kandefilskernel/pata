@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/categories.dart';
 import '../widgets/elements.dart';
 import 'inscription.dart';
+import '../widgets/icones.dart';
 
 /// Écran « Profil et paramètres » : modifier l'étal, la catégorie, la langue, les heures d'ouverture.
 /// L'aide en vidéo (section 7) viendra quand les vidéos seront tournées.
@@ -103,7 +104,7 @@ class _ProfilEcranState extends State<ProfilEcran> {
                       child: photo != null
                           ? Image.network(Config.fichier(photo), fit: BoxFit.cover)
                           : const ColoredBox(
-                              color: Color(0xFFF1E7D3), child: Icon(Icons.photo_camera_outlined, color: Couleurs.gris)),
+                              color: Color(0xFFF1E7D3), child: Icone(Ic.photoCameraOutlined, color: Couleurs.gris)),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -113,7 +114,7 @@ class _ProfilEcranState extends State<ProfilEcran> {
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                     onPressed: _occupe ? null : _photoEtal,
-                    child: const Icon(Icons.photo_camera_outlined),
+                    child: const Icone(Ic.photoCameraOutlined),
                   ),
                 ],
               ),

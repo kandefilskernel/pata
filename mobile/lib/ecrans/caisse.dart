@@ -12,6 +12,7 @@ import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
 import 'carnet.dart';
+import '../widgets/icones.dart';
 
 /// « Ma caisse » : ce qui est entré et sorti aujourd'hui, pour savoir combien j'ai gagné.
 /// On dicte (« vendu 3 tas de tomates 1500 ») ou on touche « + Vente ». Noté même hors-ligne.
@@ -149,7 +150,7 @@ class _CaisseEcranState extends State<CaisseEcran> {
                   minimumSize: const Size.fromHeight(64),
                 ),
                 onPressed: _dicter,
-                icon: Icon(_ecoute ? Icons.stop : Icons.mic_none, size: 30),
+                icon: Icone(_ecoute ? Ic.stop : Ic.micNone, size: 30),
                 label: Text(context.t(_ecoute ? 'parlez' : 'dicter'), style: const TextStyle(fontSize: 20)),
               ),
               Padding(
@@ -193,7 +194,7 @@ class _CaisseEcranState extends State<CaisseEcran> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TitreSection(context.t('aujourdhui'), icone: Icons.today_outlined),
+                      TitreSection(context.t('aujourdhui'), icone: Ic.todayOutlined),
                       const SizedBox(height: 8),
                       if (operations.isEmpty)
                         Text(context.t('caisse_vide'), style: const TextStyle(fontSize: 17, color: Couleurs.gris)),
@@ -212,7 +213,7 @@ class _CaisseEcranState extends State<CaisseEcran> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TitreSection(context.t('sept_jours'), icone: Icons.date_range_outlined),
+                      TitreSection(context.t('sept_jours'), icone: Ic.dateRangeOutlined),
                       const SizedBox(height: 8),
                       for (final j in jours.reversed)
                         Padding(
@@ -270,7 +271,7 @@ class _Bilan extends StatelessWidget {
           for (final (cle, type) in [('ventes', 'vente'), ('achats', 'achat'), ('depenses', 'depense')])
             Row(
               children: [
-                Icon(_icone(type), size: 20, color: _teinte(type)),
+                Icone(_icone(type), size: 20, color: _teinte(type)),
                 const SizedBox(width: 8),
                 Expanded(child: Text(context.t('total_$cle'), style: const TextStyle(fontSize: 17))),
                 Text(fc(jour[cle] as int), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
@@ -282,10 +283,10 @@ class _Bilan extends StatelessWidget {
   }
 }
 
-IconData _icone(String type) => switch (type) {
-      'vente' => Icons.south_west, // l'argent entre
-      'achat' => Icons.shopping_bag_outlined,
-      _ => Icons.north_east,
+Ico _icone(String type) => switch (type) {
+      'vente' => Ic.southWest, // l'argent entre
+      'achat' => Ic.shoppingBagOutlined,
+      _ => Ic.northEast,
     };
 Color _teinte(String type) => switch (type) {
       'vente' => Couleurs.vert,
@@ -307,7 +308,7 @@ class _LigneOperation extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
-          Icon(_icone(type), color: _teinte(type)),
+          Icone(_icone(type), color: _teinte(type)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -319,7 +320,7 @@ class _LigneOperation extends StatelessWidget {
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _teinte(type))),
           IconButton(
             onPressed: surEffacer,
-            icon: const Icon(Icons.close, color: Couleurs.gris),
+            icon: const Icone(Ic.close, color: Couleurs.gris),
             tooltip: context.t('effacer'),
           ),
         ],

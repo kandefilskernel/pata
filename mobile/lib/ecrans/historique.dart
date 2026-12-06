@@ -6,6 +6,7 @@ import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/icones.dart';
 
 /// Historique des dépannages donnés et reçus (section 5.2), avec notes et primes.
 class HistoriqueEcran extends StatefulWidget {
@@ -105,7 +106,7 @@ class _CarteDepannage extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(donne ? Icons.call_made : Icons.call_received,
+              Icone(donne ? Ic.callMade : Ic.callReceived,
                   color: donne ? Couleurs.vert : Couleurs.bleu, size: 26),
               const SizedBox(width: 10),
               Expanded(
@@ -162,9 +163,11 @@ class Etoiles extends StatelessWidget {
             iconSize: 36,
             tooltip: '$i / 5',
             onPressed: () => surChoix(i),
-            icon: Icon(
-              (valeur ?? 0) >= i ? Icons.star_rounded : Icons.star_outline_rounded,
-              color: Couleurs.orange,
+            // papicons n'a que des étoiles au trait : la couleur et l'épaisseur montrent celles choisies.
+            icon: Icone(
+              Ic.starRounded,
+              color: (valeur ?? 0) >= i ? Couleurs.orange : Couleurs.bordureChamp,
+              epaisseur: (valeur ?? 0) >= i ? 3 : 1.8,
             ),
           ),
       ],

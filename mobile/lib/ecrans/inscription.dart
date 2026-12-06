@@ -7,6 +7,7 @@ import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/categories.dart';
 import '../widgets/elements.dart';
+import '../widgets/icones.dart';
 
 /// Écran « Inscription » de la maquette : langue, téléphone, nom, marché, ce que je vends, emplacement.
 /// Après « Continuer », le code SMS vérifie le numéro (section 11).
@@ -112,11 +113,11 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
         children: [
           _etapeCode
               ? EnTeteVert(
-                  icone: Icons.sms_outlined,
+                  icone: Ic.smsOutlined,
                   titre: context.t('code_sms'),
                   sousTitre: context.t('code_envoye', {'telephone': _telephone.text}),
                 )
-              : EnTeteVert(icone: Icons.storefront_outlined, titre: context.t('bienvenue'), sousTitre: context.t('slogan')),
+              : EnTeteVert(icone: Ic.storefrontOutlined, titre: context.t('bienvenue'), sousTitre: context.t('slogan')),
           Expanded(
             child: SafeArea(top: false, child: _etapeCode ? _ecranCode(context) : _ecranFormulaire(context)),
           ),
@@ -144,7 +145,7 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
               bordure: Couleurs.orange,
               child: Row(
                 children: [
-                  const Icon(Icons.lock_clock_outlined, size: 36, color: Couleurs.orange),
+                  const Icone(Ic.lockClockOutlined, size: 36, color: Couleurs.orange),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(

@@ -14,6 +14,7 @@ import 'client_cherche.dart';
 import 'commandes.dart';
 import 'demandes_reseau.dart';
 import 'historique.dart';
+import '../widgets/icones.dart';
 
 /// Messages reçus : demandes des collègues, réponses « J'en ai », clients envoyés à confirmer,
 /// alertes de pénurie et rappels.
@@ -115,7 +116,7 @@ class _CarteMessage extends StatelessWidget {
             photo: demande['photoArticle'] as String?,
             titre: produitDemande?['nom'] as String? ?? '',
             sousTitre: context.t('cherche', {'nom': auteur['nom'] ?? '', 'produit': produitDemande?['nom'] ?? ''}),
-            suite: const Icon(Icons.chevron_right, color: Couleurs.gris),
+            suite: const Icone(Ic.chevronRight, color: Couleurs.gris),
           ),
         );
 
@@ -154,7 +155,7 @@ class _CarteMessage extends StatelessWidget {
           child: _Ligne(
             titre: context.t('alerte_penurie', {'produit': produit?['nom'] ?? ''}),
             sousTitre: context.t('collegues_en_ont'),
-            suite: const Icon(Icons.search, color: Couleurs.orange),
+            suite: const Icone(Ic.search, color: Couleurs.orange),
           ),
         );
 
@@ -172,7 +173,7 @@ class _CarteMessage extends StatelessWidget {
               statutCommande(context, commande),
               if (commande['prixUnitaire'] != null) context.t('prix_unitaire', {'prix': commande['prixUnitaire']}),
             ].join(' · '),
-            suite: const Icon(Icons.chevron_right, color: Couleurs.gris),
+            suite: const Icone(Ic.chevronRight, color: Couleurs.gris),
           ),
         );
 
@@ -193,7 +194,7 @@ class _CarteMessage extends StatelessWidget {
           child: _Ligne(
             titre: context.t('credit_message'),
             sousTitre: context.t('credit_message_sous'),
-            suite: const Icon(Icons.chevron_right, color: Couleurs.gris),
+            suite: const Icone(Ic.chevronRight, color: Couleurs.gris),
           ),
         );
 
@@ -208,7 +209,7 @@ class _CarteMessage extends StatelessWidget {
             titre: context.t('likelemba_message', {'nom': likelemba['nom']}),
             sousTitre: '${fc(likelemba['montant'] as int)} ${context.t('par_${likelemba['frequence']}')} · '
                 '${context.t('likelemba_message_sous')}',
-            suite: const Icon(Icons.chevron_right, color: Couleurs.gris),
+            suite: const Icone(Ic.chevronRight, color: Couleurs.gris),
           ),
         );
 
@@ -225,7 +226,7 @@ class _CarteMessage extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(avertissement ? Icons.warning_amber_rounded : Icons.campaign_outlined,
+              Icone(avertissement ? Ic.warningAmberRounded : Ic.campaignOutlined,
                   size: 40, color: avertissement ? Couleurs.orange : Couleurs.vert),
               const SizedBox(width: 12),
               Expanded(
@@ -318,7 +319,7 @@ class _CarteRecommandationState extends State<_CarteRecommandation> {
             if (reco['prime'] != null) context.t('prime', {'montant': reco['prime']}),
             if (confirmee == true) context.t('noter'),
           ].join(' · '),
-          suite: const Icon(Icons.chevron_right, color: Couleurs.gris),
+          suite: const Icone(Ic.chevronRight, color: Couleurs.gris),
         ),
       );
     }

@@ -11,6 +11,7 @@ import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
 import 'likelemba.dart';
+import '../widgets/icones.dart';
 
 /// « Mon carnet » (ajout du 4 décembre 2026) : ce que les clients me doivent,
 /// les prêts de marchandise entre collègues et la likelemba. Pata note seulement, il ne touche pas à l'argent.
@@ -32,9 +33,9 @@ class CarnetEcran extends StatelessWidget {
           bottom: TabBar(
             labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             tabs: [
-              Tab(icon: const Icon(Icons.people_outline), text: context.t('onglet_clients')),
-              Tab(icon: const Icon(Icons.swap_horiz), text: context.t('onglet_prets')),
-              Tab(icon: const Icon(Icons.groups_outlined), text: context.t('onglet_likelemba')),
+              Tab(icon: const Icone(Ic.peopleOutline), text: context.t('onglet_clients')),
+              Tab(icon: const Icone(Ic.swapHoriz), text: context.t('onglet_prets')),
+              Tab(icon: const Icone(Ic.groupsOutlined), text: context.t('onglet_likelemba')),
             ],
           ),
         ),
@@ -326,7 +327,7 @@ class _CarteCredit extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _relancer(context, whatsapp: false),
-                      icon: const Icon(Icons.sms_outlined),
+                      icon: const Icone(Ic.smsOutlined),
                       label: Text(context.t('relancer_sms')),
                     ),
                   ),
@@ -334,7 +335,7 @@ class _CarteCredit extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _relancer(context, whatsapp: true),
-                      icon: const Icon(Icons.chat_outlined),
+                      icon: const Icone(Ic.chatOutlined),
                       label: Text(context.t('relancer_whatsapp')),
                     ),
                   ),
@@ -482,7 +483,7 @@ class ChoixJour extends StatelessWidget {
               );
               if (choisi != null) onChange(choisi);
             },
-            icon: const Icon(Icons.event_outlined),
+            icon: const Icone(Ic.eventOutlined),
             label: Text(jour == null ? context.t('choisir_jour') : jourCourt(versJour(jour))),
           ),
         ),
@@ -599,7 +600,7 @@ class CartePret extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(jePrete ? Icons.call_made : Icons.call_received, color: jePrete ? Couleurs.vert : Couleurs.bleu, size: 26),
+              Icone(jePrete ? Ic.callMade : Ic.callReceived, color: jePrete ? Couleurs.vert : Couleurs.bleu, size: 26),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(

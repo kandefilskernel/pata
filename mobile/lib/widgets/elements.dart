@@ -11,6 +11,7 @@ import '../etat/stock_etat.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import 'signaler.dart';
+import 'icones.dart';
 
 /// Grand bouton de l'accueil : couleur, icône et mot (règles de conception, section 7).
 /// L'icône est posée dans un cercle clair et une flèche montre qu'on peut toucher.
@@ -26,7 +27,7 @@ class GrosBouton extends StatelessWidget {
   });
 
   final Color couleur;
-  final IconData icone;
+  final Ico icone;
   final String texte;
   final VoidCallback onTap;
   final Color couleurTexte;
@@ -54,7 +55,7 @@ class GrosBouton extends StatelessWidget {
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(color: couleurTexte.withValues(alpha: 0.18), shape: BoxShape.circle),
-                  child: Icon(icone, size: 36, color: couleurTexte),
+                  child: Icone(icone, size: 36, color: couleurTexte),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -69,7 +70,7 @@ class GrosBouton extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.arrow_forward_rounded, size: 30, color: couleurTexte.withValues(alpha: 0.8)),
+                Icone(Ic.arrowForwardRounded, size: 30, color: couleurTexte.withValues(alpha: 0.8)),
               ],
             ),
           ),
@@ -83,7 +84,7 @@ class GrosBouton extends StatelessWidget {
 class IconeRonde extends StatelessWidget {
   const IconeRonde(this.icone, {super.key, this.couleur = Couleurs.vert, this.taille = 52});
 
-  final IconData icone;
+  final Ico icone;
   final Color couleur;
   final double taille;
 
@@ -93,7 +94,7 @@ class IconeRonde extends StatelessWidget {
       width: taille,
       height: taille,
       decoration: BoxDecoration(color: couleur.withValues(alpha: 0.13), shape: BoxShape.circle),
-      child: Icon(icone, size: taille * 0.55, color: couleur),
+      child: Icone(icone, size: taille * 0.55, color: couleur),
     );
   }
 }
@@ -122,7 +123,7 @@ class Bulle extends StatelessWidget {
 class TitreSection extends StatelessWidget {
   const TitreSection(this.texte, {super.key, this.icone});
   final String texte;
-  final IconData? icone;
+  final Ico? icone;
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +131,7 @@ class TitreSection extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, top: 8, bottom: 10),
       child: Row(
         children: [
-          if (icone != null) ...[Icon(icone, size: 20, color: Couleurs.gris), const SizedBox(width: 8)],
+          if (icone != null) ...[Icone(icone!, size: 20, color: Couleurs.gris), const SizedBox(width: 8)],
           Expanded(
             child: Text(texte.toUpperCase(),
                 style: const TextStyle(
@@ -147,7 +148,7 @@ class EnTeteVert extends StatelessWidget {
   const EnTeteVert({super.key, required this.titre, this.sousTitre, this.icone});
   final String titre;
   final String? sousTitre;
-  final IconData? icone;
+  final Ico? icone;
 
   @override
   Widget build(BuildContext context) {
@@ -172,7 +173,7 @@ class EnTeteVert extends StatelessWidget {
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-                  child: Icon(icone, size: 34, color: Colors.white),
+                  child: Icone(icone!, size: 34, color: Colors.white),
                 ),
                 const SizedBox(width: 16),
               ],
@@ -239,7 +240,7 @@ class LigneCarte extends StatelessWidget {
     this.fleche = true,
   });
 
-  final IconData icone;
+  final Ico icone;
   final String titre;
   final String? sousTitre;
   final Color couleur;
@@ -262,7 +263,7 @@ class LigneCarte extends StatelessWidget {
           ),
         ),
         if (bulle > 0) ...[const SizedBox(width: 8), Bulle(bulle)],
-        if (fleche) ...[const SizedBox(width: 6), const Icon(Icons.chevron_right_rounded, size: 30, color: Couleurs.gris)],
+        if (fleche) ...[const SizedBox(width: 6), const Icone(Ic.chevronRightRounded, size: 30, color: Couleurs.gris)],
       ],
     );
   }
@@ -328,7 +329,7 @@ class BoutonsContact extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
             ),
             onPressed: ouvert ? () => launchUrl(Uri(scheme: 'tel', path: telephone)) : null,
-            icon: Icon(ouvert ? Icons.phone : Icons.phone_disabled, size: 24),
+            icon: Icone(ouvert ? Ic.phone : Ic.phoneDisabled, size: 24),
             label: _surUneLigne(context.t(ouvert ? 'appeler' : 'ferme')),
           ),
         ),
@@ -340,7 +341,7 @@ class BoutonsContact extends StatelessWidget {
               Uri.parse('https://wa.me/${telephone.replaceAll('+', '')}'),
               mode: LaunchMode.externalApplication,
             ),
-            icon: const Icon(Icons.chat_outlined, size: 24),
+            icon: const Icone(Ic.chatOutlined, size: 24),
             label: _surUneLigne(context.t('whatsapp')),
           ),
         ),
@@ -374,7 +375,7 @@ class LigneReputation extends StatelessWidget {
                 style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
           if (fiable)
             Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.verified_user_outlined, size: 18, color: Couleurs.vert),
+              const Icone(Ic.verifiedUserOutlined, size: 18, color: Couleurs.vert),
               const SizedBox(width: 4),
               Text(context.t('vendeur_fiable'),
                   style: const TextStyle(fontSize: 15, color: Couleurs.vert, fontWeight: FontWeight.w700)),
@@ -408,7 +409,7 @@ class BoutonEnvoyerClient extends StatelessWidget {
         });
         if (context.mounted) annoncer(context, message);
       },
-      icon: const Icon(Icons.directions_walk),
+      icon: const Icone(Ic.directionsWalk),
       label: Text(context.t('envoyer_client')),
     );
   }
@@ -477,7 +478,7 @@ class PhotoArticle extends StatelessWidget {
                 image: image,
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) =>
-                    const Center(child: Icon(Icons.broken_image_outlined, color: Colors.white54, size: 96)),
+                    const Center(child: Icone(Ic.brokenImageOutlined, color: Colors.white54, size: 96)),
               ),
             ),
           ),
@@ -494,7 +495,7 @@ class PhotoArticle extends StatelessWidget {
                     minimumSize: const Size(0, 56),
                   ),
                   onPressed: () => Navigator.pop(contexte),
-                  icon: const Icon(Icons.close, size: 28),
+                  icon: const Icone(Ic.close, size: 28),
                   label: Text(contexte.t('fermer'), style: const TextStyle(fontSize: 18)),
                 ),
               ),
@@ -522,5 +523,5 @@ class _SansPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const ColoredBox(color: Color(0xFFF1E7D3), child: Icon(Icons.image_outlined, color: Couleurs.gris));
+      const ColoredBox(color: Color(0xFFF1E7D3), child: Icone(Ic.imageOutlined, color: Couleurs.gris));
 }
