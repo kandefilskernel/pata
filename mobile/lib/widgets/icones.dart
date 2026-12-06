@@ -37,6 +37,7 @@ abstract final class Ic {
   static const Ico lockClockOutlined = PapIcons.strokeRoundedLock;
   static const Ico cloudUploadOutlined = PapIcons.strokeRoundedCloudUpload;
   static const Ico cloudOff = PapIcons.strokeRoundedWifiDisconnected01;
+  static const Ico refresh = PapIcons.strokeRoundedRefresh;
   static const Ico stop = PapIcons.strokeRoundedStopCircle;
   static const Ico starRounded = PapIcons.strokeRoundedStar;
 

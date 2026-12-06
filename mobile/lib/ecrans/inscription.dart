@@ -26,6 +26,9 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
   final _emplacement = TextEditingController();
   final _code = TextEditingController();
   List<Map<String, dynamic>> _marches = [];
+  /// Pourquoi la liste des marchés est vide : null = chargée (ou en cours), sinon la clé du message.
+  String? _problemeMarches;
+  bool _chargementMarches = true;
   String? _marcheId;
   bool _etapeCode = false;
   bool _occupe = false;
@@ -47,12 +50,27 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
       _categorie.text.trim().isNotEmpty &&
       _emplacement.text.trim().isNotEmpty;
 
+  /// Sans marché, le menu « Choisir mon marché » reste grisé : on dit pourquoi et on propose de réessayer.
   Future<void> _chargerMarches() async {
+    setState(() {
+      _chargementMarches = true;
+      _problemeMarches = null;
+    });
+    String? probleme;
     try {
-      final marches = await context.read<ApiClient>().get('/marches') as List<dynamic>;
-      if (mounted) setState(() => _marches = marches.cast<Map<String, dynamic>>());
+      final marches = (await context.read<ApiClient>().get('/marches') as List<dynamic>).cast<Map<String, dynamic>>();
+      if (mounted) setState(() => _marches = marches);
+      if (marches.isEmpty) probleme = 'marches_vides';
     } on HorsLigneException {
-      if (mounted) annoncer(context, texte(context.read<Session>().langue, 'hors_ligne'));
+      probleme = 'marches_hors_ligne';
+    } catch (_) {
+      probleme = 'marches_erreur';
+    }
+    if (mounted) {
+      setState(() {
+        _chargementMarches = false;
+        _problemeMarches = probleme;
+      });
     }
   }
 
@@ -201,7 +219,10 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
       DropdownButtonFormField<String>(
         initialValue: _marcheId,
         isExpanded: true,
-        hint: Text(context.t('choisir_marche'), style: const TextStyle(fontSize: 18)),
+        hint: Text(
+          context.t(_chargementMarches ? 'marches_chargement' : 'choisir_marche'),
+          style: const TextStyle(fontSize: 18),
+        ),
         items: [
           for (final m in _marches)
             DropdownMenuItem(
@@ -212,6 +233,35 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
         onChanged: (v) => setState(() => _marcheId = v),
         validator: requis,
       ),
+      if (_problemeMarches != null) ...[
+        const SizedBox(height: 10),
+        Carte(
+          couleur: Couleurs.orangeClair,
+          bordure: Couleurs.orange,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icone(
+                    _problemeMarches == 'marches_hors_ligne' ? Ic.cloudOff : Ic.warningAmberRounded,
+                    size: 32,
+                    color: Couleurs.orange,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(context.t(_problemeMarches!), style: const TextStyle(fontSize: 17))),
+                ],
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _chargementMarches ? null : _chargerMarches,
+                icon: const Icone(Ic.refresh),
+                label: Text(context.t('reessayer')),
+              ),
+            ],
+          ),
+        ),
+      ],
       _etiquette(context.t('ce_que_je_vends')),
       TextFormField(
         controller: _categorie,
