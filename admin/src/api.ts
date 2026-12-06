@@ -3,6 +3,9 @@
 const BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 const CLE_JETON = 'pata-admin-jeton';
 
+const SERVEUR_INJOIGNABLE =
+  'Le serveur Pata ne répond pas. En développement, lancez-le dans backend avec « npm run start:dev » (port 3100), puis réessayez.';
+
 export class ErreurApi extends Error {
   constructor(
     message: string,
@@ -36,23 +39,38 @@ export function avecParametres(chemin: string, parametres: Parametres = {}): str
 
 export async function api<T>(chemin: string, { methode = 'GET', corps }: { methode?: string; corps?: unknown } = {}): Promise<T> {
   const j = jeton.lire();
-  const reponse = await fetch(BASE + chemin, {
-    method: methode,
-    headers: {
-      ...(corps !== undefined ? { 'content-type': 'application/json' } : {}),
-      ...(j ? { authorization: `Bearer ${j}` } : {}),
-    },
-    body: corps !== undefined ? JSON.stringify(corps) : undefined,
-  });
+  let reponse: Response;
+  try {
+    reponse = await fetch(BASE + chemin, {
+      method: methode,
+      headers: {
+        ...(corps !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...(j ? { authorization: `Bearer ${j}` } : {}),
+      },
+      body: corps !== undefined ? JSON.stringify(corps) : undefined,
+    });
+  } catch {
+    throw new ErreurApi(SERVEUR_INJOIGNABLE, 0);
+  }
   if (reponse.status === 401 && j) {
     jeton.effacer();
     surDeconnexion();
   }
   const texte = await reponse.text();
-  const donnees = texte ? JSON.parse(texte) : null;
+  let donnees: { message?: string | string[] } | null = null;
+  try {
+    donnees = texte ? JSON.parse(texte) : null;
+  } catch {
+    // Pas du JSON : une page d'erreur d'un relais (proxy, équilibreur), pas une réponse du serveur Pata.
+  }
   if (!reponse.ok) {
+    // 502, 503, 504 sans message : le relais n'a pas pu joindre le serveur Pata.
+    if (!donnees?.message && [502, 503, 504].includes(reponse.status)) throw new ErreurApi(SERVEUR_INJOIGNABLE, reponse.status);
     const message = donnees?.message;
-    throw new ErreurApi(Array.isArray(message) ? message.join(', ') : message || 'Un problème est survenu.', reponse.status);
+    throw new ErreurApi(
+      Array.isArray(message) ? message.join(', ') : message || `Un problème est survenu (erreur ${reponse.status}).`,
+      reponse.status,
+    );
   }
   return donnees as T;
 }
