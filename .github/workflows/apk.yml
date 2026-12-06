@@ -1,0 +1,56 @@
+# Construit l'APK Android sur GitHub et le dépose dans les « Artifacts » de l'exécution.
+# - Adresse en https:// → APK de publication (signé avec la clé de debug tant qu'il n'y a pas de key.properties).
+# - Adresse en http://  → APK de test (debug) : le téléphone doit joindre cette adresse (même Wi-Fi).
+name: APK Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: Adresse du serveur Pata (https://… pour la publication)
+        required: true
+        default: http://10.62.42.131:3100
+  push:
+    paths:
+      - mobile/**
+      - .github/workflows/apk.yml
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      API_URL: ${{ inputs.api_url || 'http://10.62.42.131:3100' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.0
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Construire l'APK
+        run: |
+          if [[ "$API_URL" == https://* ]]; then
+            flutter build apk --release --dart-define=API_URL="$API_URL"
+            cp build/app/outputs/flutter-apk/app-release.apk pata.apk
+          else
+            flutter build apk --debug --dart-define=API_URL="$API_URL"
+            cp build/app/outputs/flutter-apk/app-debug.apk pata.apk
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pata-apk
+          path: mobile/pata.apk
+          retention-days: 30
