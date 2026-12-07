@@ -10,7 +10,8 @@ import '../widgets/elements.dart';
 import '../widgets/icones.dart';
 
 /// Écran « Inscription » de la maquette : langue, téléphone, nom, marché, ce que je vends, emplacement.
-/// Après « Continuer », le code SMS vérifie le numéro (section 11).
+/// D'abord le numéro, vérifié par code SMS (section 11) : un compte qui existe arrive directement à
+/// l'accueil. Un nouveau numéro revient ensuite ici pour nom, marché, ce que je vends, emplacement.
 class InscriptionEcran extends StatefulWidget {
   const InscriptionEcran({super.key});
 
@@ -135,7 +136,11 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
                   titre: context.t('code_sms'),
                   sousTitre: context.t('code_envoye', {'telephone': _telephone.text}),
                 )
-              : EnTeteVert(icone: Ic.storefrontOutlined, titre: context.t('bienvenue'), sousTitre: context.t('slogan')),
+              : EnTeteVert(
+                  image: Image.asset('assets/logo.png', width: 96, height: 96, semanticLabel: 'Pata Leo'),
+                  titre: context.t('bienvenue'),
+                  sousTitre: context.t('slogan'),
+                ),
           Expanded(
             child: SafeArea(top: false, child: _etapeCode ? _ecranCode(context) : _ecranFormulaire(context)),
           ),
@@ -193,7 +198,9 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
                   : null,
             ),
           ],
-          if (!_reconnexion(session)) ..._champsProfil(context, requis),
+          // D'abord le numéro seul : un numéro déjà inscrit entre avec son code, sans rien ressaisir.
+          // Nom, marché… ne sont demandés qu'après le code, et seulement si le profil n'est pas complet.
+          if (session.connecte) ..._champsProfil(context, requis),
           const SizedBox(height: 28),
           FilledButton(
             onPressed: _occupe ? null : _continuer,

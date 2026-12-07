@@ -189,4 +189,6 @@ if __name__ == '__main__':
     masquable(192).save(web / 'icons/Icon-maskable-192.png')
     masquable(512).save(web / 'icons/Icon-maskable-512.png')
     logo().save(mobile / 'design/logo.png')
+    (mobile / 'assets').mkdir(exist_ok=True)
+    icone(288).save(mobile / 'assets/logo.png')  # écran Bienvenue : 96 px à l'écran, net jusqu'à 3x
     print('Icones et logo refaits.')

@@ -145,10 +145,13 @@ class TitreSection extends StatelessWidget {
 
 /// Bandeau vert en haut des écrans sans barre (inscription, code SMS) : titre en grand, une ligne dessous.
 class EnTeteVert extends StatelessWidget {
-  const EnTeteVert({super.key, required this.titre, this.sousTitre, this.icone});
+  const EnTeteVert({super.key, required this.titre, this.sousTitre, this.icone, this.image});
   final String titre;
   final String? sousTitre;
   final Ico? icone;
+
+  /// Une image à la place de l'icône (le logo, sur l'écran Bienvenue).
+  final Widget? image;
 
   @override
   Widget build(BuildContext context) {
@@ -168,7 +171,10 @@ class EnTeteVert extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 26),
           child: Row(
             children: [
-              if (icone != null) ...[
+              if (image != null) ...[
+                image!,
+                const SizedBox(width: 16),
+              ] else if (icone != null) ...[
                 Container(
                   width: 60,
                   height: 60,
