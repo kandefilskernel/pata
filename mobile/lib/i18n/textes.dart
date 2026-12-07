@@ -414,6 +414,13 @@ const Map<String, Map<String, String>> _textes = {
     'fiabilite_rejetes': ', {n} paiement(s) refusé(s)',
     'fiabilite_nouveau': 'Nouveau : pas encore d’historique',
     'fermer': 'Fermer',
+    // Un collègue m'envoie un client : grande alerte qui fait vibrer le téléphone.
+    'client_arrive': 'Un client arrive !',
+    'client_envoye_par': '{nom} vous envoie un client.',
+    'client_envoye_pour': '{nom} vous envoie un client pour {produit}.',
+    'et_autres_clients': 'Et {n} autre(s) client(s) envoyé(s).',
+    'voir_client': 'Voir',
+    'j_ai_vu': 'J’ai vu',
     // Messages de l'équipe Pata et signalements
     'annonce_equipe': 'Message de l’équipe Pata Leo',
     'avertissement_equipe': 'Avertissement de l’équipe Pata Leo',

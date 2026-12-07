@@ -9,6 +9,7 @@ import '../etat/session.dart';
 import '../etat/stock_etat.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
+import '../widgets/alerte_client.dart';
 import '../widgets/elements.dart';
 import 'caisse.dart';
 import 'carnet.dart';
@@ -152,74 +153,78 @@ class _AccueilEcranState extends State<AccueilEcran> {
       ),
     ];
 
-    return Scaffold(
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          _EnTete(
-            nom: session.nom,
-            reseauActif: session.reseauActif,
-            changerReseau: session.changerReseau,
-            ouvrirProfil: () => _ouvrir(const ProfilEcran()),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                GrosBouton(
-                  couleur: Couleurs.vert,
-                  icone: Ic.inventory2Outlined,
-                  texte: context.t('mon_stock'),
-                  onTap: () => _ouvrir(const MonStockEcran()),
-                ),
-                const SizedBox(height: 16),
-                GrosBouton(
-                  couleur: Couleurs.orange,
-                  couleurTexte: Couleurs.texte,
-                  icone: Ic.search,
-                  texte: context.t('client_cherche'),
-                  onTap: () => _ouvrir(const ClientChercheEcran()),
-                ),
-                const SizedBox(height: 16),
-                GrosBouton(
-                  couleur: Couleurs.bleu,
-                  icone: Ic.shareOutlined,
-                  texte: context.t('mon_reseau'),
-                  onTap: () => _ouvrir(const MonReseauEcran()),
-                ),
-                if (_redirigesAujourdhui != null) ...[
+    // Un collègue m'envoie un client : le téléphone vibre (voir AlerteClientEnvoye).
+    return AlerteClientEnvoye(
+      voir: () => _ouvrir(const MessagesEcran()),
+      child: Scaffold(
+        body: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            _EnTete(
+              nom: session.nom,
+              reseauActif: session.reseauActif,
+              changerReseau: session.changerReseau,
+              ouvrirProfil: () => _ouvrir(const ProfilEcran()),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GrosBouton(
+                    couleur: Couleurs.vert,
+                    icone: Ic.inventory2Outlined,
+                    texte: context.t('mon_stock'),
+                    onTap: () => _ouvrir(const MonStockEcran()),
+                  ),
                   const SizedBox(height: 16),
-                  _ResumeDuJour(nombre: _redirigesAujourdhui!),
-                ],
-                const SizedBox(height: 22),
-                // Deux tuiles par ligne, de même hauteur.
-                for (var i = 0; i < tuiles.length; i += 2) ...[
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                  GrosBouton(
+                    couleur: Couleurs.orange,
+                    couleurTexte: Couleurs.texte,
+                    icone: Ic.search,
+                    texte: context.t('client_cherche'),
+                    onTap: () => _ouvrir(const ClientChercheEcran()),
+                  ),
+                  const SizedBox(height: 16),
+                  GrosBouton(
+                    couleur: Couleurs.bleu,
+                    icone: Ic.shareOutlined,
+                    texte: context.t('mon_reseau'),
+                    onTap: () => _ouvrir(const MonReseauEcran()),
+                  ),
+                  if (_redirigesAujourdhui != null) ...[
+                    const SizedBox(height: 16),
+                    _ResumeDuJour(nombre: _redirigesAujourdhui!),
+                  ],
+                  const SizedBox(height: 22),
+                  // Deux tuiles par ligne, de même hauteur.
+                  for (var i = 0; i < tuiles.length; i += 2) ...[
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: tuiles[i]),
+                          const SizedBox(width: 14),
+                          Expanded(child: i + 1 < tuiles.length ? tuiles[i + 1] : const SizedBox()),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  if (enAttente > 0)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Expanded(child: tuiles[i]),
-                        const SizedBox(width: 14),
-                        Expanded(child: i + 1 < tuiles.length ? tuiles[i + 1] : const SizedBox()),
+                        const Icone(Ic.cloudUploadOutlined, color: Couleurs.gris),
+                        const SizedBox(width: 8),
+                        Text(context.t('en_attente', {'n': enAttente}), style: const TextStyle(color: Couleurs.gris)),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 14),
                 ],
-                if (enAttente > 0)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icone(Ic.cloudUploadOutlined, color: Couleurs.gris),
-                      const SizedBox(width: 8),
-                      Text(context.t('en_attente', {'n': enAttente}), style: const TextStyle(color: Couleurs.gris)),
-                    ],
-                  ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -260,8 +265,10 @@ class _EnTete extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(context.t('bonjour', {'nom': nom}),
-                        style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
+                    child: Text(
+                      context.t('bonjour', {'nom': nom}),
+                      style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white),
+                    ),
                   ),
                   Material(
                     color: Colors.white.withValues(alpha: 0.16),
@@ -276,8 +283,10 @@ class _EnTete extends StatelessWidget {
                           children: [
                             const Icone(Ic.personOutline, size: 24, color: Colors.white),
                             const SizedBox(width: 6),
-                            Text(context.t('profil'),
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+                            Text(
+                              context.t('profil'),
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
+                            ),
                           ],
                         ),
                       ),
@@ -364,7 +373,10 @@ class _ResumeDuJour extends StatelessWidget {
           Icone(Ic.directionsWalk, size: 28, color: couleur),
           const SizedBox(width: 10),
           Flexible(
-            child: Text(texteResume, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: couleur)),
+            child: Text(
+              texteResume,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: couleur),
+            ),
           ),
         ],
       ),
@@ -389,18 +401,28 @@ class _CarteReseau extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
           child: Row(
             children: [
-              Icone(actif ? Ic.wifiTethering : Ic.wifiTetheringOff,
-                  size: 30, color: actif ? Colors.white : Couleurs.gris),
+              Icone(
+                actif ? Ic.wifiTethering : Ic.wifiTetheringOff,
+                size: 30,
+                color: actif ? Colors.white : Couleurs.gris,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(context.t(actif ? 'reseau_active' : 'reseau_desactive'),
-                        style: TextStyle(
-                            fontSize: 19, fontWeight: FontWeight.w800, color: actif ? Colors.white : Couleurs.texte)),
-                    Text(context.t(actif ? 'reseau_on' : 'reseau_off'),
-                        style: TextStyle(fontSize: 15, color: actif ? Colors.white70 : Couleurs.gris)),
+                    Text(
+                      context.t(actif ? 'reseau_active' : 'reseau_desactive'),
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        color: actif ? Colors.white : Couleurs.texte,
+                      ),
+                    ),
+                    Text(
+                      context.t(actif ? 'reseau_on' : 'reseau_off'),
+                      style: TextStyle(fontSize: 15, color: actif ? Colors.white70 : Couleurs.gris),
+                    ),
                   ],
                 ),
               ),

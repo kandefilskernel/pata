@@ -1,7 +1,8 @@
 import { Controller, Get, HttpCode, NotFoundException, Param, Post } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Database } from '../db/database.js';
 import {
@@ -172,6 +173,35 @@ export class NotificationsController {
         })(),
       };
     });
+  }
+
+  /**
+   * Clients qu'un collègue vient de m'envoyer (moins de 10 minutes, message pas encore lu, vente pas
+   * encore confirmée). L'application le demande toutes les 15 secondes pour faire vibrer le téléphone :
+   * la réponse reste minuscule (la data coûte cher), le plus souvent une liste vide.
+   */
+  @Get('clients-envoyes')
+  async clientsEnvoyes(@CurrentUser() moi: Vendeur) {
+    const source = alias(vendeurs, 'source');
+    const lignes = await this.db
+      .select({ id: notifications.id, nom: source.nom, emplacement: source.emplacement, produit: produits.nom })
+      .from(notifications)
+      .innerJoin(recommandations, eq(recommandations.id, notifications.recommandationId))
+      .innerJoin(source, eq(source.id, recommandations.vendeurSourceId))
+      .leftJoin(demandes, eq(demandes.id, recommandations.demandeId))
+      .leftJoin(produits, eq(produits.id, demandes.produitId))
+      .where(
+        and(
+          eq(notifications.vendeurId, moi.id),
+          eq(notifications.type, 'recommandation'),
+          eq(notifications.lue, false),
+          isNull(recommandations.confirmee),
+          gt(notifications.creeLe, sql`now() - interval '10 minutes'`),
+        ),
+      )
+      .orderBy(desc(notifications.creeLe))
+      .limit(5);
+    return lignes;
   }
 
   @Post(':id/lue')
