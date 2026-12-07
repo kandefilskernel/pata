@@ -31,6 +31,7 @@ import {
   type TravailAnnonce,
   type TravailCommande,
   type TravailLikelemba,
+  type TravailInfoLikelemba,
   type TravailPaiementLikelemba,
   type TravailDiffusion,
   type TravailPenurie,
@@ -87,6 +88,8 @@ export class DiffusionProcessor extends WorkerHost {
         return this.likelemba(job.data as TravailLikelemba);
       case MESSAGE.paiementLikelemba:
         return this.paiementLikelemba(job.data as TravailPaiementLikelemba);
+      case MESSAGE.infoLikelemba:
+        return this.infoLikelemba(job.data as TravailInfoLikelemba, new Date(job.timestamp));
     }
   }
 
@@ -447,6 +450,32 @@ export class DiffusionProcessor extends WorkerHost {
       corps: `${argent(likelemba.montant, likelemba.devise)} par tour. Touchez pour voir votre tour.`,
       donnees: { type: 'likelemba', likelembaId },
     });
+  }
+
+  /** Message court à quelques membres d'une likelemba, gardé dans leurs messages (avec le texte). */
+  private async infoLikelemba(
+    { likelembaId, vendeurIds, titre, corps }: TravailInfoLikelemba,
+    depuis: Date,
+  ): Promise<void> {
+    if (vendeurIds.length === 0) return;
+    const deja = await this.db
+      .select({ vendeurId: notifications.vendeurId })
+      .from(notifications)
+      // Un réessai de ce même travail ne prévient pas deux fois.
+      .where(
+        and(
+          eq(notifications.likelembaId, likelembaId),
+          eq(notifications.detail, titre),
+          gte(notifications.creeLe, depuis),
+        ),
+      );
+    const nouveaux = vendeurIds.filter((id) => !deja.some((d) => d.vendeurId === id));
+    if (nouveaux.length === 0) return;
+    await this.db
+      .insert(notifications)
+      .values(nouveaux.map((vendeurId) => ({ vendeurId, type: 'likelemba' as const, likelembaId, detail: titre })));
+    const destinataires = await this.db.select().from(vendeurs).where(inArray(vendeurs.id, nouveaux));
+    await this.alertes.prevenir(destinataires, { titre, corps, donnees: { type: 'likelemba', likelembaId } });
   }
 
   /**

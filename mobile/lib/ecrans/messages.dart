@@ -207,8 +207,10 @@ class _CarteMessage extends StatelessWidget {
           onTap: () => ouvrir(const CarnetEcran(ongletLikelemba: true)),
           child: _Ligne(
             titre: context.t('likelemba_message', {'nom': likelemba['nom']}),
-            sousTitre: '${fc(likelemba['montant'] as int)} ${context.t('par_${likelemba['frequence']}')} · '
-                '${context.t('likelemba_message_sous')}',
+            // Le texte précis quand il y en a un (« Demain : 5 000 FC pour Mama Rose », échange de tour…).
+            sousTitre: message['detail'] as String? ??
+                '${fc(likelemba['montant'] as int)} ${context.t('par_${likelemba['frequence']}')} · '
+                    '${context.t('likelemba_message_sous')}',
             suite: const Icone(Ic.chevronRight, color: Couleurs.gris),
           ),
         );

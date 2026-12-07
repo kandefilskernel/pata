@@ -1,0 +1,1284 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "40007ddf-846d-4f15-8af3-b8075db3ab22",
+  "prevIds": [
+    "8336567c-958a-4d2b-abb7-6a7b07fa88df"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "statut_echange"
+      ],
+      "writes": [
+        "s|enum|public.statut_echange",
+        "n|enum|public.statut_echange",
+        "e|enum|public.statut_echange",
+        "n|type|public.statut_echange"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "echanges_tour"
+      ],
+      "writes": [
+        "s|tbl|public.echanges_tour",
+        "n|tbl|public.echanges_tour",
+        "e|tbl|public.echanges_tour",
+        "n|rel|public.echanges_tour",
+        "n|type|public.echanges_tour",
+        "n|rel|public.echanges_tour_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.statut_echange"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "remplacements_likelemba"
+      ],
+      "writes": [
+        "s|tbl|public.remplacements_likelemba",
+        "n|tbl|public.remplacements_likelemba",
+        "e|tbl|public.remplacements_likelemba",
+        "n|rel|public.remplacements_likelemba",
+        "n|type|public.remplacements_likelemba",
+        "n|rel|public.remplacements_likelemba_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "sorties_caisse_sociale"
+      ],
+      "writes": [
+        "s|tbl|public.sorties_caisse_sociale",
+        "n|tbl|public.sorties_caisse_sociale",
+        "e|tbl|public.sorties_caisse_sociale",
+        "n|rel|public.sorties_caisse_sociale",
+        "n|type|public.sorties_caisse_sociale",
+        "n|rel|public.sorties_caisse_sociale_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "likelembas",
+        "ordre_tire"
+      ],
+      "writes": [
+        "s|col|public.likelembas.ordre_tire",
+        "n|col|public.likelembas.ordre_tire",
+        "e|col|public.likelembas.ordre_tire"
+      ],
+      "reads": [
+        "n|tbl|public.likelembas",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "likelembas",
+        "amende_par_jour"
+      ],
+      "writes": [
+        "s|col|public.likelembas.amende_par_jour",
+        "n|col|public.likelembas.amende_par_jour",
+        "e|col|public.likelembas.amende_par_jour"
+      ],
+      "reads": [
+        "n|tbl|public.likelembas",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "likelembas",
+        "caisse_sociale"
+      ],
+      "writes": [
+        "s|col|public.likelembas.caisse_sociale",
+        "n|col|public.likelembas.caisse_sociale",
+        "e|col|public.likelembas.caisse_sociale"
+      ],
+      "reads": [
+        "n|tbl|public.likelembas",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "likelembas",
+        "precedente_id"
+      ],
+      "writes": [
+        "s|col|public.likelembas.precedente_id",
+        "n|col|public.likelembas.precedente_id",
+        "e|col|public.likelembas.precedente_id"
+      ],
+      "reads": [
+        "n|tbl|public.likelembas",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "likelembas",
+        "cycle"
+      ],
+      "writes": [
+        "s|col|public.likelembas.cycle",
+        "n|col|public.likelembas.cycle",
+        "e|col|public.likelembas.cycle"
+      ],
+      "reads": [
+        "n|tbl|public.likelembas",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "notifications",
+        "detail"
+      ],
+      "writes": [
+        "s|col|public.notifications.detail",
+        "n|col|public.notifications.detail",
+        "e|col|public.notifications.detail"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "echanges_tour",
+        "echanges_tour_likelemba_idx"
+      ],
+      "writes": [
+        "s|idx|public.echanges_tour_likelemba_idx",
+        "n|idx|public.echanges_tour_likelemba_idx",
+        "e|idx|public.echanges_tour_likelemba_idx",
+        "n|rel|public.echanges_tour_likelemba_idx"
+      ],
+      "reads": [
+        "n|tbl|public.echanges_tour",
+        "n|sch|public",
+        "n|col|public.echanges_tour.likelemba_id",
+        "n|col|public.echanges_tour.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "remplacements_likelemba",
+        "remplacements_likelemba_likelemba_idx"
+      ],
+      "writes": [
+        "s|idx|public.remplacements_likelemba_likelemba_idx",
+        "n|idx|public.remplacements_likelemba_likelemba_idx",
+        "e|idx|public.remplacements_likelemba_likelemba_idx",
+        "n|rel|public.remplacements_likelemba_likelemba_idx"
+      ],
+      "reads": [
+        "n|tbl|public.remplacements_likelemba",
+        "n|sch|public",
+        "n|col|public.remplacements_likelemba.likelemba_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sorties_caisse_sociale",
+        "sorties_caisse_sociale_likelemba_idx"
+      ],
+      "writes": [
+        "s|idx|public.sorties_caisse_sociale_likelemba_idx",
+        "n|idx|public.sorties_caisse_sociale_likelemba_idx",
+        "e|idx|public.sorties_caisse_sociale_likelemba_idx",
+        "n|rel|public.sorties_caisse_sociale_likelemba_idx"
+      ],
+      "reads": [
+        "n|tbl|public.sorties_caisse_sociale",
+        "n|sch|public",
+        "n|col|public.sorties_caisse_sociale.likelemba_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "echanges_tour"
+      ],
+      "writes": [
+        "s|fk|public.echanges_tour.echanges_tour_likelemba_id_likelembas_id_fkey",
+        "n|fk|public.echanges_tour.echanges_tour_likelemba_id_likelembas_id_fkey",
+        "e|fk|public.echanges_tour.echanges_tour_likelemba_id_likelembas_id_fkey",
+        "n|con|public.echanges_tour.echanges_tour_likelemba_id_likelembas_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.echanges_tour",
+        "n|sch|public",
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|col|public.echanges_tour.likelemba_id",
+        "n|col|public.likelembas.id",
+        "e|uniqueness|public.likelembas.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "echanges_tour"
+      ],
+      "writes": [
+        "s|fk|public.echanges_tour.echanges_tour_demandeur_id_vendeurs_id_fkey",
+        "n|fk|public.echanges_tour.echanges_tour_demandeur_id_vendeurs_id_fkey",
+        "e|fk|public.echanges_tour.echanges_tour_demandeur_id_vendeurs_id_fkey",
+        "n|con|public.echanges_tour.echanges_tour_demandeur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.echanges_tour",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.echanges_tour.demandeur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "echanges_tour"
+      ],
+      "writes": [
+        "s|fk|public.echanges_tour.echanges_tour_autre_id_vendeurs_id_fkey",
+        "n|fk|public.echanges_tour.echanges_tour_autre_id_vendeurs_id_fkey",
+        "e|fk|public.echanges_tour.echanges_tour_autre_id_vendeurs_id_fkey",
+        "n|con|public.echanges_tour.echanges_tour_autre_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.echanges_tour",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.echanges_tour.autre_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "likelembas"
+      ],
+      "writes": [
+        "s|fk|public.likelembas.likelembas_precedente_id_likelembas_id_fkey",
+        "n|fk|public.likelembas.likelembas_precedente_id_likelembas_id_fkey",
+        "e|fk|public.likelembas.likelembas_precedente_id_likelembas_id_fkey",
+        "n|con|public.likelembas.likelembas_precedente_id_likelembas_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|col|public.likelembas.precedente_id",
+        "n|col|public.likelembas.id",
+        "e|uniqueness|public.likelembas.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "remplacements_likelemba"
+      ],
+      "writes": [
+        "s|fk|public.remplacements_likelemba.remplacements_likelemba_likelemba_id_likelembas_id_fkey",
+        "n|fk|public.remplacements_likelemba.remplacements_likelemba_likelemba_id_likelembas_id_fkey",
+        "e|fk|public.remplacements_likelemba.remplacements_likelemba_likelemba_id_likelembas_id_fkey",
+        "n|con|public.remplacements_likelemba.remplacements_likelemba_likelemba_id_likelembas_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.remplacements_likelemba",
+        "n|sch|public",
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|col|public.remplacements_likelemba.likelemba_id",
+        "n|col|public.likelembas.id",
+        "e|uniqueness|public.likelembas.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "remplacements_likelemba"
+      ],
+      "writes": [
+        "s|fk|public.remplacements_likelemba.remplacements_likelemba_sortant_id_vendeurs_id_fkey",
+        "n|fk|public.remplacements_likelemba.remplacements_likelemba_sortant_id_vendeurs_id_fkey",
+        "e|fk|public.remplacements_likelemba.remplacements_likelemba_sortant_id_vendeurs_id_fkey",
+        "n|con|public.remplacements_likelemba.remplacements_likelemba_sortant_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.remplacements_likelemba",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.remplacements_likelemba.sortant_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "remplacements_likelemba"
+      ],
+      "writes": [
+        "s|fk|public.remplacements_likelemba.remplacements_likelemba_remplacante_id_vendeurs_id_fkey",
+        "n|fk|public.remplacements_likelemba.remplacements_likelemba_remplacante_id_vendeurs_id_fkey",
+        "e|fk|public.remplacements_likelemba.remplacements_likelemba_remplacante_id_vendeurs_id_fkey",
+        "n|con|public.remplacements_likelemba.remplacements_likelemba_remplacante_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.remplacements_likelemba",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.remplacements_likelemba.remplacante_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sorties_caisse_sociale"
+      ],
+      "writes": [
+        "s|fk|public.sorties_caisse_sociale.sorties_caisse_sociale_likelemba_id_likelembas_id_fkey",
+        "n|fk|public.sorties_caisse_sociale.sorties_caisse_sociale_likelemba_id_likelembas_id_fkey",
+        "e|fk|public.sorties_caisse_sociale.sorties_caisse_sociale_likelemba_id_likelembas_id_fkey",
+        "n|con|public.sorties_caisse_sociale.sorties_caisse_sociale_likelemba_id_likelembas_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sorties_caisse_sociale",
+        "n|sch|public",
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|col|public.sorties_caisse_sociale.likelemba_id",
+        "n|col|public.likelembas.id",
+        "e|uniqueness|public.likelembas.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sorties_caisse_sociale"
+      ],
+      "writes": [
+        "s|fk|public.sorties_caisse_sociale.sorties_caisse_sociale_beneficiaire_id_vendeurs_id_fkey",
+        "n|fk|public.sorties_caisse_sociale.sorties_caisse_sociale_beneficiaire_id_vendeurs_id_fkey",
+        "e|fk|public.sorties_caisse_sociale.sorties_caisse_sociale_beneficiaire_id_vendeurs_id_fkey",
+        "n|con|public.sorties_caisse_sociale.sorties_caisse_sociale_beneficiaire_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sorties_caisse_sociale",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.sorties_caisse_sociale.beneficiaire_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "likelembas"
+      ],
+      "writes": [
+        "s|ck|public.likelembas.likelembas_amende_positive",
+        "n|ck|public.likelembas.likelembas_amende_positive",
+        "e|ck|public.likelembas.likelembas_amende_positive",
+        "n|con|public.likelembas.likelembas_amende_positive"
+      ],
+      "reads": [
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|col|public.likelembas.amende_par_jour"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "likelembas"
+      ],
+      "writes": [
+        "s|ck|public.likelembas.likelembas_caisse_positive",
+        "n|ck|public.likelembas.likelembas_caisse_positive",
+        "e|ck|public.likelembas.likelembas_caisse_positive",
+        "n|con|public.likelembas.likelembas_caisse_positive"
+      ],
+      "reads": [
+        "n|tbl|public.likelembas",
+        "n|sch|public",
+        "n|col|public.likelembas.caisse_sociale"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "echanges_tour",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "remplacements_likelemba",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sorties_caisse_sociale",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "statut_echange",
+        "values": [
+          "en_attente",
+          "accepte",
+          "refuse",
+          "annule"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "echanges_tour",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "echanges_tour",
+        "name": "likelemba_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "echanges_tour",
+        "name": "demandeur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "echanges_tour",
+        "name": "autre_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "echanges_tour",
+        "name": "motif",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "echanges_tour",
+        "name": "statut",
+        "type": "statut_echange",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'en_attente'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "echanges_tour",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "echanges_tour",
+        "name": "repondu_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "ordre_tire",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "amende_par_jour",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "caisse_sociale",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "precedente_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "cycle",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "detail",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remplacements_likelemba",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remplacements_likelemba",
+        "name": "likelemba_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remplacements_likelemba",
+        "name": "sortant_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remplacements_likelemba",
+        "name": "remplacante_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remplacements_likelemba",
+        "name": "ordre",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remplacements_likelemba",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sorties_caisse_sociale",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sorties_caisse_sociale",
+        "name": "likelemba_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sorties_caisse_sociale",
+        "name": "beneficiaire_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sorties_caisse_sociale",
+        "name": "montant",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sorties_caisse_sociale",
+        "name": "motif",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sorties_caisse_sociale",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "echanges_tour",
+        "name": "echanges_tour_likelemba_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "likelemba_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remplacements_likelemba",
+        "name": "remplacements_likelemba_likelemba_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "likelemba_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sorties_caisse_sociale",
+        "name": "sorties_caisse_sociale_likelemba_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "likelemba_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "echanges_tour",
+        "name": "echanges_tour_likelemba_id_likelembas_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "likelemba_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "likelembas",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "echanges_tour",
+        "name": "echanges_tour_demandeur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "demandeur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "echanges_tour",
+        "name": "echanges_tour_autre_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "autre_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "likelembas_precedente_id_likelembas_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "precedente_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "likelembas",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remplacements_likelemba",
+        "name": "remplacements_likelemba_likelemba_id_likelembas_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "likelemba_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "likelembas",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remplacements_likelemba",
+        "name": "remplacements_likelemba_sortant_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sortant_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remplacements_likelemba",
+        "name": "remplacements_likelemba_remplacante_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "remplacante_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sorties_caisse_sociale",
+        "name": "sorties_caisse_sociale_likelemba_id_likelembas_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "likelemba_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "likelembas",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sorties_caisse_sociale",
+        "name": "sorties_caisse_sociale_beneficiaire_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "beneficiaire_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "echanges_tour",
+        "name": "echanges_tour_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remplacements_likelemba",
+        "name": "remplacements_likelemba_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sorties_caisse_sociale",
+        "name": "sorties_caisse_sociale_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "likelembas_amende_positive",
+        "value": "\"amende_par_jour\" is null or \"amende_par_jour\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "likelembas",
+        "name": "likelembas_caisse_positive",
+        "value": "\"caisse_sociale\" is null or \"caisse_sociale\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sorties_caisse_sociale",
+        "name": "sorties_caisse_sociale_montant_positif",
+        "value": "\"montant\" > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

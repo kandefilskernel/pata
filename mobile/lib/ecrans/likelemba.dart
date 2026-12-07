@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../widgets/elements.dart';
 import '../widgets/voix.dart';
 import 'carnet.dart';
+import 'likelemba_plus.dart';
 import 'paiement_likelemba.dart';
 import '../widgets/icones.dart';
 
@@ -182,7 +183,11 @@ class _CarteLikelemba extends StatelessWidget {
           else if (jeDois)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(context.t('je_dois_cotiser', {'montant': argent(l['montant'] as int, l['devise'] as String?)}),
+              child: Text(
+                  context.t('je_dois_cotiser', {'montant': argent(l['montant'] as int, l['devise'] as String?)}) +
+                      (l['caisseSociale'] != null
+                          ? ' ${context.t('je_dois_caisse', {'montant': argent((l['caisseSociale'] as Map<String, dynamic>)['parTour'] as int, l['devise'] as String?)})}'
+                          : ''),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Couleurs.orange)),
             ),
           if (aConfirmer > 0)
@@ -461,6 +466,25 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
               if (l['organisatrice'] != null)
                 Text(context.t('organisee_par', {'nom': l['organisatrice']}),
                     style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
+              if (l['ordreTire'] == true || ((l['cycle'] as int?) ?? 1) > 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Row(
+                    children: [
+                      if (l['ordreTire'] == true) ...[
+                        const Icone(Ic.tirage, size: 20, color: Couleurs.gris),
+                        const SizedBox(width: 6),
+                        Text(context.t('ordre_tire'), style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
+                        const SizedBox(width: 14),
+                      ],
+                      if (((l['cycle'] as int?) ?? 1) > 1) ...[
+                        const Icone(Ic.nouveauCycle, size: 20, color: Couleurs.gris),
+                        const SizedBox(width: 6),
+                        Text(context.t('cycle_n', {'n': l['cycle']}), style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
+                      ],
+                    ],
+                  ),
+                ),
               const SizedBox(height: 10),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -514,7 +538,10 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                 GrandeTuile(
                   icone: Ic.payments,
                   texte: context.t('payer_ma_cotisation'),
-                  sousTexte: argent(l['montant'] as int, devise),
+                  sousTexte: argent(l['montant'] as int, devise) +
+                      (l['caisseSociale'] != null
+                          ? ' ${context.t('je_dois_caisse', {'montant': argent((l['caisseSociale'] as Map<String, dynamic>)['parTour'] as int, devise)})}'
+                          : ''),
                   couleur: Couleurs.orange,
                   choisie: !reglesAAccepter,
                   onTap: reglesAAccepter || _occupe ? null : () => _ouvrir(PayerCotisationEcran(likelemba: l)),
@@ -527,6 +554,28 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                   couleur: Couleurs.vert,
                   onTap: () => _ouvrir(RecevoirEspecesEcran(likelemba: l)),
                 ),
+              ],
+              // Échange de tour à accepter ou en attente, et ce qui a changé dans le groupe.
+              BlocEchanges(likelemba: l, moiId: moiId, occupe: _occupe, appeler: _appeler),
+              if (organisatrice && l['terminee'] == true) ...[
+                const SizedBox(height: 10),
+                GrandeTuile(
+                  icone: Ic.nouveauCycle,
+                  texte: context.t('nouveau_cycle'),
+                  sousTexte: context.t('nouveau_cycle_sous'),
+                  couleur: Couleurs.vert,
+                  choisie: true,
+                  onTap: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => NouvelleLikelembaEcran(precedente: l)),
+                    );
+                    if (context.mounted) Navigator.of(context).pop();
+                  },
+                ),
+              ],
+              if (l['caisseSociale'] != null) ...[
+                const SizedBox(height: 10),
+                CarteCaisseSociale(likelemba: l, occupe: _occupe, appeler: _appeler),
               ],
               if (moi != null) ...[
                 const SizedBox(height: 8),
@@ -659,6 +708,20 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                   surRetard: organisatrice && !_occupe ? (t) => _noter(m['id'] as String, t, true) : null,
                 ),
                 const SizedBox(height: 8),
+              ],
+              if (peutEchanger(l, moiId))
+                OutlinedButton.icon(
+                  onPressed: _occupe ? null : () => demanderEchange(context, l, moiId, _appeler),
+                  icon: const Icone(Ic.echanger),
+                  label: Text(context.t('echanger_mon_tour')),
+                ),
+              if (organisatrice && l['terminee'] != true) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _occupe ? null : () => remplacerMembre(context, l, moiId, _appeler),
+                  icon: const Icone(Ic.remplacer),
+                  label: Text(context.t('remplacer_membre')),
+                ),
               ],
               if (historique.isNotEmpty) ...[
                 const Etiquette('historique_paiements'),
@@ -802,6 +865,7 @@ class _LigneMembre extends StatelessWidget {
                         style: const TextStyle(fontSize: 14, color: Couleurs.gris)),
                     if (avecRegles && membre['reglesAcceptees'] != true)
                       Text(context.t('regles_pas_acceptees'), style: const TextStyle(fontSize: 14, color: Couleurs.orange)),
+                    LigneAmende(membre: membre, devise: devise),
                   ],
                 ),
               ),
@@ -903,22 +967,35 @@ String _fiabilite(BuildContext context, Map<String, dynamic>? f) {
 
 /// « Nouvelle likelemba » : nom, cotisation, rythme, premier jour, et les membres dans l'ordre des tours.
 class NouvelleLikelembaEcran extends StatefulWidget {
-  const NouvelleLikelembaEcran({super.key});
+  const NouvelleLikelembaEcran({super.key, this.precedente});
+
+  /// Nouveau cycle : la likelemba terminée dont on reprend le nom, la cotisation et les membres.
+  final Map<String, dynamic>? precedente;
 
   @override
   State<NouvelleLikelembaEcran> createState() => _NouvelleLikelembaEcranState();
 }
 
 class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
-  final _nom = TextEditingController();
-  final _montant = TextEditingController();
-  late final _regles = TextEditingController(text: texte(context.read<Session>().langue, 'regles_defaut'));
-  String _devise = 'CDF';
-  String _frequence = 'semaine';
+  late final Map<String, dynamic>? _avant = widget.precedente;
+  late final _nom = TextEditingController(text: _avant?['nom'] as String?);
+  late final _montant = TextEditingController(text: _avant == null ? null : '${_avant['montant']}');
+  late final _regles = TextEditingController(
+      text: _avant?['regles'] as String? ?? texte(context.read<Session>().langue, 'regles_defaut'));
+  late final _amende = TextEditingController(
+      text: _avant?['amendeParJour'] == null ? null : '${_avant!['amendeParJour']}');
+  late final _caisse = TextEditingController(
+      text: _avant?['caisseSociale'] == null ? null : '${(_avant!['caisseSociale'] as Map<String, dynamic>)['parTour']}');
+  late String _devise = _avant?['devise'] as String? ?? 'CDF';
+  late String _frequence = _avant?['frequence'] as String? ?? 'semaine';
+  late bool _tirage = _avant?['ordreTire'] == true;
   DateTime? _debut;
   List<Map<String, dynamic>>? _collegues;
   /// Les membres choisis, dans l'ordre des tours (l'ordre des touches).
-  final _ordre = <String>[];
+  late final _ordre = <String>[
+    // Nouveau cycle : les mêmes membres, dans l'ordre du cycle d'avant.
+    for (final m in ((_avant?['membres'] as List<dynamic>?) ?? const []).cast<Map<String, dynamic>>()) m['id'] as String,
+  ];
   bool _occupe = false;
 
   @override
@@ -970,6 +1047,10 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
         'frequence': _frequence,
         'debut': versJour(_debut!),
         'membres': _ordre,
+        'tirage': _tirage,
+        if ((int.tryParse(_amende.text) ?? 0) > 0) 'amendeParJour': int.parse(_amende.text),
+        if ((int.tryParse(_caisse.text) ?? 0) > 0) 'caisseSociale': int.parse(_caisse.text),
+        if (_avant != null) 'precedenteId': _avant['id'],
       });
       if (!mounted) return;
       annoncer(context, texte(session.langue, 'likelemba_creee'));
@@ -988,6 +1069,8 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
     _nom.dispose();
     _montant.dispose();
     _regles.dispose();
+    _amende.dispose();
+    _caisse.dispose();
     super.dispose();
   }
 
@@ -996,7 +1079,11 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
     final collegues = _collegues;
     final montant = int.tryParse(_montant.text) ?? 0;
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('nouvelle_likelemba').replaceFirst('+ ', ''))),
+      appBar: AppBar(
+        title: Text(_avant == null
+            ? context.t('nouvelle_likelemba').replaceFirst('+ ', '')
+            : '${context.t('nouveau_cycle')} · ${context.t('cycle_n', {'n': ((_avant['cycle'] as int?) ?? 1) + 1})}'),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
@@ -1058,6 +1145,11 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
                     onTap: () => _basculer(c['id'] as String),
                   ),
                 ),
+            if (_tirage && _ordre.length >= 2)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(context.t('ordre_sera_tire'), style: const TextStyle(fontSize: 16, color: Couleurs.vert)),
+              ),
             if (collegues != null && collegues.length < 2)
               Text(context.t('aucun_collegue'), style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
             if (_ordre.length >= 2 && montant > 0) ...[
@@ -1065,6 +1157,40 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
               Text(context.t('chaque_tour_recoit', {'montant': argent(montant * _ordre.length, _devise)}),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             ],
+            const Etiquette('options_likelemba'),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _tirage,
+              onChanged: (v) => setState(() => _tirage = v),
+              secondary: const Icone(Ic.tirage, size: 30, color: Couleurs.vert),
+              title: Text(context.t('tirage_au_sort'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              subtitle: Text(context.t('tirage_aide')),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _amende,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              style: const TextStyle(fontSize: 20),
+              decoration: InputDecoration(
+                labelText: context.t('amende_par_jour'),
+                prefixIcon: const Padding(padding: EdgeInsets.all(12), child: Icone(Ic.amende, color: Couleurs.rouge)),
+                suffixText: _devise == 'USD' ? r'$' : 'FC',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _caisse,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              style: const TextStyle(fontSize: 20),
+              decoration: InputDecoration(
+                labelText: context.t('caisse_par_tour'),
+                helperText: context.t('caisse_aide'),
+                prefixIcon: const Padding(padding: EdgeInsets.all(12), child: Icone(Ic.caisseSociale, color: Couleurs.rouge)),
+                suffixText: _devise == 'USD' ? r'$' : 'FC',
+              ),
+            ),
             const Etiquette('regles_groupe'),
             TextField(
               controller: _regles,

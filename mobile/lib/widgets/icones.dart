@@ -9,6 +9,13 @@ typedef Ico = List<List<dynamic>>;
 abstract final class Ic {
   // Navigation et gestes
   static const Ico check = PapIcons.strokeRoundedTick02;
+  // Likelemba : échanger son tour, tirage au sort, remplacer, caisse sociale, amende, nouveau cycle.
+  static const Ico echanger = PapIcons.strokeRoundedArrowDataTransferHorizontal;
+  static const Ico tirage = PapIcons.strokeRoundedDice;
+  static const Ico remplacer = PapIcons.strokeRoundedUserSwitch;
+  static const Ico caisseSociale = PapIcons.strokeRoundedFavouriteCircle;
+  static const Ico amende = PapIcons.strokeRoundedAlert02;
+  static const Ico nouveauCycle = PapIcons.strokeRoundedRepeat;
   static const Ico chevronRight = PapIcons.strokeRoundedArrowRight01;
   static const Ico chevronRightRounded = PapIcons.strokeRoundedArrowRight01;
   static const Ico arrowForwardRounded = PapIcons.strokeRoundedArrowRight02;

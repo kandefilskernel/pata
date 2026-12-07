@@ -7,7 +7,7 @@ import { and, asc, eq, gt, isNotNull, lt, lte, sql } from 'drizzle-orm';
 import type { Env } from '../config/env.js';
 import type { Database } from '../db/database.js';
 import { alias } from 'drizzle-orm/pg-core';
-import { position } from '../carnet/calendrier-likelemba.js';
+import { jourDuTour, position } from '../carnet/calendrier-likelemba.js';
 import { argent } from '../carnet/devise.js';
 import { jourLocal } from '../carnet/etat-credit.js';
 import {
@@ -169,9 +169,10 @@ export class TachesProcessor extends WorkerHost {
       });
     }
     const likelembasDuJour = await this.likelembasDuJour(aujourdhui);
-    if (dus.length + aRendre.length + likelembasDuJour > 0) {
+    const likelembasDemain = await this.likelembasDeDemain(aujourdhui);
+    if (dus.length + aRendre.length + likelembasDuJour + likelembasDemain > 0) {
       this.logger.log(
-        `Échéances du ${aujourdhui} : ${dus.length} vendeur(s) à payer, ${aRendre.length} prêt(s) à rendre, ${likelembasDuJour} likelemba(s)`,
+        `Échéances du ${aujourdhui} : ${dus.length} vendeur(s) à payer, ${aRendre.length} prêt(s) à rendre, ${likelembasDuJour} likelemba(s), ${likelembasDemain} rappel(s) pour demain`,
       );
     }
   }
@@ -212,7 +213,57 @@ export class TachesProcessor extends WorkerHost {
       });
       await this.alertes.prevenir(aCotiser, {
         titre: `Likelemba « ${l.nom} » : cotisez aujourd’hui`,
-        corps: `${argent(l.montant, l.devise)} pour ${beneficiaire.nom}`,
+        corps: `${argent(l.montant, l.devise)} pour ${beneficiaire.nom}${l.caisseSociale ? ` (+ ${argent(l.caisseSociale, l.devise)} caisse sociale)` : ''}`,
+        donnees,
+      });
+      total++;
+    }
+    return total;
+  }
+
+  /**
+   * La veille du jour de cotisation : « Demain : 5 000 FC pour Mama Rose », pour que chacun prépare
+   * l'argent, et « Demain c'est votre tour » à celle qui reçoit. Renvoie le nombre de likelembas concernées.
+   */
+  private async likelembasDeDemain(aujourdhui: string): Promise<number> {
+    const demain = jourDuTour(aujourdhui, 'jour', 2);
+    const liste = await this.db.select().from(likelembas).where(lte(likelembas.debut, demain));
+    let total = 0;
+    for (const l of liste) {
+      const membres = await this.db
+        .select({ ordre: membresLikelemba.ordre, vendeur: vendeurs })
+        .from(membresLikelemba)
+        .innerJoin(vendeurs, eq(vendeurs.id, membresLikelemba.vendeurId))
+        .where(eq(membresLikelemba.likelembaId, l.id));
+      const pos = position(l.debut, l.frequence, membres.length, demain);
+      if (pos.terminee || pos.tour === 0 || pos.jourTour !== demain) continue;
+      const beneficiaire = membres.find((m) => m.ordre === pos.tour)?.vendeur;
+      if (!beneficiaire) continue;
+      const payes = await this.db
+        .select({ vendeurId: cotisations.vendeurId })
+        .from(cotisations)
+        .where(and(eq(cotisations.likelembaId, l.id), eq(cotisations.tour, pos.tour)));
+      const aCotiser = membres
+        .map((m) => m.vendeur)
+        .filter((v) => v.id !== beneficiaire.id && !payes.some((p) => p.vendeurId === v.id));
+      // Avec la caisse sociale, chacun donne un peu plus à chaque tour (à l'organisatrice).
+      const caisse = l.caisseSociale ? ` (+ ${argent(l.caisseSociale, l.devise)} caisse sociale)` : '';
+      const pourCotiser = `Demain : ${argent(l.montant, l.devise)} pour ${beneficiaire.nom}${caisse}`;
+      const pourRecevoir = 'Demain c’est votre tour de recevoir';
+
+      await this.db.insert(notifications).values([
+        { vendeurId: beneficiaire.id, type: 'likelemba' as const, likelembaId: l.id, detail: pourRecevoir },
+        ...aCotiser.map((v) => ({ vendeurId: v.id, type: 'likelemba' as const, likelembaId: l.id, detail: pourCotiser })),
+      ]);
+      const donnees = { type: 'likelemba', likelembaId: l.id };
+      await this.alertes.prevenir([beneficiaire], {
+        titre: `Likelemba « ${l.nom} » : ${pourRecevoir.toLowerCase()}`,
+        corps: `Vous recevrez ${argent(l.montant * membres.length, l.devise)}`,
+        donnees,
+      });
+      await this.alertes.prevenir(aCotiser, {
+        titre: `Likelemba « ${l.nom} » : préparez votre cotisation`,
+        corps: pourCotiser,
         donnees,
       });
       total++;

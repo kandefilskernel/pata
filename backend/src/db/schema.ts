@@ -14,6 +14,7 @@
  */
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   date,
@@ -76,6 +77,8 @@ export const modePaiement = pgEnum('mode_paiement', ['mobile_money', 'especes'])
 export const statutPaiement = pgEnum('statut_paiement', ['declare', 'valide', 'conteste', 'rejete']);
 /** vente : argent qui entre ; achat : marchandise achetée ; depense : transport, taxe, repas… */
 export const typeCaisse = pgEnum('type_caisse', ['vente', 'achat', 'depense']);
+/** Échange de tours entre deux membres d'une likelemba : fait seulement si l'autre accepte. */
+export const statutEchange = pgEnum('statut_echange', ['en_attente', 'accepte', 'refuse', 'annule']);
 
 const creeLe = () => timestamp('cree_le', { withTimezone: true }).notNull().defaultNow();
 
@@ -198,6 +201,8 @@ export const notifications = pgTable(
     pretId: uuid('pret_id').references(() => prets.id, { onDelete: 'cascade' }),
     likelembaId: uuid('likelemba_id').references(() => likelembas.id, { onDelete: 'cascade' }),
     annonceId: uuid('annonce_id').references(() => annonces.id, { onDelete: 'cascade' }),
+    // Texte du message quand le type seul ne suffit pas (« Demain : 5 000 FC pour Mama Rose »).
+    detail: text(),
     lue: boolean().notNull().default(false),
     creeLe: creeLe(),
   },
@@ -412,9 +417,24 @@ export const likelembas = pgTable(
     frequence: frequenceLikelemba().notNull(),
     debut: date({ mode: 'string' }).notNull(), // jour du premier tour, heure de Lubumbashi
     regles: text(), // règles du groupe, acceptées par chaque membre avant de payer
+    // L'ordre des tours a été tiré au sort par le serveur (personne ne l'a choisi).
+    ordreTire: boolean('ordre_tire').notNull().default(false),
+    // Amende par jour de retard de cotisation, dans la devise du groupe (null : pas d'amende).
+    amendeParJour: integer('amende_par_jour'),
+    // Caisse sociale : montant en plus à chaque tour, gardé par l'organisatrice pour aider un membre
+    // (deuil, maladie). Pata ne touche jamais l'argent : il tient seulement le compte (null : pas de caisse).
+    caisseSociale: integer('caisse_sociale'),
+    // Nouveau cycle : la likelemba d'avant (mêmes membres, même montant) et le numéro du cycle.
+    precedenteId: uuid('precedente_id').references((): AnyPgColumn => likelembas.id, { onDelete: 'set null' }),
+    cycle: integer().notNull().default(1),
     creeLe: creeLe(),
   },
-  (t) => [index('likelembas_createur_idx').on(t.createurId), check('likelembas_montant_positif', sql`${t.montant} > 0`)],
+  (t) => [
+    index('likelembas_createur_idx').on(t.createurId),
+    check('likelembas_montant_positif', sql`${t.montant} > 0`),
+    check('likelembas_amende_positive', sql`${t.amendeParJour} is null or ${t.amendeParJour} > 0`),
+    check('likelembas_caisse_positive', sql`${t.caisseSociale} is null or ${t.caisseSociale} > 0`),
+  ],
 );
 
 /** Les membres, et l'ordre dans lequel ils reçoivent (1 = premier tour). */
@@ -499,6 +519,69 @@ export const paiementsLikelemba = pgTable(
     index('paiements_likelemba_payeur_idx').on(t.payeurId, t.creeLe),
     check('paiements_likelemba_montant_positif', sql`${t.montant} > 0`),
   ],
+);
+
+/** « Mama Rose demande à Mama Neema d'échanger leurs tours » : fait seulement si Mama Neema accepte. */
+export const echangesTour = pgTable(
+  'echanges_tour',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    likelembaId: uuid('likelemba_id')
+      .notNull()
+      .references(() => likelembas.id, { onDelete: 'cascade' }),
+    demandeurId: uuid('demandeur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    autreId: uuid('autre_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    motif: text(), // « maladie », « rentrée scolaire »… : dit au groupe pourquoi
+    statut: statutEchange().notNull().default('en_attente'),
+    creeLe: creeLe(),
+    reponduLe: timestamp('repondu_le', { withTimezone: true }),
+  },
+  (t) => [index('echanges_tour_likelemba_idx').on(t.likelembaId, t.creeLe)],
+);
+
+/** Argent sorti de la caisse sociale pour aider un membre : noté par l'organisatrice, vu de tous. */
+export const sortiesCaisseSociale = pgTable(
+  'sorties_caisse_sociale',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    likelembaId: uuid('likelemba_id')
+      .notNull()
+      .references(() => likelembas.id, { onDelete: 'cascade' }),
+    beneficiaireId: uuid('beneficiaire_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    montant: integer().notNull(),
+    motif: text().notNull(),
+    creeLe: creeLe(),
+  },
+  (t) => [
+    index('sorties_caisse_sociale_likelemba_idx').on(t.likelembaId),
+    check('sorties_caisse_sociale_montant_positif', sql`${t.montant} > 0`),
+  ],
+);
+
+/** Une maman quitte le groupe avant son tour, une remplaçante reprend sa place : gardé pour l'historique. */
+export const remplacementsLikelemba = pgTable(
+  'remplacements_likelemba',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    likelembaId: uuid('likelemba_id')
+      .notNull()
+      .references(() => likelembas.id, { onDelete: 'cascade' }),
+    sortantId: uuid('sortant_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    remplacanteId: uuid('remplacante_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    ordre: integer().notNull(),
+    creeLe: creeLe(),
+  },
+  (t) => [index('remplacements_likelemba_likelemba_idx').on(t.likelembaId)],
 );
 
 /** Petit cahier de caisse : ventes, achats et dépenses du jour, pour savoir ce qu'on a gagné. */
@@ -634,3 +717,4 @@ export type Role = (typeof role.enumValues)[number];
 export type Signalement = typeof signalements.$inferSelect;
 export type NiveauAdmin = (typeof niveauAdmin.enumValues)[number];
 export type EtatStock = (typeof etatStock.enumValues)[number];
+export type EchangeTour = typeof echangesTour.$inferSelect;

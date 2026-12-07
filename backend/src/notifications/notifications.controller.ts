@@ -152,6 +152,7 @@ export class NotificationsController {
         type: n.type,
         lue: n.lue,
         creeLe: n.creeLe,
+        detail: n.detail,
         demande: demande(n.demandeId ?? reco?.demandeId ?? null),
         reponse: rep ? { disponible: rep.disponible, vendeur: collegue(rep.vendeurId) } : null,
         recommandation: reco

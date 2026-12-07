@@ -35,7 +35,16 @@ export const MESSAGE = {
   likelemba: 'likelemba',
   /** Paiement de cotisation déclaré, validé, contesté ou rejeté */
   paiementLikelemba: 'paiement-likelemba',
+  /** Échange de tour, remplacement, caisse sociale : un message court à quelques membres */
+  infoLikelemba: 'info-likelemba',
 } as const;
+
+export interface TravailInfoLikelemba {
+  likelembaId: string;
+  vendeurIds: string[];
+  titre: string;
+  corps: string;
+}
 
 export interface TravailAnnonce {
   annonceId: string;

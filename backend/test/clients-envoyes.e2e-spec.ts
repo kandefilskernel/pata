@@ -69,7 +69,7 @@ beforeAll(async () => {
   await db.insert(produits).values({ id: ids.tomates, nom: 'Tomates' });
 
   process.env.DATABASE_URL = URL_TEST;
-  process.env.REDIS_URL = 'redis://localhost:6389/7'; // pas les files du serveur de développement
+  process.env.REDIS_URL = 'redis://localhost:6389/8'; // ni le serveur de développement, ni les autres tests
   const { AppModule } = await import('../src/app.module.js');
   const { configurerApp } = await import('../src/configurer-app.js');
   const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
