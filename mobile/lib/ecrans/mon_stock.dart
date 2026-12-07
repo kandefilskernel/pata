@@ -144,7 +144,7 @@ class MonStockEcran extends StatelessWidget {
     final image = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1024, imageQuality: 60);
     if (image == null) return;
     await stock.changerPhoto(article, await image.readAsBytes());
-    if (context.mounted) annoncer(context, context.t('enregistre'));
+    if (context.mounted) annoncer(context, context.tHorsBuild('enregistre'));
   }
 
   Future<void> _ajouterProduit(BuildContext context) async {

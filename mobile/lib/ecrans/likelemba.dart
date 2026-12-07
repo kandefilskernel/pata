@@ -291,7 +291,8 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
 
   Future<void> _lireRegles({required bool accepter}) async {
     // Les règles sont lues à voix haute dès l'ouverture : on peut les accepter sans savoir lire.
-    Voix.dire('${context.t('regles_groupe')}. ${_l['regles']}');
+    // tHorsBuild : on est dans un onTap, pas dans un build (context.t y plante l'écran).
+    Voix.dire('${context.tHorsBuild('regles_groupe')}. ${_l['regles']}');
     final oui = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
