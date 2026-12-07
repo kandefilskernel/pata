@@ -4,16 +4,37 @@
     {
       "name": "pata-api",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "start:dev"],
+      "runtimeArgs": [
+        "run",
+        "start:dev"
+      ],
       "cwd": "backend",
       "port": 3100
     },
     {
       "name": "pata-web",
       "runtimeExecutable": "flutter",
-      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "8080", "--web-hostname", "localhost"],
+      "runtimeArgs": [
+        "run",
+        "-d",
+        "web-server",
+        "--web-port",
+        "8080",
+        "--web-hostname",
+        "localhost"
+      ],
       "cwd": "mobile",
       "port": 8080
+    },
+    {
+      "name": "pata-admin",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "admin",
+      "port": 5180
     }
   ]
 }

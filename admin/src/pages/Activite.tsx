@@ -222,6 +222,18 @@ export function Likelembas() {
   );
 }
 
+const PARTS: Record<number, string> = { 1: 'Demi-part (tour partagé)', 2: 'Une part', 4: 'Deux parts' };
+
+/** Cycle, tirage au sort, amende et caisse sociale, en une ligne. */
+function optionsLikelemba(l: LikelembaDetail) {
+  return [
+    `Cycle ${l.cycle}`,
+    l.ordreTire ? 'ordre tiré au sort' : 'ordre choisi par l’organisatrice',
+    l.amendeParJour ? `amende ${nombre(l.amendeParJour)} ${l.devise} par jour de retard` : 'sans amende',
+    l.caisseSociale ? `caisse sociale ${nombre(l.caisseSociale)} ${l.devise} par tour` : 'sans caisse sociale',
+  ].join(' · ');
+}
+
 function DetailLikelemba({ id, fermer }: { id: string; fermer: () => void }) {
   const { donnees: l, chargement, erreur } = useDonnees<LikelembaDetail>(`/admin/likelembas/${id}`);
   const { ouvrirVendeur } = useSession();
@@ -234,6 +246,7 @@ function DetailLikelemba({ id, fermer }: { id: string; fermer: () => void }) {
             Organisée par <strong>{l.organisatrice ?? '—'}</strong> · {nombre(l.montant)} {l.devise} {FREQUENCES[l.frequence]} · depuis le{' '}
             {date(l.debut)}
           </p>
+          <p className="discret">{optionsLikelemba(l)}</p>
           {l.regles && <blockquote>{l.regles}</blockquote>}
           <h3>Membres ({l.membres.length})</h3>
           <table>
@@ -241,6 +254,7 @@ function DetailLikelemba({ id, fermer }: { id: string; fermer: () => void }) {
               <tr>
                 <th className="nombre">Tour</th>
                 <th>Membre</th>
+                <th>Part</th>
                 <th>Téléphone</th>
                 <th>Règles acceptées</th>
               </tr>
@@ -248,12 +262,13 @@ function DetailLikelemba({ id, fermer }: { id: string; fermer: () => void }) {
             <tbody>
               {l.membres.map((m) => (
                 <tr key={m.vendeurId}>
-                  <td className="nombre">{m.ordre}</td>
+                  <td className="nombre">{(m.tours.length > 0 ? m.tours : [m.ordre]).join(' et ')}</td>
                   <td>
                     <button type="button" className="lien" onClick={() => ouvrirVendeur(m.vendeurId)}>
                       {m.nom ?? '—'}
                     </button>
                   </td>
+                  <td>{PARTS[m.demiParts] ?? '—'}</td>
                   <td>{m.telephone}</td>
                   <td>{m.reglesAcceptees ? 'Oui' : 'Non'}</td>
                 </tr>

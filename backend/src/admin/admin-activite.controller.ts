@@ -210,6 +210,10 @@ export class AdminActiviteController {
         frequence: likelembas.frequence,
         debut: likelembas.debut,
         regles: likelembas.regles,
+        ordreTire: likelembas.ordreTire,
+        amendeParJour: likelembas.amendeParJour,
+        caisseSociale: likelembas.caisseSociale,
+        cycle: likelembas.cycle,
         creeLe: likelembas.creeLe,
       })
       .from(likelembas)
@@ -227,6 +231,8 @@ export class AdminActiviteController {
           telephone: vendeurs.telephone,
           ordre: membresLikelemba.ordre,
           demiParts: membresLikelemba.demiParts,
+          // Ses tours (deux avec deux parts) ; une demi-part partage le sien avec une autre.
+          tours: sql<number[]>`array(select t.tour from tours_likelemba t where t.likelemba_id = ${membresLikelemba.likelembaId} and t.vendeur_id = ${membresLikelemba.vendeurId} order by t.tour)`,
           reglesAcceptees: sql<boolean>`${membresLikelemba.reglesAccepteesLe} is not null`,
         })
         .from(membresLikelemba)

@@ -282,7 +282,20 @@ export interface LikelembaDetail {
   frequence: string;
   debut: string;
   regles: string | null;
-  membres: { vendeurId: string; nom: string | null; telephone: string; ordre: number; reglesAcceptees: boolean }[];
+  ordreTire: boolean;
+  amendeParJour: number | null;
+  caisseSociale: number | null;
+  cycle: number;
+  membres: {
+    vendeurId: string;
+    nom: string | null;
+    telephone: string;
+    ordre: number;
+    /** 1 = demi-part, 2 = une part, 4 = deux parts. */
+    demiParts: number;
+    tours: number[];
+    reglesAcceptees: boolean;
+  }[];
   paiements: {
     id: string;
     tour: number;

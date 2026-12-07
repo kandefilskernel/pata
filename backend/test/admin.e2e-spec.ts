@@ -16,11 +16,14 @@ import {
   commandesGroupees,
   demandes,
   journalAdmin,
+  likelembas,
   marches,
+  membresLikelemba,
   notesAdmin,
   notifications,
   produits,
   stocks,
+  toursLikelemba,
   vendeurs,
 } from '../src/db/schema.js';
 
@@ -203,6 +206,38 @@ describe('marchés, photos et journal', () => {
     await http().get('/admin/journal').set(en('moderateur')).expect(403);
     const { body } = await http().get('/admin/journal?action=produit.').set(en('total')).expect(200);
     expect(body.elements.map((e: { action: string }) => e.action).sort()).toEqual(['produit.fusionner', 'produit.supprimer']);
+  });
+});
+
+describe('likelembas', () => {
+  it('montre les tours, la part de chacune et les options du groupe', async () => {
+    const id = randomUUID();
+    await db.insert(likelembas).values({
+      id,
+      nom: 'Tontine des pagnes',
+      createurId: ids.vendeuse,
+      montant: 2000,
+      frequence: 'semaine',
+      debut: '2026-12-01',
+      ordreTire: true,
+      caisseSociale: 200,
+      cycle: 2,
+    });
+    await db.insert(membresLikelemba).values([
+      { likelembaId: id, vendeurId: ids.vendeuse, ordre: 1, demiParts: 4 },
+      { likelembaId: id, vendeurId: ids.autre, ordre: 2 },
+    ]);
+    await db.insert(toursLikelemba).values([
+      { likelembaId: id, tour: 1, vendeurId: ids.vendeuse },
+      { likelembaId: id, tour: 2, vendeurId: ids.autre },
+      { likelembaId: id, tour: 3, vendeurId: ids.vendeuse },
+    ]);
+    const { body } = await http().get(`/admin/likelembas/${id}`).set(en('lecteur')).expect(200);
+    expect(body).toMatchObject({ ordreTire: true, caisseSociale: 200, amendeParJour: null, cycle: 2 });
+    expect(body.membres).toEqual([
+      expect.objectContaining({ vendeurId: ids.vendeuse, demiParts: 4, tours: [1, 3] }),
+      expect.objectContaining({ vendeurId: ids.autre, demiParts: 2, tours: [2] }),
+    ]);
   });
 });
 
