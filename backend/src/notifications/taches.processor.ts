@@ -8,6 +8,7 @@ import type { Env } from '../config/env.js';
 import type { Database } from '../db/database.js';
 import { alias } from 'drizzle-orm/pg-core';
 import { jourDuTour, position } from '../carnet/calendrier-likelemba.js';
+import { cotisationDe, Tours } from '../carnet/likelemba-regles.js';
 import { argent } from '../carnet/devise.js';
 import { jourLocal } from '../carnet/etat-credit.js';
 import {
@@ -20,7 +21,9 @@ import {
   notifications,
   paiementsCredit,
   prets,
+  toursLikelemba,
   vendeurs,
+  type Vendeur,
 } from '../db/schema.js';
 import { AlerteService } from './alerte.service.js';
 import { FILE_DIFFUSION, FILE_TACHES, MESSAGE, OPTIONS_TRAVAIL } from './files.js';
@@ -177,95 +180,86 @@ export class TachesProcessor extends WorkerHost {
     }
   }
 
-  /**
-   * Jour de cotisation : les membres qui n'ont pas encore cotisé sont rappelés,
-   * et celui dont c'est le tour est prévenu (push seulement). Renvoie le nombre de likelembas concernées.
-   */
-  private async likelembasDuJour(aujourdhui: string): Promise<number> {
-    const liste = await this.db.select().from(likelembas).where(lte(likelembas.debut, aujourdhui));
-    let total = 0;
-    for (const l of liste) {
-      const membres = await this.db
-        .select({ ordre: membresLikelemba.ordre, vendeur: vendeurs })
-        .from(membresLikelemba)
-        .innerJoin(vendeurs, eq(vendeurs.id, membresLikelemba.vendeurId))
-        .where(eq(membresLikelemba.likelembaId, l.id));
-      const pos = position(l.debut, l.frequence, membres.length, aujourdhui);
-      if (pos.terminee || pos.jourTour !== aujourdhui) continue;
-      const payes = await this.db
-        .select({ vendeurId: cotisations.vendeurId })
-        .from(cotisations)
-        .where(and(eq(cotisations.likelembaId, l.id), eq(cotisations.tour, pos.tour)));
-      const beneficiaire = membres.find((m) => m.ordre === pos.tour)?.vendeur;
-      if (!beneficiaire) continue;
-      const aCotiser = membres
-        .map((m) => m.vendeur)
-        .filter((v) => v.id !== beneficiaire.id && !payes.some((p) => p.vendeurId === v.id));
-
-      await this.db.insert(notifications).values(
-        [beneficiaire, ...aCotiser].map((v) => ({ vendeurId: v.id, type: 'likelemba' as const, likelembaId: l.id })),
-      );
-      const donnees = { type: 'likelemba', likelembaId: l.id };
-      await this.alertes.prevenir([beneficiaire], {
-        titre: `Likelemba « ${l.nom} » : c’est votre tour aujourd’hui`,
-        corps: `Vous recevez ${argent(l.montant * membres.length, l.devise)}`,
-        donnees,
-      });
-      await this.alertes.prevenir(aCotiser, {
-        titre: `Likelemba « ${l.nom} » : cotisez aujourd’hui`,
-        corps: `${argent(l.montant, l.devise)} pour ${beneficiaire.nom}${l.caisseSociale ? ` (+ ${argent(l.caisseSociale, l.devise)} caisse sociale)` : ''}`,
-        donnees,
-      });
-      total++;
-    }
-    return total;
+  /** Jour de cotisation : ceux qui n'ont pas encore cotisé sont rappelés, celle qui reçoit est prévenue. */
+  private likelembasDuJour(aujourdhui: string): Promise<number> {
+    return this.rappelsLikelemba(aujourdhui, false);
   }
 
   /**
    * La veille du jour de cotisation : « Demain : 5 000 FC pour Mama Rose », pour que chacun prépare
-   * l'argent, et « Demain c'est votre tour » à celle qui reçoit. Renvoie le nombre de likelembas concernées.
+   * l'argent, et « Demain c'est votre tour » à celle qui reçoit.
    */
-  private async likelembasDeDemain(aujourdhui: string): Promise<number> {
-    const demain = jourDuTour(aujourdhui, 'jour', 2);
-    const liste = await this.db.select().from(likelembas).where(lte(likelembas.debut, demain));
+  private likelembasDeDemain(aujourdhui: string): Promise<number> {
+    return this.rappelsLikelemba(jourDuTour(aujourdhui, 'jour', 2), true);
+  }
+
+  /**
+   * Rappels des likelembas dont un tour tombe ce [jour] : chacun avec SA cotisation (demi-part, deux
+   * parts), et à un tour partagé on paie l'organisatrice. Renvoie le nombre de likelembas concernées.
+   */
+  private async rappelsLikelemba(jour: string, veille: boolean): Promise<number> {
+    const liste = await this.db.select().from(likelembas).where(lte(likelembas.debut, jour));
     let total = 0;
     for (const l of liste) {
       const membres = await this.db
-        .select({ ordre: membresLikelemba.ordre, vendeur: vendeurs })
+        .select({ demiParts: membresLikelemba.demiParts, vendeur: vendeurs })
         .from(membresLikelemba)
         .innerJoin(vendeurs, eq(vendeurs.id, membresLikelemba.vendeurId))
         .where(eq(membresLikelemba.likelembaId, l.id));
-      const pos = position(l.debut, l.frequence, membres.length, demain);
-      if (pos.terminee || pos.tour === 0 || pos.jourTour !== demain) continue;
-      const beneficiaire = membres.find((m) => m.ordre === pos.tour)?.vendeur;
-      if (!beneficiaire) continue;
+      const tours = new Tours(
+        await this.db
+          .select({ tour: toursLikelemba.tour, vendeurId: toursLikelemba.vendeurId })
+          .from(toursLikelemba)
+          .where(eq(toursLikelemba.likelembaId, l.id)),
+      );
+      const pos = position(l.debut, l.frequence, tours.nombre, jour);
+      if (pos.terminee || pos.tour === 0 || pos.jourTour !== jour) continue;
+      const ids = tours.qui(pos.tour);
+      const beneficiaires = membres.filter((m) => ids.includes(m.vendeur.id)).map((m) => m.vendeur);
+      if (beneficiaires.length === 0) continue;
       const payes = await this.db
         .select({ vendeurId: cotisations.vendeurId })
         .from(cotisations)
         .where(and(eq(cotisations.likelembaId, l.id), eq(cotisations.tour, pos.tour)));
-      const aCotiser = membres
-        .map((m) => m.vendeur)
-        .filter((v) => v.id !== beneficiaire.id && !payes.some((p) => p.vendeurId === v.id));
-      // Avec la caisse sociale, chacun donne un peu plus à chaque tour (à l'organisatrice).
-      const caisse = l.caisseSociale ? ` (+ ${argent(l.caisseSociale, l.devise)} caisse sociale)` : '';
-      const pourCotiser = `Demain : ${argent(l.montant, l.devise)} pour ${beneficiaire.nom}${caisse}`;
-      const pourRecevoir = 'Demain c’est votre tour de recevoir';
+      const aCotiser = membres.filter((m) => !ids.includes(m.vendeur.id) && !payes.some((p) => p.vendeurId === m.vendeur.id));
+
+      const partage = beneficiaires.length > 1;
+      const noms = beneficiaires.map((b) => b.nom).join(' et ');
+      const organisatrice = membres.find((m) => m.vendeur.id === l.createurId)?.vendeur.nom ?? 'l’organisatrice';
+      const quand = veille ? 'Demain' : 'Aujourd’hui';
+      const recevoir = veille ? 'Demain c’est votre tour de recevoir' : 'Aujourd’hui c’est votre tour de recevoir';
+      const cagnotte = l.montant * tours.nombre;
+      // Ce que chacun doit, avec sa part (et sa part de caisse sociale), à qui le donner.
+      const pourCotiser = (m: (typeof membres)[number]) => {
+        const pour = partage && m.vendeur.id !== l.createurId ? `${organisatrice} (pour ${noms})` : noms;
+        const caisse = l.caisseSociale
+          ? ` (+ ${argent(cotisationDe(l.caisseSociale, m.demiParts), l.devise)} caisse sociale)`
+          : '';
+        return `${quand} : ${argent(cotisationDe(l.montant, m.demiParts), l.devise)} pour ${pour}${caisse}`;
+      };
 
       await this.db.insert(notifications).values([
-        { vendeurId: beneficiaire.id, type: 'likelemba' as const, likelembaId: l.id, detail: pourRecevoir },
-        ...aCotiser.map((v) => ({ vendeurId: v.id, type: 'likelemba' as const, likelembaId: l.id, detail: pourCotiser })),
+        ...beneficiaires.map((v) => ({ vendeurId: v.id, type: 'likelemba' as const, likelembaId: l.id, detail: recevoir })),
+        ...aCotiser.map((m) => ({ vendeurId: m.vendeur.id, type: 'likelemba' as const, likelembaId: l.id, detail: pourCotiser(m) })),
       ]);
       const donnees = { type: 'likelemba', likelembaId: l.id };
-      await this.alertes.prevenir([beneficiaire], {
-        titre: `Likelemba « ${l.nom} » : ${pourRecevoir.toLowerCase()}`,
-        corps: `Vous recevrez ${argent(l.montant * membres.length, l.devise)}`,
+      await this.alertes.prevenir(beneficiaires, {
+        titre: `Likelemba « ${l.nom} » : ${recevoir.toLowerCase()}`,
+        corps: partage
+          ? `Vous recevez la moitié : ${argent(cagnotte / 2, l.devise)}, remise par ${organisatrice}`
+          : `Vous recevez ${argent(cagnotte, l.devise)}`,
         donnees,
       });
-      await this.alertes.prevenir(aCotiser, {
-        titre: `Likelemba « ${l.nom} » : préparez votre cotisation`,
-        corps: pourCotiser,
-        donnees,
-      });
+      // Un message par montant (demi-part, une part, deux parts) : un envoi groupé chacun.
+      const parTexte = new Map<string, Vendeur[]>();
+      for (const m of aCotiser) parTexte.set(pourCotiser(m), [...(parTexte.get(pourCotiser(m)) ?? []), m.vendeur]);
+      for (const [corps, qui] of parTexte) {
+        await this.alertes.prevenir(qui, {
+          titre: `Likelemba « ${l.nom} » : ${veille ? 'préparez votre cotisation' : 'cotisez aujourd’hui'}`,
+          corps,
+          donnees,
+        });
+      }
       total++;
     }
     return total;

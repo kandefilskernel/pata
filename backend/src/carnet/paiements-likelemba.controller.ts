@@ -26,6 +26,8 @@ import {
   MESSAGE,
   OPTIONS_TRAVAIL,
 } from '../notifications/files.js';
+import { argent } from './devise.js';
+import { cotisationDe } from './likelemba-regles.js';
 import { codeConcorde } from './code-especes.js';
 import { LikelembasService } from './likelembas.service.js';
 
@@ -137,31 +139,37 @@ export class PaiementsLikelembaController {
     if (likelemba.regles && !moiMembre.reglesAccepteesLe) {
       throw new ForbiddenException('Acceptez d’abord les règles du groupe');
     }
-    if (body.tour > membres.length)
-      throw new BadRequestException(`Il y a seulement ${membres.length} tours`);
-    const beneficiaire = membres.find((m) => m.ordre === body.tour)!;
-    if (beneficiaire.vendeurId === moi.id)
+    const tours = await this.likelembas.tours(id);
+    if (body.tour > tours.nombre)
+      throw new BadRequestException(`Il y a seulement ${tours.nombre} tours`);
+    const beneficiaires = tours.qui(body.tour);
+    if (beneficiaires.includes(moi.id))
       throw new BadRequestException(
         'C’est votre tour : vous ne cotisez pas pour vous-même',
       );
     const receveur = membres.find((m) => m.vendeurId === body.receveurId);
-    if (
-      !receveur ||
-      (receveur.vendeurId !== beneficiaire.vendeurId &&
-        receveur.vendeurId !== likelemba.createurId)
-    ) {
+    // Tour partagé (deux demi-parts) : on paie l'organisatrice, qui remet la moitié à chacune.
+    // Si c'est l'organisatrice qui paie, elle paie l'une des deux.
+    const partage = beneficiaires.length > 1;
+    const accepte = partage
+      ? moi.id === likelemba.createurId
+        ? beneficiaires
+        : [likelemba.createurId]
+      : [...beneficiaires, likelemba.createurId];
+    if (!receveur || !accepte.includes(receveur.vendeurId)) {
       throw new BadRequestException(
-        'Payez le bénéficiaire du tour ou l’organisatrice',
+        partage
+          ? 'Ce tour est partagé : payez l’organisatrice, elle remet la moitié à chacune'
+          : 'Payez le bénéficiaire du tour ou l’organisatrice',
       );
     }
     if (receveur.vendeurId === moi.id)
       throw new BadRequestException('Vous ne pouvez pas vous payer vous-même');
-    if (
-      body.devise !== likelemba.devise ||
-      body.montant !== likelemba.montant
-    ) {
+    // Ma cotisation : celle du groupe × ma part (moitié, une fois, deux fois).
+    const attendu = cotisationDe(likelemba.montant, moiMembre.demiParts);
+    if (body.devise !== likelemba.devise || body.montant !== attendu) {
       throw new BadRequestException(
-        'Le montant doit être exactement la cotisation du groupe',
+        `Le montant doit être exactement votre cotisation : ${argent(attendu, likelemba.devise)}`,
       );
     }
 

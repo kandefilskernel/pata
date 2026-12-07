@@ -40,12 +40,28 @@ String dateHeure(String? iso) {
   return '${deux(d.day)}/${deux(d.month)}/${d.year} ${deux(d.hour)}:${deux(d.minute)}';
 }
 
+/// Les tours où ce membre reçoit (deux avec deux parts). Liste gardée d'avant : son seul tour, l'ordre.
+List<int> toursDe(Map<String, dynamic> m) =>
+    ((m['tours'] as List<dynamic>?) ?? [m['ordre']]).cast<int>();
+
+/// Qui reçoit à ce tour : une personne, ou deux qui partagent (demi-part).
+List<Map<String, dynamic>> beneficiairesDu(Map<String, dynamic> l, int tour) =>
+    membresDe(l).where((m) => toursDe(m).contains(tour)).toList();
+
+/// Ce que ce membre cotise à chaque tour : la cotisation du groupe × sa part.
+int cotisationDe(Map<String, dynamic> l, Map<String, dynamic>? m) => (m?['cotisation'] as num?)?.toInt() ?? l['montant'] as int;
+
 /// Le bénéficiaire du tour, et l'organisatrice si elle sert de trésorière (si ce n'est pas moi).
+/// Tour partagé (deux demi-parts) : on paie l'organisatrice, qui remet la moitié à chacune ;
+/// si c'est l'organisatrice qui paie, elle paie l'une des deux.
 List<Map<String, dynamic>> receveursPossibles(Map<String, dynamic> l, String? moiId) {
-  final tour = tourAPayer(l);
-  final membres = membresDe(l);
-  final beneficiaire = membres.where((m) => m['ordre'] == tour).firstOrNull;
-  final organisatrice = membres.where((m) => m['id'] == l['organisatriceId']).firstOrNull;
+  final beneficiaires = beneficiairesDu(l, tourAPayer(l));
+  final organisatrice = membresDe(l).where((m) => m['id'] == l['organisatriceId']).firstOrNull;
+  if (beneficiaires.length > 1) {
+    if (moiId == l['organisatriceId']) return beneficiaires;
+    return [?organisatrice];
+  }
+  final beneficiaire = beneficiaires.firstOrNull;
   return [
     if (beneficiaire != null && beneficiaire['id'] != moiId) beneficiaire,
     if (organisatrice != null && organisatrice['id'] != moiId && organisatrice['id'] != beneficiaire?['id']) organisatrice,
@@ -82,10 +98,12 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
 
   Map<String, dynamic>? get _receveur => _receveurs.where((r) => r['id'] == _receveurId).firstOrNull;
   String get _nom => '${_receveur?['nom'] ?? ''}';
-  String get _montant => argent(_l['montant'] as int, _l['devise'] as String?);
-  String get _montantParle => argentParle(_l['montant'] as int, _l['devise'] as String?);
+  /// Ma cotisation : celle du groupe × ma part (moitié, une fois, deux fois).
+  int get _aPayer => cotisationDe(_l, membresDe(_l).where((m) => m['id'] == _moiId).firstOrNull);
+  String get _montant => argent(_aPayer, _l['devise'] as String?);
+  String get _montantParle => argentParle(_aPayer, _l['devise'] as String?);
   bool get _bonMontant =>
-      _lu?.montant == null || (_lu!.montant == _l['montant'] && (_lu!.devise ?? _l['devise']) == _l['devise']);
+      _lu?.montant == null || (_lu!.montant == _aPayer && (_lu!.devise ?? _l['devise']) == _l['devise']);
 
   @override
   void initState() {
@@ -134,7 +152,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
     });
     if (!mounted) return;
     Voix.dire(_bonMontant
-        ? context.tHorsBuild('voix_sms_ok', {'montant': argentParle(lu.montant ?? _l['montant'] as int, lu.devise ?? _l['devise'] as String?)})
+        ? context.tHorsBuild('voix_sms_ok', {'montant': argentParle(lu.montant ?? _aPayer, lu.devise ?? _l['devise'] as String?)})
         : context.tHorsBuild('voix_sms_pas_ok', {'lu': argentParle(lu.montant!, lu.devise), 'attendu': _montantParle}));
   }
 
@@ -171,7 +189,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
       'tour': tourAPayer(_l),
       'receveurId': _receveurId,
       'mode': mode,
-      'montant': _l['montant'],
+      'montant': _aPayer,
       'devise': _l['devise'],
       if (mode == 'mobile_money') ...{
         'operateur': _operateur,
@@ -292,7 +310,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      r['id'] == _l['organisatriceId'] && r['ordre'] != tourAPayer(_l)
+                      r['id'] == _l['organisatriceId'] && !toursDe(r).contains(tourAPayer(_l))
                           ? context.t('organisatrice_tresoriere', {'nom': r['nom']})
                           : '${r['nom']}',
                       style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
@@ -337,7 +355,7 @@ class _PayerCotisationEcranState extends State<PayerCotisationEcran> {
             const SizedBox(height: 6),
             _LigneCopiable(icone: Ic.phone, valeur: numero, onCopier: () => _copier(numero)),
             const Divider(height: 24),
-            _LigneCopiable(icone: Ic.paymentsOutlined, valeur: _montant, onCopier: () => _copier('${_l['montant']}')),
+            _LigneCopiable(icone: Ic.paymentsOutlined, valeur: _montant, onCopier: () => _copier('$_aPayer')),
           ],
         ),
       ),
@@ -631,9 +649,8 @@ class _RecevoirEspecesEcranState extends State<RecevoirEspecesEcran> {
     final l = widget.likelemba;
     final tour = tourAPayer(l);
     final cle = l['maCle'] as String?;
-    final beneficiaireOrdre = tour;
     final doivent = membresDe(l)
-        .where((m) => m['moi'] != true && m['aCotise'] != true && m['ordre'] != beneficiaireOrdre)
+        .where((m) => m['moi'] != true && m['aCotise'] != true && !toursDe(m).contains(tour))
         .toList();
     final payeur = _payeur;
 
@@ -643,7 +660,8 @@ class _RecevoirEspecesEcranState extends State<RecevoirEspecesEcran> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
           children: [
-            Text('${l['nom']} · ${context.t('tour_n', {'n': tour})} · ${argent(l['montant'] as int, l['devise'] as String?)}',
+            // Le montant de celle qui paie (sa part), sinon la cotisation du groupe.
+            Text('${l['nom']} · ${context.t('tour_n', {'n': tour})} · ${argent(cotisationDe(l, payeur), l['devise'] as String?)}',
                 style: const TextStyle(fontSize: 17, color: Couleurs.gris)),
             const SizedBox(height: 12),
             if (cle == null)

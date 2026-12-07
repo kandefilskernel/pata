@@ -437,7 +437,10 @@ export const likelembas = pgTable(
   ],
 );
 
-/** Les membres, et l'ordre dans lequel ils reçoivent (1 = premier tour). */
+/**
+ * Les membres, et leur premier tour (1 = premier tour). Qui reçoit à chaque tour est dans [toursLikelemba] :
+ * avec « deux parts » un membre a deux tours, avec une demi-part deux membres partagent un tour.
+ */
 export const membresLikelemba = pgTable(
   'membres_likelemba',
   {
@@ -447,7 +450,10 @@ export const membresLikelemba = pgTable(
     vendeurId: uuid('vendeur_id')
       .notNull()
       .references(() => vendeurs.id, { onDelete: 'cascade' }),
-    ordre: integer().notNull(),
+    ordre: integer().notNull(), // son premier tour (pour trier) ; tous ses tours : toursLikelemba
+    // Sa part en demi-parts : 1 = demi-part (cotise la moitié, partage un tour), 2 = une part,
+    // 4 = deux parts (cotise le double, reçoit à deux tours).
+    demiParts: integer('demi_parts').notNull().default(2),
     // Où ce membre reçoit l'argent quand c'est son tour (par défaut : son téléphone).
     operateur: operateurMobile(),
     numeroMobile: text('numero_mobile'),
@@ -459,8 +465,26 @@ export const membresLikelemba = pgTable(
   },
   (t) => [
     uniqueIndex('membres_likelemba_unique').on(t.likelembaId, t.vendeurId),
-    uniqueIndex('membres_likelemba_ordre_unique').on(t.likelembaId, t.ordre),
     index('membres_likelemba_vendeur_idx').on(t.vendeurId),
+    check('membres_likelemba_parts', sql`${t.demiParts} in (1, 2, 4)`),
+  ],
+);
+
+/** Qui reçoit à chaque tour : un membre, ou deux membres à demi-part qui partagent la cagnotte. */
+export const toursLikelemba = pgTable(
+  'tours_likelemba',
+  {
+    likelembaId: uuid('likelemba_id')
+      .notNull()
+      .references(() => likelembas.id, { onDelete: 'cascade' }),
+    tour: integer().notNull(),
+    vendeurId: uuid('vendeur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    uniqueIndex('tours_likelemba_unique').on(t.likelembaId, t.tour, t.vendeurId),
+    index('tours_likelemba_vendeur_idx').on(t.vendeurId),
   ],
 );
 
@@ -536,6 +560,9 @@ export const echangesTour = pgTable(
       .notNull()
       .references(() => vendeurs.id, { onDelete: 'cascade' }),
     motif: text(), // « maladie », « rentrée scolaire »… : dit au groupe pourquoi
+    // Les deux tours échangés (avec deux parts, un membre a deux tours : on dit lequel).
+    tourDemandeur: integer('tour_demandeur'),
+    tourAutre: integer('tour_autre'),
     statut: statutEchange().notNull().default('en_attente'),
     creeLe: creeLe(),
     reponduLe: timestamp('repondu_le', { withTimezone: true }),

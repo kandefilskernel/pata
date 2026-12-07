@@ -26,6 +26,7 @@ import {
   membresLikelemba,
   remplacementsLikelemba,
   sortiesCaisseSociale,
+  toursLikelemba,
   vendeurs,
   type Likelemba,
   type Vendeur,
@@ -34,7 +35,7 @@ import { FILE_DIFFUSION, MESSAGE, OPTIONS_TRAVAIL, type TravailInfoLikelemba } f
 import { argent } from './devise.js';
 import { position } from './calendrier-likelemba.js';
 import { jourLocal } from './etat-credit.js';
-import { tirerOrdre } from './likelemba-regles.js';
+import { partsDesTours, tirerOrdre, Tours } from './likelemba-regles.js';
 import { LikelembasService } from './likelembas.service.js';
 
 const MEMBRES_MAX = 30;
@@ -48,8 +49,11 @@ const creerSchema = z.object({
   regles: z.string().trim().max(2000).optional(),
   frequence: z.enum(['jour', 'semaine', 'mois']),
   debut: z.iso.date(),
-  // Tous les membres, moi compris, dans l'ordre où ils reçoivent.
-  membres: z.array(z.uuid()).min(2).max(MEMBRES_MAX),
+  // Tous les membres, moi compris, dans l'ordre où ils reçoivent (une part chacun).
+  membres: z.array(z.uuid()).min(2).max(MEMBRES_MAX).optional(),
+  // Ou bien qui reçoit à chaque tour : [[Rose], [Neema, Furaha], [Rose]] = Rose a deux parts,
+  // Neema et Furaha une demi-part chacune (elles partagent le tour 2).
+  tours: z.array(z.array(z.uuid()).min(1).max(2)).min(2).max(MEMBRES_MAX).optional(),
   // Le serveur tire l'ordre au sort : l'ordre envoyé ne compte plus.
   tirage: z.boolean().default(false),
   amendeParJour: z.number().int().positive().max(100_000_000).nullable().optional(),
@@ -59,6 +63,9 @@ const creerSchema = z.object({
 });
 const echangeSchema = z.object({
   avecId: z.uuid(),
+  // Avec deux parts on a deux tours : lequel échanger (par défaut le prochain de chacun).
+  monTour: z.number().int().min(1).max(MEMBRES_MAX).optional(),
+  sonTour: z.number().int().min(1).max(MEMBRES_MAX).optional(),
   motif: z.string().trim().max(200).optional(),
 });
 const reponseEchangeSchema = z.object({ accepte: z.boolean() });
@@ -110,10 +117,26 @@ export class LikelembasController {
   @Post()
   async creer(@CurrentUser() moi: Vendeur, @Body({ schema: creerSchema }) body: z.infer<typeof creerSchema>) {
     if (!moi.reseauActif || !moi.marcheId) throw new ForbiddenException('Activez le réseau pour créer une likelemba');
-    if (new Set(body.membres).size !== body.membres.length) throw new BadRequestException('Un membre est en double');
-    if (!body.membres.includes(moi.id)) throw new BadRequestException('Vous devez faire partie de la likelemba');
+    if (!body.tours && body.membres && new Set(body.membres).size !== body.membres.length) {
+      throw new BadRequestException('Un membre est en double');
+    }
+    const toursVoulus = body.tours ?? body.membres?.map((id) => [id]);
+    if (!toursVoulus) throw new BadRequestException('Choisissez les membres');
+    let parts: Map<string, number>;
+    try {
+      parts = partsDesTours(toursVoulus);
+    } catch (e) {
+      throw new BadRequestException((e as Error).message);
+    }
+    const membres = [...parts.keys()];
+    if (membres.length < 2 || membres.length > MEMBRES_MAX) throw new BadRequestException('De 2 à 30 membres');
+    if (!membres.includes(moi.id)) throw new BadRequestException('Vous devez faire partie de la likelemba');
+    // Une demi-part cotise la moitié : il faut une cotisation (et une caisse) qui se coupe en deux.
+    if ([...parts.values()].includes(1) && (body.montant % 2 !== 0 || (body.caisseSociale ?? 0) % 2 !== 0)) {
+      throw new BadRequestException('Avec des demi-parts, la cotisation doit pouvoir se couper en deux');
+    }
     if (body.debut < jourLocal()) throw new BadRequestException('Le premier tour est déjà passé');
-    const autres = body.membres.filter((id) => id !== moi.id);
+    const autres = membres.filter((id) => id !== moi.id);
     const trouves = await this.db
       .select({ id: vendeurs.id })
       .from(vendeurs)
@@ -130,16 +153,13 @@ export class LikelembasController {
     let cycle = 1;
     if (body.precedenteId) {
       const precedente = await this.likelembas.organisee(body.precedenteId, moi);
-      const membresAvant = await this.db
-        .select({ id: membresLikelemba.vendeurId })
-        .from(membresLikelemba)
-        .where(eq(membresLikelemba.likelembaId, precedente.id));
-      if (!position(precedente.debut, precedente.frequence, membresAvant.length, jourLocal()).terminee) {
+      const toursAvant = await this.likelembas.tours(precedente.id);
+      if (!position(precedente.debut, precedente.frequence, toursAvant.nombre, jourLocal()).terminee) {
         throw new BadRequestException('Le cycle d’avant n’est pas fini');
       }
       cycle = precedente.cycle + 1;
     }
-    const ordre = body.tirage ? tirerOrdre(body.membres) : body.membres;
+    const ordre = body.tirage ? tirerOrdre(toursVoulus) : toursVoulus;
 
     const cree = await this.db.transaction(async (tx) => {
       const [ligne] = await tx
@@ -162,17 +182,19 @@ export class LikelembasController {
         .onConflictDoNothing({ target: likelembas.id })
         .returning({ id: likelembas.id });
       if (!ligne) return false; // renvoi : déjà créée
+      await tx.insert(membresLikelemba).values(
+        membres.map((vendeurId) => ({
+          likelembaId: body.id,
+          vendeurId,
+          ordre: ordre.findIndex((qui) => qui.includes(vendeurId)) + 1, // son premier tour
+          demiParts: parts.get(vendeurId)!,
+          // L'organisatrice a écrit les règles : elle les accepte en créant le groupe.
+          reglesAccepteesLe: vendeurId === moi.id ? new Date() : null,
+        })),
+      );
       await tx
-        .insert(membresLikelemba)
-        .values(
-          ordre.map((vendeurId, i) => ({
-            likelembaId: body.id,
-            vendeurId,
-            ordre: i + 1,
-            // L'organisatrice a écrit les règles : elle les accepte en créant le groupe.
-            reglesAccepteesLe: vendeurId === moi.id ? new Date() : null,
-          })),
-        );
+        .insert(toursLikelemba)
+        .values(ordre.flatMap((qui, i) => qui.map((vendeurId) => ({ likelembaId: body.id, tour: i + 1, vendeurId }))));
       return true;
     });
     const [likelemba] = await this.db.select().from(likelembas).where(eq(likelembas.id, body.id));
@@ -226,7 +248,8 @@ export class LikelembasController {
     const likelemba = await this.likelembas.organisee(id, moi);
     const membres = await this.db.select().from(membresLikelemba).where(eq(membresLikelemba.likelembaId, id));
     if (!membres.some((m) => m.vendeurId === body.vendeurId)) throw new NotFoundException('Ce vendeur n’est pas membre');
-    if (body.tour > membres.length) throw new BadRequestException(`Il y a seulement ${membres.length} tours`);
+    const nombre = (await this.likelembas.tours(id)).nombre;
+    if (body.tour > nombre) throw new BadRequestException(`Il y a seulement ${nombre} tours`);
     if (body.paye) {
       await this.db
         .insert(cotisations)
@@ -252,10 +275,21 @@ export class LikelembasController {
     if (body.avecId === moi.id) throw new BadRequestException('Choisissez un autre membre');
     const autre = membres.find((m) => m.vendeurId === body.avecId);
     if (!autre) throw new NotFoundException('Ce vendeur n’est pas membre');
-    const mien = membres.find((m) => m.vendeurId === moi.id)!;
-    const tour = position(likelemba.debut, likelemba.frequence, membres.length, jourLocal()).tour;
-    if (mien.ordre <= tour || autre.ordre <= tour) {
+    const tours = await this.likelembas.tours(id);
+    const tour = position(likelemba.debut, likelemba.frequence, tours.nombre, jourLocal()).tour;
+    // Le tour de chacun : celui demandé, sinon son prochain tour pas encore passé.
+    const tourDe = (vendeurId: string, voulu: number | undefined) =>
+      voulu ?? tours.de(vendeurId).find((t) => t > tour);
+    const monTour = tourDe(moi.id, body.monTour);
+    const sonTour = tourDe(body.avecId, body.sonTour);
+    if (monTour === undefined || sonTour === undefined || monTour <= tour || sonTour <= tour) {
       throw new BadRequestException('On ne peut échanger que des tours qui ne sont pas encore passés');
+    }
+    if (!tours.de(moi.id).includes(monTour) || !tours.de(body.avecId).includes(sonTour)) {
+      throw new BadRequestException('Ce n’est pas son tour');
+    }
+    if (tours.qui(monTour).length > 1 || tours.qui(sonTour).length > 1 || monTour === sonTour) {
+      throw new BadRequestException('Un tour partagé (demi-part) ne s’échange pas');
     }
     const [enAttente] = await this.db
       .select({ id: echangesTour.id })
@@ -273,11 +307,18 @@ export class LikelembasController {
     if (enAttente) throw new ConflictException('Un échange attend déjà une réponse');
     const [echange] = await this.db
       .insert(echangesTour)
-      .values({ likelembaId: id, demandeurId: moi.id, autreId: body.avecId, motif: body.motif || null })
+      .values({
+        likelembaId: id,
+        demandeurId: moi.id,
+        autreId: body.avecId,
+        tourDemandeur: monTour,
+        tourAutre: sonTour,
+        motif: body.motif || null,
+      })
       .returning();
     await this.prevenir(likelemba, [body.avecId], {
       titre: `${moi.nom} veut échanger son tour avec vous`,
-      corps: `Likelemba « ${likelemba.nom} » : son tour ${mien.ordre}, votre tour ${autre.ordre}. Touchez pour répondre.`,
+      corps: `Likelemba « ${likelemba.nom} » : son tour ${monTour}, votre tour ${sonTour}. Touchez pour répondre.`,
       cle: `echange-${echange.id}`,
     });
     return (await this.likelembas.details(moi, [id]))[0];
@@ -299,27 +340,30 @@ export class LikelembasController {
 
     if (body.accepte) {
       await this.db.transaction(async (tx) => {
-        const deux = await tx
+        // Verrouille les tours de la likelemba : deux réponses en même temps ne s'emmêlent pas.
+        const lignes = await tx
           .select()
-          .from(membresLikelemba)
-          .where(
-            and(
-              eq(membresLikelemba.likelembaId, id),
-              inArray(membresLikelemba.vendeurId, [echange.demandeurId, echange.autreId]),
-            ),
-          )
+          .from(toursLikelemba)
+          .where(eq(toursLikelemba.likelembaId, id))
           .for('update');
-        const tour = position(likelemba.debut, likelemba.frequence, await this.nombreMembres(id), jourLocal()).tour;
-        if (deux.length !== 2 || deux.some((m) => m.ordre <= tour)) {
-          throw new BadRequestException('Un de ces tours est déjà passé');
+        const tours = new Tours(lignes);
+        const tour = position(likelemba.debut, likelemba.frequence, tours.nombre, jourLocal()).tour;
+        const { tourDemandeur: t1, tourAutre: t2 } = echange;
+        if (
+          t1 === null ||
+          t2 === null ||
+          t1 <= tour ||
+          t2 <= tour ||
+          tours.qui(t1).join() !== echange.demandeurId ||
+          tours.qui(t2).join() !== echange.autreId
+        ) {
+          throw new BadRequestException('Un de ces tours est déjà passé ou a changé');
         }
-        const [a, b] = deux;
-        // Le tour est unique dans la likelemba : on passe par un tour provisoire (négatif).
-        const ou = (vendeurId: string) =>
-          and(eq(membresLikelemba.likelembaId, id), eq(membresLikelemba.vendeurId, vendeurId));
-        await tx.update(membresLikelemba).set({ ordre: -a.ordre }).where(ou(a.vendeurId));
-        await tx.update(membresLikelemba).set({ ordre: a.ordre }).where(ou(b.vendeurId));
-        await tx.update(membresLikelemba).set({ ordre: b.ordre }).where(ou(a.vendeurId));
+        const ligne = (t: number, vendeurId: string) =>
+          and(eq(toursLikelemba.likelembaId, id), eq(toursLikelemba.tour, t), eq(toursLikelemba.vendeurId, vendeurId));
+        await tx.update(toursLikelemba).set({ vendeurId: echange.autreId }).where(ligne(t1, echange.demandeurId));
+        await tx.update(toursLikelemba).set({ vendeurId: echange.demandeurId }).where(ligne(t2, echange.autreId));
+        await this.premierTour(tx, id, [echange.demandeurId, echange.autreId]);
         await tx
           .update(echangesTour)
           .set({ statut: 'accepte', reponduLe: new Date() })
@@ -376,7 +420,9 @@ export class LikelembasController {
     const sortant = membres.find((m) => m.vendeurId === body.sortantId);
     if (!sortant) throw new NotFoundException('Ce vendeur n’est pas membre');
     if (membres.some((m) => m.vendeurId === body.remplacanteId)) throw new ConflictException('Elle est déjà membre');
-    const tour = position(likelemba.debut, likelemba.frequence, membres.length, jourLocal()).tour;
+    const nombreTours = (await this.likelembas.tours(id)).nombre;
+    const tour = position(likelemba.debut, likelemba.frequence, nombreTours, jourLocal()).tour;
+    // ordre = son premier tour : s'il est passé, il a déjà reçu (au moins une fois).
     if (sortant.ordre <= tour) throw new BadRequestException('Ce membre a déjà reçu : on ne peut plus le remplacer');
     const [remplacante] = await this.db
       .select({ id: vendeurs.id })
@@ -402,6 +448,11 @@ export class LikelembasController {
           cleConfirmation: sql`replace(gen_random_uuid()::text, '-', '')`,
         })
         .where(and(eq(membresLikelemba.likelembaId, id), eq(membresLikelemba.vendeurId, body.sortantId)));
+      // Elle reprend aussi tous ses tours (deux avec deux parts) et sa part.
+      await tx
+        .update(toursLikelemba)
+        .set({ vendeurId: body.remplacanteId })
+        .where(and(eq(toursLikelemba.likelembaId, id), eq(toursLikelemba.vendeurId, body.sortantId)));
       await tx
         .update(cotisations)
         .set({ vendeurId: body.remplacanteId })
@@ -442,13 +493,8 @@ export class LikelembasController {
     if (likelemba.caisseSociale === null) throw new BadRequestException('Cette likelemba n’a pas de caisse sociale');
     const membres = await this.likelembas.membres(id, moi);
     if (!membres.some((m) => m.vendeurId === body.beneficiaireId)) throw new NotFoundException('Ce vendeur n’est pas membre');
-    const [{ solde }] = await this.db
-      .select({
-        solde: sql<number>`(select count(*) from ${cotisations} where ${cotisations.likelembaId} = ${id})::int * ${likelemba.caisseSociale}
-          - coalesce((select sum(${sortiesCaisseSociale.montant}) from ${sortiesCaisseSociale} where ${sortiesCaisseSociale.likelembaId} = ${id}), 0)::int`,
-      })
-      .from(likelembas)
-      .where(eq(likelembas.id, id));
+    // Le solde tel que tout le groupe le voit (chaque cotisation apporte la caisse × la part du membre).
+    const solde = (await this.likelembas.details(moi, [id]))[0].caisseSociale?.solde ?? 0;
     if (body.montant > Number(solde)) {
       throw new BadRequestException(`Il reste seulement ${argent(Number(solde), likelemba.devise)} dans la caisse`);
     }
@@ -471,12 +517,17 @@ export class LikelembasController {
     return echange;
   }
 
-  private async nombreMembres(likelembaId: string): Promise<number> {
-    const [{ n }] = await this.db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(membresLikelemba)
-      .where(eq(membresLikelemba.likelembaId, likelembaId));
-    return n;
+  /** Garde membres_likelemba.ordre = le premier tour de chacun (pour trier les membres). */
+  private async premierTour(tx: Pick<Database, 'update'>, likelembaId: string, vendeurIds: string[]) {
+    for (const vendeurId of vendeurIds) {
+      await tx
+        .update(membresLikelemba)
+        .set({
+          ordre: sql`(select min(${toursLikelemba.tour}) from ${toursLikelemba}
+            where ${toursLikelemba.likelembaId} = ${likelembaId} and ${toursLikelemba.vendeurId} = ${vendeurId})`,
+        })
+        .where(and(eq(membresLikelemba.likelembaId, likelembaId), eq(membresLikelemba.vendeurId, vendeurId)));
+    }
   }
 
   private async prevenir(likelemba: Likelemba, vendeurIds: string[], message: { titre: string; corps: string; cle: string }) {

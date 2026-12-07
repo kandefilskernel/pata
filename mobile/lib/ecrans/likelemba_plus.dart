@@ -10,6 +10,7 @@ import '../widgets/icones.dart';
 import '../widgets/voix.dart';
 import 'carnet.dart';
 import 'likelemba.dart' show questionOuiNon;
+import 'paiement_likelemba.dart' show toursDe;
 
 /// Appel au serveur qui renvoie la likelemba à jour (celui de l'écran de la likelemba).
 typedef AppelLikelemba = Future<void> Function(Future<dynamic> Function(ApiClient api) appel, {String? succes});
@@ -20,9 +21,20 @@ List<Map<String, dynamic>> _membres(Map<String, dynamic> l) =>
 List<Map<String, dynamic>> _liste(Map<String, dynamic> l, String cle) =>
     ((l[cle] as List<dynamic>?) ?? const []).cast<Map<String, dynamic>>();
 
-/// Les tours pas encore passés : on ne peut échanger ou remplacer que ceux-là.
+/// A encore un tour pas passé (avec deux parts, le deuxième peut l'être) : on peut l'échanger.
 bool _tourAVenir(Map<String, dynamic> l, Map<String, dynamic> m) =>
-    l['terminee'] != true && (m['ordre'] as int) > (l['tour'] as int);
+    l['terminee'] != true && toursDe(m).any((t) => t > (l['tour'] as int));
+
+/// N'a encore rien reçu : on peut le remplacer.
+bool _rienRecu(Map<String, dynamic> l, Map<String, dynamic> m) =>
+    l['terminee'] != true && toursDe(m).every((t) => t > (l['tour'] as int));
+
+/// Un tour partagé (demi-part) ne s'échange pas.
+bool _demiPart(Map<String, dynamic> m) => m['demiParts'] == 1;
+
+/// Son prochain tour pas encore passé.
+int? _prochainTour(Map<String, dynamic> l, Map<String, dynamic> m) =>
+    toursDe(m).where((t) => t > (l['tour'] as int)).firstOrNull;
 
 /// L'échange en attente où je suis (demandé par moi ou à moi), s'il y en a un.
 Map<String, dynamic>? _echangeEnAttente(Map<String, dynamic> l, String? moiId) => _liste(l, 'echanges')
@@ -32,7 +44,7 @@ Map<String, dynamic>? _echangeEnAttente(Map<String, dynamic> l, String? moiId) =
 /// Je peux demander un échange : mon tour n'est pas passé et je n'ai pas déjà un échange en attente.
 bool peutEchanger(Map<String, dynamic> l, String? moiId) {
   final moi = _membres(l).where((m) => m['id'] == moiId).firstOrNull;
-  return moi != null && _tourAVenir(l, moi) && _echangeEnAttente(l, moiId) == null;
+  return moi != null && !_demiPart(moi) && _tourAVenir(l, moi) && _echangeEnAttente(l, moiId) == null;
 }
 
 /// Petite fenêtre : une liste de gros choix, chacun avec un numéro de tour ou une initiale.
@@ -84,7 +96,7 @@ Future<Map<String, dynamic>?> _choisir(
 
 /// « Échanger mon tour » : je choisis avec qui (son tour pas encore passé), et je peux dire pourquoi.
 Future<void> demanderEchange(BuildContext context, Map<String, dynamic> l, String? moiId, AppelLikelemba appeler) async {
-  final possibles = _membres(l).where((m) => m['id'] != moiId && _tourAVenir(l, m)).toList();
+  final possibles = _membres(l).where((m) => m['id'] != moiId && !_demiPart(m) && _tourAVenir(l, m)).toList();
   if (possibles.isEmpty) {
     annoncer(context, context.tHorsBuild('aucun_echange_possible'));
     return;
@@ -94,14 +106,14 @@ Future<void> demanderEchange(BuildContext context, Map<String, dynamic> l, Strin
     titre: context.tHorsBuild('echanger_avec'),
     choix: possibles,
     libelle: (m) => '${m['nom']}',
-    pastille: (m) => '${m['ordre']}',
+    pastille: (m) => '${_prochainTour(l, m)}',
   );
   if (avec == null || !context.mounted) return;
   final motif = TextEditingController();
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(context.t('echange_tour_nom', {'tour': avec['ordre'], 'nom': avec['nom']})),
+      title: Text(context.t('echange_tour_nom', {'tour': _prochainTour(l, avec) ?? '', 'nom': avec['nom']})),
       content: TextField(
         controller: motif,
         maxLength: 200,
@@ -143,7 +155,6 @@ class BlocEchanges extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = likelemba;
     final enAttente = _echangeEnAttente(l, moiId);
-    final ordreDe = {for (final m in _membres(l)) m['id']: m['ordre']};
     final changements = [
       for (final e in _liste(l, 'echanges').where((e) => e['statut'] == 'accepte'))
         context.t('echange_fait', {'a': e['demandeur'] ?? '', 'b': e['autre'] ?? ''}),
@@ -156,7 +167,7 @@ class BlocEchanges extends StatelessWidget {
       children: [
         if (enAttente != null && enAttente['autreId'] == moiId) ...[
           const SizedBox(height: 10),
-          _demandeRecue(context, enAttente, ordreDe),
+          _demandeRecue(context, enAttente),
         ] else if (enAttente != null) ...[
           const SizedBox(height: 10),
           Carte(
@@ -195,11 +206,11 @@ class BlocEchanges extends StatelessWidget {
     );
   }
 
-  Widget _demandeRecue(BuildContext context, Map<String, dynamic> e, Map<dynamic, dynamic> ordreDe) {
+  Widget _demandeRecue(BuildContext context, Map<String, dynamic> e) {
     final question = context.t('veut_echanger', {
       'nom': e['demandeur'] ?? '',
-      'sien': ordreDe[e['demandeurId']] ?? '',
-      'votre': ordreDe[e['autreId']] ?? '',
+      'sien': e['tourDemandeur'] ?? '',
+      'votre': e['tourAutre'] ?? '',
     });
     final motif = e['motif'] as String?;
     final url = '/likelembas/${likelemba['id']}/echanges/${e['id']}/reponse';
@@ -240,7 +251,7 @@ class BlocEchanges extends StatelessWidget {
 
 /// L'organisatrice remplace un membre qui part : qui part, puis qui prend sa place (même marché).
 Future<void> remplacerMembre(BuildContext context, Map<String, dynamic> l, String? moiId, AppelLikelemba appeler) async {
-  final partants = _membres(l).where((m) => m['id'] != moiId && _tourAVenir(l, m)).toList();
+  final partants = _membres(l).where((m) => m['id'] != moiId && _rienRecu(l, m)).toList();
   if (partants.isEmpty) {
     annoncer(context, context.tHorsBuild('aucun_echange_possible'));
     return;
@@ -279,7 +290,8 @@ Future<void> remplacerMembre(BuildContext context, Map<String, dynamic> l, Strin
   if (nouvelle == null || !context.mounted) return;
   final sur = await questionOuiNon(
     context,
-    context.tHorsBuild('vraiment_remplacer', {'nouvelle': nouvelle['nom'], 'ancienne': sortant['nom'], 'tour': sortant['ordre']}),
+    context.tHorsBuild(
+        'vraiment_remplacer', {'nouvelle': nouvelle['nom'], 'ancienne': sortant['nom'], 'tour': toursDe(sortant).join(' et ')}),
   );
   if (!sur) return;
   await appeler(

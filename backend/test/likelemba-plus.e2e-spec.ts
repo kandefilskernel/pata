@@ -14,7 +14,7 @@ import { Client } from 'pg';
 import request from 'supertest';
 import { jourDuTour } from '../src/carnet/calendrier-likelemba.js';
 import { jourLocal } from '../src/carnet/etat-credit.js';
-import { cotisations, likelembas, marches, membresLikelemba, vendeurs } from '../src/db/schema.js';
+import { cotisations, likelembas, marches, membresLikelemba, toursLikelemba, vendeurs } from '../src/db/schema.js';
 
 const URL_DEV = process.env.DATABASE_URL ?? 'postgres://pata:pata@localhost:5442/pata';
 const NOM_BASE = `pata_e2e_likelemba_${randomUUID().slice(0, 8)}`;
@@ -230,6 +230,10 @@ describe('amende et nouveau cycle', () => {
       { likelembaId: id, vendeurId: ids.rose, ordre: 1 },
       { likelembaId: id, vendeurId: ids.neema, ordre: 2 },
     ]);
+    await db.insert(toursLikelemba).values([
+      { likelembaId: id, tour: 1, vendeurId: ids.rose },
+      { likelembaId: id, tour: 2, vendeurId: ids.neema },
+    ]);
     return id;
   }
 
@@ -258,5 +262,106 @@ describe('amende et nouveau cycle', () => {
     expect(suite).toMatchObject({ cycle: 3, precedenteId: finie });
     const [enBase] = await db.select().from(likelembas).where(and(eq(likelembas.id, suite.id), eq(likelembas.cycle, 3)));
     expect(enBase).toBeDefined();
+  });
+});
+
+describe('deux parts et demi-part', () => {
+  interface MembreParts extends Membre {
+    tours: number[];
+    demiParts: number;
+    cotisation: number;
+    partageAvec: string | null;
+  }
+  const de = (l: { membres: MembreParts[] }, id: string) => l.membres.find((m) => m.id === id)!;
+
+  it('Rose a deux parts (deux tours), Neema et Furaha partagent un tour', async () => {
+    const l = await creer({ membres: undefined, tours: [[ids.rose], [ids.neema, ids.furaha], [ids.esther], [ids.rose]] });
+    expect(l).toMatchObject({ nombreTours: 4, cagnotte: 20000 });
+    expect(de(l, ids.rose)).toMatchObject({ tours: [1, 4], demiParts: 4, cotisation: 10000, partageAvec: null });
+    expect(de(l, ids.neema)).toMatchObject({ tours: [2], demiParts: 1, cotisation: 2500, partageAvec: 'Mama Furaha' });
+    expect(de(l, ids.esther)).toMatchObject({ tours: [3], demiParts: 2, cotisation: 5000 });
+  });
+
+  it('refuse une demi-part seule, ou une cotisation qui ne se coupe pas en deux', async () => {
+    const base = { id: randomUUID(), nom: 'X', frequence: 'semaine', debut: demain() };
+    await http()
+      .post('/likelembas')
+      .set(en('rose'))
+      .send({ ...base, montant: 5001, tours: [[ids.rose], [ids.neema, ids.furaha]] })
+      .expect(400);
+    await http()
+      .post('/likelembas')
+      .set(en('rose'))
+      .send({ ...base, montant: 5000, tours: [[ids.rose], [ids.neema, ids.furaha], [ids.neema]] })
+      .expect(400);
+  });
+
+  it('tour partagé : on paie l’organisatrice, et chacun paie sa cotisation', async () => {
+    // Commencée hier, un tour par jour : aujourd'hui c'est le tour 2, partagé par Neema et Furaha.
+    const id = randomUUID();
+    await db.insert(likelembas).values({
+      id,
+      nom: 'Partagée',
+      createurId: ids.rose,
+      montant: 4000,
+      frequence: 'jour',
+      debut: jourDuTour(jourLocal(), 'jour', 0),
+    });
+    await db.insert(membresLikelemba).values([
+      { likelembaId: id, vendeurId: ids.rose, ordre: 1, demiParts: 4 },
+      { likelembaId: id, vendeurId: ids.neema, ordre: 2, demiParts: 1 },
+      { likelembaId: id, vendeurId: ids.furaha, ordre: 2, demiParts: 1 },
+      { likelembaId: id, vendeurId: ids.esther, ordre: 3 },
+    ]);
+    await db.insert(toursLikelemba).values([
+      { likelembaId: id, tour: 1, vendeurId: ids.rose },
+      { likelembaId: id, tour: 2, vendeurId: ids.neema },
+      { likelembaId: id, tour: 2, vendeurId: ids.furaha },
+      { likelembaId: id, tour: 3, vendeurId: ids.esther },
+      { likelembaId: id, tour: 4, vendeurId: ids.rose },
+    ]);
+    const paiement = (receveurId: string, montant: number) => ({
+      id: randomUUID(),
+      tour: 2,
+      receveurId,
+      mode: 'especes',
+      montant,
+      devise: 'CDF',
+      dateDeclarationLocal: new Date().toISOString(),
+    });
+
+    const { body } = await http().get('/likelembas').set(en('esther')).expect(200);
+    const l = body.find((x: { id: string }) => x.id === id);
+    expect(l).toMatchObject({ tour: 2, tourPartage: true });
+    expect(l.beneficiaires.map((b: { nom: string }) => b.nom).sort()).toEqual(['Mama Furaha', 'Mama Neema']);
+
+    await http().post(`/likelembas/${id}/paiements`).set(en('esther')).send(paiement(ids.neema, 4000)).expect(400);
+    await http().post(`/likelembas/${id}/paiements`).set(en('esther')).send(paiement(ids.rose, 8000)).expect(400);
+    await http().post(`/likelembas/${id}/paiements`).set(en('esther')).send(paiement(ids.rose, 4000)).expect(201);
+    // Rose (deux parts) organise : elle paie l'une des deux, le double.
+    await http().post(`/likelembas/${id}/paiements`).set(en('rose')).send(paiement(ids.neema, 8000)).expect(201);
+    // Neema reçoit ce tour : elle ne cotise pas.
+    await http().post(`/likelembas/${id}/paiements`).set(en('neema')).send(paiement(ids.rose, 2000)).expect(400);
+  });
+
+  it('avec deux parts, on échange un de ses deux tours', async () => {
+    const l = await creer({ membres: undefined, tours: [[ids.rose], [ids.neema], [ids.furaha], [ids.rose]] });
+    const { body: demande } = await http()
+      .post(`/likelembas/${l.id}/echanges`)
+      .set(en('rose'))
+      .send({ avecId: ids.furaha, monTour: 4 })
+      .expect(201);
+    const { body } = await http()
+      .post(`/likelembas/${l.id}/echanges/${demande.echanges[0].id}/reponse`)
+      .set(en('furaha'))
+      .send({ accepte: true })
+      .expect(200);
+    expect(de(body, ids.rose).tours).toEqual([1, 3]);
+    expect(de(body, ids.furaha)).toMatchObject({ tours: [4], ordre: 4 });
+  });
+
+  it('un tour partagé ne s’échange pas', async () => {
+    const l = await creer({ membres: undefined, tours: [[ids.rose], [ids.neema, ids.furaha], [ids.esther]] });
+    await http().post(`/likelembas/${l.id}/echanges`).set(en('esther')).send({ avecId: ids.neema }).expect(400);
   });
 });

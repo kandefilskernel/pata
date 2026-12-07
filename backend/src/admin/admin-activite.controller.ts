@@ -226,6 +226,7 @@ export class AdminActiviteController {
           nom: vendeurs.nom,
           telephone: vendeurs.telephone,
           ordre: membresLikelemba.ordre,
+          demiParts: membresLikelemba.demiParts,
           reglesAcceptees: sql<boolean>`${membresLikelemba.reglesAccepteesLe} is not null`,
         })
         .from(membresLikelemba)

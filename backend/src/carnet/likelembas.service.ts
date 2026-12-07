@@ -15,6 +15,7 @@ import {
   paiementsLikelemba,
   remplacementsLikelemba,
   sortiesCaisseSociale,
+  toursLikelemba,
   vendeurs,
   type Likelemba,
   type Vendeur,
@@ -24,7 +25,7 @@ import { collegueDto } from '../vendeurs/vendeurs.dto.js';
 import { position } from './calendrier-likelemba.js';
 import { jourLocal } from './etat-credit.js';
 import { fiabilite } from './fiabilite.js';
-import { amendeDeRetard } from './likelemba-regles.js';
+import { amendeDeRetard, cotisationDe, Tours } from './likelemba-regles.js';
 
 /** Lecture des likelembas, partagée par le suivi des cotisations et les paiements. */
 @Injectable()
@@ -60,6 +61,16 @@ export class LikelembasService {
     if (!membres.some((m) => m.vendeurId === moi.id))
       throw new NotFoundException('Likelemba introuvable');
     return membres;
+  }
+
+  /** Qui reçoit à chaque tour de cette likelemba. */
+  async tours(likelembaId: string): Promise<Tours> {
+    return new Tours(
+      await this.db
+        .select({ tour: toursLikelemba.tour, vendeurId: toursLikelemba.vendeurId })
+        .from(toursLikelemba)
+        .where(eq(toursLikelemba.likelembaId, likelembaId)),
+    );
   }
 
   /** Fiabilité de chaque vendeur, toutes likelembas confondues. */
@@ -108,6 +119,10 @@ export class LikelembasService {
       .innerJoin(vendeurs, eq(vendeurs.id, membresLikelemba.vendeurId))
       .where(inArray(membresLikelemba.likelembaId, ids))
       .orderBy(asc(membresLikelemba.ordre));
+    const lignesTours = await this.db
+      .select()
+      .from(toursLikelemba)
+      .where(inArray(toursLikelemba.likelembaId, ids));
     const payes = await this.db
       .select()
       .from(cotisations)
@@ -150,7 +165,10 @@ export class LikelembasService {
     return liste
       .map((l) => {
         const siens = membres.filter((m) => m.membre.likelembaId === l.id);
-        const pos = position(l.debut, l.frequence, siens.length, aujourdhui);
+        const tours = new Tours(lignesTours.filter((t) => t.likelembaId === l.id));
+        const pos = position(l.debut, l.frequence, tours.nombre, aujourdhui);
+        const partsDe = new Map(siens.map((m) => [m.vendeur.id, m.membre.demiParts]));
+        const nomDe = (id: string) => siens.find((m) => m.vendeur.id === id)?.vendeur.nom ?? null;
         const tourAffiche = Math.max(pos.tour, 1);
         const aCotise = (vendeurId: string, tour: number) =>
           payes.some(
@@ -159,13 +177,22 @@ export class LikelembasService {
               p.vendeurId === vendeurId &&
               p.tour === tour,
           );
-        const beneficiaire = siens.find((m) => m.membre.ordre === tourAffiche);
+        // Qui reçoit ce tour : une personne, ou deux qui partagent (demi-part).
+        const beneficiaires = tours
+          .qui(tourAffiche)
+          .map((id) => siens.find((m) => m.vendeur.id === id))
+          .filter((m) => m !== undefined);
+        const beneficiaire = beneficiaires[0];
         const moiMembre = siens.find((m) => m.vendeur.id === moi.id);
         const leurs = paiements.filter((p) => p.likelembaId === l.id);
         const sesCotisations = payes.filter((p) => p.likelembaId === l.id);
         const sesSorties = sorties.filter((s) => s.sortie.likelembaId === l.id);
         // Caisse sociale : chaque cotisation notée apporte aussi la part de la caisse (remise à l'organisatrice).
-        const entreesCaisse = l.caisseSociale ? l.caisseSociale * sesCotisations.length : 0;
+        // Avec deux parts on donne deux fois la part de la caisse, avec une demi-part la moitié.
+        const caisseParTour = l.caisseSociale;
+        const entreesCaisse = caisseParTour
+          ? sesCotisations.reduce((total, c) => total + cotisationDe(caisseParTour, partsDe.get(c.vendeurId) ?? 2), 0)
+          : 0;
         const sortiesCaisse = sesSorties.reduce((total, s) => total + s.sortie.montant, 0);
         return {
           id: l.id,
@@ -204,6 +231,8 @@ export class LikelembasService {
               autreId: e.autreId,
               autre,
               motif: e.motif,
+              tourDemandeur: e.tourDemandeur,
+              tourAutre: e.tourAutre,
               statut: e.statut,
               creeLe: e.creeLe,
             })),
@@ -218,8 +247,10 @@ export class LikelembasService {
           organisatrice:
             siens.find((m) => m.vendeur.id === l.createurId)?.vendeur.nom ??
             null,
-          // Ce que reçoit le bénéficiaire à chaque tour : la cotisation de chaque membre.
-          cagnotte: l.montant * siens.length,
+          // Ce que reçoit le bénéficiaire à chaque tour : une cotisation par part (= par tour).
+          // À un tour partagé, chacune des deux en reçoit la moitié.
+          cagnotte: l.montant * tours.nombre,
+          nombreTours: tours.nombre,
           tour: pos.tour,
           terminee: pos.terminee,
           jourTour: pos.jourTour,
@@ -230,13 +261,27 @@ export class LikelembasService {
                 reputations.get(beneficiaire.vendeur.id),
               )
             : null,
+          // Les deux à un tour partagé : on paie alors l'organisatrice, qui remet la moitié à chacune.
+          beneficiaires: beneficiaires.map((b) => collegueDto(b.vendeur, reputations.get(b.vendeur.id))),
+          tourPartage: beneficiaires.length > 1,
           cotisesCeTour: siens.filter((m) => aCotise(m.vendeur.id, tourAffiche))
             .length,
           // Ma clé, pour afficher le code des remises en espèces même sans réseau. Jamais celle des autres.
           maCle: moiMembre?.membre.cleConfirmation ?? null,
-          membres: siens.map((m) => ({
+          membres: siens.map((m) => {
+            const sesTours = tours.de(m.vendeur.id);
+            return {
             ...collegueDto(m.vendeur, reputations.get(m.vendeur.id)),
             ordre: m.membre.ordre,
+            // Tous ses tours (deux avec deux parts), sa part et ce qu'il cotise à chaque tour.
+            tours: sesTours,
+            demiParts: m.membre.demiParts,
+            cotisation: cotisationDe(l.montant, m.membre.demiParts),
+            // Demi-part : avec qui elle partage son tour.
+            partageAvec:
+              m.membre.demiParts === 1
+                ? nomDe(sesTours.flatMap((t) => tours.qui(t)).find((id) => id !== m.vendeur.id) ?? '')
+                : null,
             moi: m.vendeur.id === moi.id,
             aCotise: aCotise(m.vendeur.id, tourAffiche),
             // Où lui envoyer l'argent quand c'est son tour.
@@ -249,8 +294,8 @@ export class LikelembasService {
               ? amendeDeRetard({
                   debut: l.debut,
                   frequence: l.frequence,
-                  tourEnCours: pos.terminee ? siens.length : pos.tour,
-                  sonTour: m.membre.ordre,
+                  tourEnCours: pos.terminee ? tours.nombre : pos.tour,
+                  sesTours,
                   parJour: l.amendeParJour,
                   aujourdhui,
                   cotisations: sesCotisations
@@ -262,8 +307,9 @@ export class LikelembasService {
             toursEnRetard: Array.from(
               { length: Math.max(tourAffiche - 1, 0) },
               (_, i) => i + 1,
-            ).filter((t) => t !== m.membre.ordre && !aCotise(m.vendeur.id, t)),
-          })),
+            ).filter((t) => !sesTours.includes(t) && !aCotise(m.vendeur.id, t)),
+            };
+          }),
           // Tout le groupe voit les paiements : Pata sert de cahier commun et de tiers de confiance.
           paiements: leurs.map((p) => ({
             id: p.id,

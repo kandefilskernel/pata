@@ -33,7 +33,7 @@ export interface Amende {
 }
 
 /**
- * Amende de retard d'un membre : pour chaque tour déjà commencé où il doit cotiser (pas le sien),
+ * Amende de retard d'un membre : pour chaque tour déjà commencé où il doit cotiser (pas les siens),
  * chaque jour après le jour du tour coûte [parJour]. Payer le jour même du tour, c'est à l'heure.
  * Un tour pas encore payé compte jusqu'à aujourd'hui.
  */
@@ -42,18 +42,76 @@ export function amendeDeRetard(options: {
   frequence: FrequenceLikelemba;
   /** Tour en cours (0 si pas commencé). */
   tourEnCours: number;
-  /** Le tour où ce membre reçoit : il ne cotise pas ce tour-là. */
-  sonTour: number;
+  /** Les tours où ce membre reçoit (deux avec deux parts) : il ne cotise pas ces tours-là. */
+  sesTours: readonly number[];
   parJour: number;
   aujourdhui: string;
   cotisations: CotisationNotee[];
 }): Amende {
   let jours = 0;
   for (let tour = 1; tour <= options.tourEnCours; tour++) {
-    if (tour === options.sonTour) continue;
+    if (options.sesTours.includes(tour)) continue;
     const jourTour = jourDuTour(options.debut, options.frequence, tour);
     const payee = options.cotisations.find((c) => c.tour === tour);
     jours += Math.max(0, joursEntre(jourTour, payee ? payee.jour : options.aujourdhui));
   }
   return { jours, montant: jours * options.parJour };
+}
+
+/**
+ * Parts de chaque membre, en demi-parts, d'après la liste des tours (qui reçoit à chaque tour) :
+ * seul à un tour = une part (2), seul à deux tours = deux parts (4), à deux sur un tour = demi-part (1).
+ * Lève une erreur (message pour la vendeuse) si la liste ne respecte pas ces règles.
+ */
+export function partsDesTours(tours: readonly (readonly string[])[]): Map<string, number> {
+  const seul = new Map<string, number>();
+  const demi = new Map<string, number>();
+  for (const tour of tours) {
+    if (tour.length < 1 || tour.length > 2) throw new Error('Un tour a une ou deux personnes');
+    if (tour.length === 2 && tour[0] === tour[1]) throw new Error('Un tour partagé a deux personnes différentes');
+    const compte = tour.length === 1 ? seul : demi;
+    for (const id of tour) compte.set(id, (compte.get(id) ?? 0) + 1);
+  }
+  const parts = new Map<string, number>();
+  for (const [id, n] of seul) {
+    if (demi.has(id)) throw new Error('Une demi-part ne peut pas avoir aussi un tour entier');
+    if (n > 2) throw new Error('Deux parts au plus par personne');
+    parts.set(id, n * 2);
+  }
+  for (const [id, n] of demi) {
+    if (n > 1) throw new Error('Une demi-part a un seul tour');
+    parts.set(id, 1);
+  }
+  return parts;
+}
+
+/** Ce que cotise un membre à chaque tour où il ne reçoit pas : la cotisation du groupe × ses parts. */
+export function cotisationDe(montant: number, demiParts: number): number {
+  return (montant * demiParts) / 2;
+}
+
+/** Qui reçoit à chaque tour, lu dans tours_likelemba. */
+export class Tours {
+  private readonly parTour = new Map<number, string[]>();
+
+  constructor(lignes: readonly { tour: number; vendeurId: string }[]) {
+    for (const l of [...lignes].sort((a, b) => a.tour - b.tour)) {
+      this.parTour.set(l.tour, [...(this.parTour.get(l.tour) ?? []), l.vendeurId]);
+    }
+  }
+
+  /** Nombre de tours de la likelemba (= le total des parts). */
+  get nombre(): number {
+    return this.parTour.size;
+  }
+
+  /** Qui reçoit à ce tour (deux personnes pour un tour partagé à demi-part). */
+  qui(tour: number): string[] {
+    return this.parTour.get(tour) ?? [];
+  }
+
+  /** Les tours où ce membre reçoit, dans l'ordre. */
+  de(vendeurId: string): number[] {
+    return [...this.parTour].filter(([, ids]) => ids.includes(vendeurId)).map(([tour]) => tour);
+  }
 }
