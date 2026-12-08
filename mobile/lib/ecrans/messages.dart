@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
+import '../config.dart';
 import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
@@ -15,6 +16,9 @@ import 'commandes.dart';
 import 'demandes_reseau.dart';
 import 'historique.dart';
 import '../widgets/icones.dart';
+
+/// Types de messages des fonctions absentes de la version MVP (carnet, likelemba, commandes).
+const _horsMvp = {'commande', 'pret', 'credit', 'likelemba'};
 
 /// Messages reçus : demandes des collègues, réponses « J'en ai », clients envoyés à confirmer,
 /// alertes de pénurie et rappels.
@@ -70,6 +74,7 @@ class _MessagesEcranState extends State<MessagesEcran> {
               // Une commande groupée envoie un message à chaque étape : on n'en garde qu'un, le plus récent.
               final vues = <String>{};
               final messages = tous.where((m) {
+                if (Config.mvp && _horsMvp.contains(m['type'])) return false;
                 final commandeId = (m['commande'] as Map<String, dynamic>?)?['id'] as String?;
                 return commandeId == null || vues.add(commandeId);
               }).toList();

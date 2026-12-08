@@ -10,6 +10,10 @@ on:
         description: Adresse du serveur Pata (https://… pour la publication)
         required: true
         default: http://10.62.42.131:3100
+      mvp:
+        description: Version MVP (réseau du marché seul, sans carnet, likelemba, caisse ni commandes)
+        type: boolean
+        default: false
   push:
     paths:
       - mobile/**
@@ -23,6 +27,7 @@ jobs:
         working-directory: mobile
     env:
       API_URL: ${{ inputs.api_url || 'http://10.62.42.131:3100' }}
+      MVP: ${{ inputs.mvp && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -42,15 +47,15 @@ jobs:
       - name: Construire l'APK
         run: |
           if [[ "$API_URL" == https://* ]]; then
-            flutter build apk --release --dart-define=API_URL="$API_URL"
+            flutter build apk --release --dart-define=API_URL="$API_URL" --dart-define=MVP="$MVP"
             cp build/app/outputs/flutter-apk/app-release.apk pata.apk
           else
-            flutter build apk --debug --dart-define=API_URL="$API_URL"
+            flutter build apk --debug --dart-define=API_URL="$API_URL" --dart-define=MVP="$MVP"
             cp build/app/outputs/flutter-apk/app-debug.apk pata.apk
           fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: pata-apk
+          name: ${{ env.MVP == 'true' && 'pata-mvp-apk' || 'pata-apk' }}
           path: mobile/pata.apk
           retention-days: 30

@@ -50,6 +50,20 @@ Tests : `npm test` dans `backend/`, `flutter test` dans `mobile/`.
 flutter build appbundle --dart-define=API_URL=https://<serveur>
 ```
 
+### Version MVP de l'app
+
+Une même base de code, deux versions. Avec `--dart-define=MVP=true`, l'app ne garde que le réseau du marché (section 5.1) : Mon stock, Un client cherche, Mon réseau, Demandes du réseau, Messages et Profil. Le carnet (crédits, prêts), la likelemba, la caisse et les commandes groupées sont cachés, ainsi que leurs messages.
+
+```powershell
+flutter run -d chrome --dart-define=MVP=true
+```
+
+```powershell
+flutter build apk --release --dart-define=API_URL=https://<serveur> --dart-define=MVP=true
+```
+
+Sur GitHub : Actions → « APK Android » → Run workflow, cocher « Version MVP ». L'APK arrive dans l'artifact `pata-mvp-apk`.
+
 ## Ce que fait le MVP (section 5.1)
 
 | Fonction | État |

@@ -5,6 +5,11 @@ import 'package:flutter/foundation.dart';
 class Config {
   static const String _apiUrl = String.fromEnvironment('API_URL');
 
+  /// Version MVP (section 5.1 du cahier des charges) : --dart-define=MVP=true.
+  /// Garde le réseau du marché (stock, client cherche, mon réseau, demandes, messages, profil)
+  /// et cache le carnet, la likelemba, la caisse et les commandes groupées.
+  static const bool mvp = bool.fromEnvironment('MVP');
+
   static String get apiUrl {
     if (_apiUrl.isNotEmpty) return _apiUrl;
     // Une version publiée sans adresse chercherait l'ordinateur de développement : mieux vaut

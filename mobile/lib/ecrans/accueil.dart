@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
+import '../config.dart';
 import '../donnees/synchro.dart';
 import '../etat/session.dart';
 import '../etat/stock_etat.dart';
@@ -71,22 +72,25 @@ class _AccueilEcranState extends State<AccueilEcran> {
             .where((d) => d['statut'] == 'ouverte' && d['maReponse'] == null)
             .length;
       }),
-      compter(
-        '/commandes',
-        (r) => _commandesOuvertes = (r as List<dynamic>).where((c) => c['statut'] == 'ouverte').length,
-      ),
-      compter(
-        '/credits',
-        (r) => _onMeDoit = (r as List<dynamic>).fold<int>(0, (total, c) => total + (c['reste'] as int)),
-      ),
-      compter('/prets', (r) {
-        _pretsAConfirmer = (r as List<dynamic>)
-            .where((p) => p['role'] == 'emprunte' && p['statut'] == 'en_attente')
-            .length;
-      }),
-      compter('/caisse', (r) {
-        _resteDuJour = (r['operations'] as List<dynamic>).isEmpty ? null : r['reste'] as int;
-      }),
+      // Version MVP : ni carnet, ni caisse, ni commandes groupées, donc rien à compter pour eux.
+      if (!Config.mvp) ...[
+        compter(
+          '/commandes',
+          (r) => _commandesOuvertes = (r as List<dynamic>).where((c) => c['statut'] == 'ouverte').length,
+        ),
+        compter(
+          '/credits',
+          (r) => _onMeDoit = (r as List<dynamic>).fold<int>(0, (total, c) => total + (c['reste'] as int)),
+        ),
+        compter('/prets', (r) {
+          _pretsAConfirmer = (r as List<dynamic>)
+              .where((p) => p['role'] == 'emprunte' && p['statut'] == 'en_attente')
+              .length;
+        }),
+        compter('/caisse', (r) {
+          _resteDuJour = (r['operations'] as List<dynamic>).isEmpty ? null : r['reste'] as int;
+        }),
+      ],
     ]);
   }
 
@@ -120,37 +124,39 @@ class _AccueilEcranState extends State<AccueilEcran> {
         bulle: _nonLus,
         onTap: () => _ouvrir(const MessagesEcran()),
       ),
-      _Tuile(
-        icone: Ic.menuBookOutlined,
-        couleur: Couleurs.vert,
-        titre: context.t('carnet'),
-        sousTitre: _pretsAConfirmer > 0
-            ? context.t('pret_a_confirmer')
-            : (_onMeDoit > 0 ? context.t('on_me_doit', {'montant': fc(_onMeDoit)}) : context.t('carnet_intro')),
-        enAvant: _pretsAConfirmer > 0,
-        onTap: () => _ouvrir(CarnetEcran(ongletPrets: _pretsAConfirmer > 0)),
-      ),
-      _Tuile(
-        icone: Ic.paymentsOutlined,
-        couleur: Couleurs.vertFonce,
-        titre: context.t('ma_caisse'),
-        sousTitre: _resteDuJour == null
-            ? context.t('caisse_intro')
-            : context.t('gagne_aujourdhui_court', {
-                'montant': _resteDuJour! < 0 ? '− ${fc(-_resteDuJour!)}' : fc(_resteDuJour!),
-              }),
-        onTap: () => _ouvrir(const CaisseEcran()),
-      ),
-      _Tuile(
-        icone: Ic.localShippingOutlined,
-        couleur: Couleurs.bleu,
-        titre: context.t(session.estGrossiste ? 'commandes_recues' : 'commandes'),
-        sousTitre: _commandesOuvertes > 0
-            ? context.t('commandes_ouvertes', {'n': _commandesOuvertes})
-            : context.t('commandes_intro'),
-        bulle: _commandesOuvertes,
-        onTap: () => _ouvrir(const CommandesEcran()),
-      ),
+      if (!Config.mvp) ...[
+        _Tuile(
+          icone: Ic.menuBookOutlined,
+          couleur: Couleurs.vert,
+          titre: context.t('carnet'),
+          sousTitre: _pretsAConfirmer > 0
+              ? context.t('pret_a_confirmer')
+              : (_onMeDoit > 0 ? context.t('on_me_doit', {'montant': fc(_onMeDoit)}) : context.t('carnet_intro')),
+          enAvant: _pretsAConfirmer > 0,
+          onTap: () => _ouvrir(CarnetEcran(ongletPrets: _pretsAConfirmer > 0)),
+        ),
+        _Tuile(
+          icone: Ic.paymentsOutlined,
+          couleur: Couleurs.vertFonce,
+          titre: context.t('ma_caisse'),
+          sousTitre: _resteDuJour == null
+              ? context.t('caisse_intro')
+              : context.t('gagne_aujourdhui_court', {
+                  'montant': _resteDuJour! < 0 ? '− ${fc(-_resteDuJour!)}' : fc(_resteDuJour!),
+                }),
+          onTap: () => _ouvrir(const CaisseEcran()),
+        ),
+        _Tuile(
+          icone: Ic.localShippingOutlined,
+          couleur: Couleurs.bleu,
+          titre: context.t(session.estGrossiste ? 'commandes_recues' : 'commandes'),
+          sousTitre: _commandesOuvertes > 0
+              ? context.t('commandes_ouvertes', {'n': _commandesOuvertes})
+              : context.t('commandes_intro'),
+          bulle: _commandesOuvertes,
+          onTap: () => _ouvrir(const CommandesEcran()),
+        ),
+      ],
     ];
 
     // Un collègue m'envoie un client : le téléphone vibre (voir AlerteClientEnvoye).
