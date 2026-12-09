@@ -28,8 +28,9 @@ int tourAPayer(Map<String, dynamic> l) => (l['tour'] as int) < 1 ? 1 : l['tour']
 
 List<Map<String, dynamic>> membresDe(Map<String, dynamic> l) => (l['membres'] as List<dynamic>).cast<Map<String, dynamic>>();
 
-String nomDe(Map<String, dynamic> l, String? id) =>
-    membresDe(l).where((m) => m['id'] == id).map((m) => m['nom'] as String).firstOrNull ?? '?';
+/// Le nom d'un membre ; [sinon] pour qui a quitté le groupe (nom envoyé avec le paiement).
+String nomDe(Map<String, dynamic> l, String? id, [String? sinon]) =>
+    membresDe(l).where((m) => m['id'] == id).map((m) => m['nom'] as String).firstOrNull ?? sinon ?? '?';
 
 /// « 2026-12-05T09:12:00Z » → « 05/12/2026 10:12 » (heure du téléphone).
 String dateHeure(String? iso) {
@@ -754,8 +755,8 @@ class RecuEcran extends StatelessWidget {
     final l = likelemba;
     final p = paiement;
     final statut = p['statut'] as String?;
-    final payeur = nomDe(l, p['payeurId'] as String? ?? context.read<Session>().profil?['id'] as String?);
-    final receveur = nomDe(l, p['receveurId'] as String?);
+    final payeur = nomDe(l, p['payeurId'] as String? ?? context.read<Session>().profil?['id'] as String?, p['payeur'] as String?);
+    final receveur = nomDe(l, p['receveurId'] as String?, p['receveur'] as String?);
     final mode = p['mode'] == 'mobile_money'
         ? '${context.t('mode_mobile_money')}${p['operateur'] != null ? ' · ${context.t('op_${p['operateur']}')}' : ''}'
         : context.t('mode_especes');

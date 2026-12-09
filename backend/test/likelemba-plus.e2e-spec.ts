@@ -14,7 +14,7 @@ import { Client } from 'pg';
 import request from 'supertest';
 import { jourDuTour } from '../src/carnet/calendrier-likelemba.js';
 import { jourLocal } from '../src/carnet/etat-credit.js';
-import { cotisations, likelembas, marches, membresLikelemba, toursLikelemba, vendeurs } from '../src/db/schema.js';
+import { cotisations, likelembas, marches, membresLikelemba, paiementsLikelemba, toursLikelemba, vendeurs } from '../src/db/schema.js';
 
 const URL_DEV = process.env.DATABASE_URL ?? 'postgres://pata:pata@localhost:5442/pata';
 const NOM_BASE = `pata_e2e_likelemba_${randomUUID().slice(0, 8)}`;
@@ -164,6 +164,18 @@ describe('remplacer un membre', () => {
       .set(en('furaha'))
       .send({ accepte: true })
       .expect(200);
+    // Un paiement de Furaha, gardé dans le cahier avec son nom.
+    await db.insert(paiementsLikelemba).values({
+      id: randomUUID(),
+      likelembaId: l.id,
+      tour: 1,
+      payeurId: ids.furaha,
+      receveurId: ids.rose,
+      montant: 5000,
+      devise: 'CDF',
+      mode: 'especes',
+      dateDeclarationLocal: new Date(),
+    });
     await http().post(`/likelembas/${l.id}/remplacer`).set(en('neema')).send({ sortantId: ids.furaha, remplacanteId: ids.esther }).expect(403);
     const { body } = await http()
       .post(`/likelembas/${l.id}/remplacer`)
@@ -173,6 +185,7 @@ describe('remplacer un membre', () => {
     expect(ordreDe(body, ids.esther)).toBe(2);
     expect(body.echanges[0]).toMatchObject({ demandeur: 'Mama Neema', autre: 'Mama Furaha', statut: 'accepte' });
     expect(ordreDe(body, ids.furaha)).toBeUndefined();
+    expect(body.paiements[0]).toMatchObject({ payeurId: ids.furaha, payeur: 'Mama Furaha', receveur: 'Mama Rose' });
     expect(body.remplacements).toEqual([expect.objectContaining({ sortante: 'Mama Furaha', remplacante: 'Mama Esther', ordre: 2 })]);
     expect(body.membres.find((m: Membre) => m.id === ids.esther).reglesAcceptees).toBe(false);
 

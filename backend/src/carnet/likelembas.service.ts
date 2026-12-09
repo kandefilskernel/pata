@@ -132,6 +132,15 @@ export class LikelembasService {
       .from(paiementsLikelemba)
       .where(inArray(paiementsLikelemba.likelembaId, ids))
       .orderBy(desc(paiementsLikelemba.creeLe));
+    // Noms de qui a payé et reçu : une remplacée a quitté le groupe, son paiement reste dans le cahier.
+    const idsPaiements = [...new Set(paiements.flatMap((p) => [p.payeurId, p.receveurId]))];
+    const nomsPaiements = new Map(
+      idsPaiements.length === 0
+        ? []
+        : (
+            await this.db.select({ id: vendeurs.id, nom: vendeurs.nom }).from(vendeurs).where(inArray(vendeurs.id, idsPaiements))
+          ).map((v) => [v.id, v.nom]),
+    );
     // Les noms viennent des vendeurs : celui qui a échangé peut avoir quitté le groupe depuis.
     const demandeurs = alias(vendeurs, 'demandeur');
     const autres = alias(vendeurs, 'autre');
@@ -315,7 +324,9 @@ export class LikelembasService {
             id: p.id,
             tour: p.tour,
             payeurId: p.payeurId,
+            payeur: nomsPaiements.get(p.payeurId) ?? null,
             receveurId: p.receveurId,
+            receveur: nomsPaiements.get(p.receveurId) ?? null,
             montant: p.montant,
             devise: p.devise,
             mode: p.mode,

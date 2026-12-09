@@ -115,6 +115,12 @@ List<Map<String, dynamic>> _beneficiaires(Map<String, dynamic> l) =>
     ((l['beneficiaires'] as List<dynamic>?) ?? [?l['beneficiaire']]).cast<Map<String, dynamic>>();
 
 /// « Mama Julie », ou « Mama Julie et Mama Rose » pour un tour partagé.
+/// Combien doivent cotiser ce tour : tout le monde, sauf qui reçoit.
+int _cotisantes(Map<String, dynamic> l, List<dynamic> membres) {
+  final recoivent = _beneficiaires(l).map((b) => b['id']).toSet();
+  return membres.where((m) => !recoivent.contains((m as Map<String, dynamic>)['id'])).length;
+}
+
 String _nomsBeneficiaires(Map<String, dynamic> l) => _beneficiaires(l).map((b) => b['nom']).join(' et ');
 
 bool _jeRecoisCeTour(Map<String, dynamic> l, String? moiId) => _beneficiaires(l).any((b) => b['id'] == moiId);
@@ -183,7 +189,7 @@ class _CarteLikelemba extends StatelessWidget {
           Text(_situation(context, l),
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: terminee ? Couleurs.gris : Couleurs.texte)),
           if (enCours)
-            Text(context.t('ont_cotise', {'k': l['cotisesCeTour'], 'n': membres.length}),
+            Text(context.t('ont_cotise', {'k': l['cotisesCeTour'], 'n': _cotisantes(l, membres)}),
                 style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
           if (monTour)
             Padding(
@@ -399,7 +405,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
       final sur = await questionOuiNon(
         context,
         context.tHorsBuild('vraiment_pas_recu', {
-          'nom': nomDe(_l, p['payeurId'] as String?),
+          'nom': nomDe(_l, p['payeurId'] as String?, p['payeur'] as String?),
           'montant': argentParle(p['montant'] as int, p['devise'] as String?),
         }),
         ouiCouleur: Couleurs.rouge,
@@ -428,7 +434,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
     final sur = await questionOuiNon(
       context,
       context.tHorsBuild(valider ? 'vraiment_valider' : 'vraiment_refuser', {
-        'nom': nomDe(_l, p['payeurId'] as String?),
+        'nom': nomDe(_l, p['payeurId'] as String?, p['payeur'] as String?),
         'montant': argentParle(p['montant'] as int, p['devise'] as String?),
       }),
       ouiCouleur: valider ? Couleurs.vert : Couleurs.rouge,
@@ -514,7 +520,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                 ],
               ),
               if (enCours) ...[
-                Text(context.t('ont_cotise', {'k': l['cotisesCeTour'], 'n': membres.length}),
+                Text(context.t('ont_cotise', {'k': l['cotisesCeTour'], 'n': _cotisantes(l, membres)}),
                     style: const TextStyle(fontSize: 17)),
                 if (l['jourSuivant'] != null)
                   Text(context.t('prochain_tour', {'date': jourCourt(l['jourSuivant'] as String)}),
@@ -644,9 +650,9 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                   _CartePaiement(
                     likelemba: l,
                     paiement: p,
-                    titre: context.t('declare_par', {'nom': nomDe(l, p['payeurId'] as String?), 'montant': argent(p['montant'] as int, devise)}),
+                    titre: context.t('declare_par', {'nom': nomDe(l, p['payeurId'] as String?, p['payeur'] as String?), 'montant': argent(p['montant'] as int, devise)}),
                     ecouter: context.t('voix_a_confirmer', {
-                      'nom': nomDe(l, p['payeurId'] as String?),
+                      'nom': nomDe(l, p['payeurId'] as String?, p['payeur'] as String?),
                       'montant': argentParle(p['montant'] as int, devise),
                       'moyen': p['mode'] == 'mobile_money'
                           ? (p['operateur'] != null ? context.t('op_${p['operateur']}') : context.t('mode_mobile_money'))
@@ -676,13 +682,13 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                     likelemba: l,
                     paiement: p,
                     titre: context.t('litige_entre', {
-                      'receveur': nomDe(l, p['receveurId'] as String?),
-                      'payeur': nomDe(l, p['payeurId'] as String?),
+                      'receveur': nomDe(l, p['receveurId'] as String?, p['receveur'] as String?),
+                      'payeur': nomDe(l, p['payeurId'] as String?, p['payeur'] as String?),
                       'montant': argent(p['montant'] as int, devise),
                     }),
                     ecouter: context.t('litige_entre', {
-                      'receveur': nomDe(l, p['receveurId'] as String?),
-                      'payeur': nomDe(l, p['payeurId'] as String?),
+                      'receveur': nomDe(l, p['receveurId'] as String?, p['receveur'] as String?),
+                      'payeur': nomDe(l, p['payeurId'] as String?, p['payeur'] as String?),
                       'montant': argentParle(p['montant'] as int, devise),
                     }),
                     actions: [
@@ -760,7 +766,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                   _CartePaiement(
                     likelemba: l,
                     paiement: p,
-                    titre: '${nomDe(l, p['payeurId'] as String?)} → ${nomDe(l, p['receveurId'] as String?)} · '
+                    titre: '${nomDe(l, p['payeurId'] as String?, p['payeur'] as String?)} → ${nomDe(l, p['receveurId'] as String?, p['receveur'] as String?)} · '
                         '${argent(p['montant'] as int, devise)}',
                   ),
               ],
@@ -822,7 +828,7 @@ class _CartePaiement extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Initiale(nomDe(likelemba, p['payeurId'] as String? ?? '')),
+                Initiale(nomDe(likelemba, p['payeurId'] as String? ?? '', p['payeur'] as String?)),
                 const SizedBox(width: 10),
                 Expanded(child: Text(titre, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
                 BoutonEcouter(ecouter ?? titre),
@@ -1067,6 +1073,15 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
     return [...tours, ...aLaFin];
   }
 
+  /// Le numéro montré dans le rond : son premier tour (deux demi-parts ont le même), 0 si pas choisie.
+  int _premierTour(String id) {
+    final tours = _tours;
+    for (var i = 0; i < tours.length; i++) {
+      if (tours[i].contains(id)) return i + 1;
+    }
+    return 0;
+  }
+
   bool get _avecDemi => _ordre.any((id) => _parts[id] == 1);
   bool get _demiImpair => _ordre.where((id) => _parts[id] == 1).length.isOdd;
   bool get _montantImpair => _avecDemi && ((int.tryParse(_montant.text) ?? 0).isOdd || (int.tryParse(_caisse.text) ?? 0).isOdd);
@@ -1220,7 +1235,7 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
                   child: _ChoixMembre(
                     nom: c['moi'] == true ? context.t('moi_nom', {'nom': c['nom']}) : '${c['nom']}',
                     sousTitre: c['emplacement'] as String?,
-                    rang: _ordre.indexOf(c['id'] as String? ?? '') + 1,
+                    rang: _premierTour(c['id'] as String? ?? ''),
                     onTap: () => _basculer(c['id'] as String),
                     parts: _parts[c['id']] ?? 2,
                     surParts: (p) => setState(() => _parts[c['id'] as String] = p),
