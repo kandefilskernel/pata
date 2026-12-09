@@ -175,7 +175,7 @@ export class TachesProcessor extends WorkerHost {
     const likelembasDemain = await this.likelembasDeDemain(aujourdhui);
     if (dus.length + aRendre.length + likelembasDuJour + likelembasDemain > 0) {
       this.logger.log(
-        `Échéances du ${aujourdhui} : ${dus.length} vendeur(s) à payer, ${aRendre.length} prêt(s) à rendre, ${likelembasDuJour} likelemba(s), ${likelembasDemain} rappel(s) pour demain`,
+        `Échéances du ${aujourdhui} : ${dus.length} vendeur(s) à payer, ${aRendre.length} prêt(s) à rendre, ${likelembasDuJour} tontine(s), ${likelembasDemain} rappel(s) pour demain`,
       );
     }
   }
@@ -244,7 +244,7 @@ export class TachesProcessor extends WorkerHost {
       ]);
       const donnees = { type: 'likelemba', likelembaId: l.id };
       await this.alertes.prevenir(beneficiaires, {
-        titre: `Likelemba « ${l.nom} » : ${recevoir.toLowerCase()}`,
+        titre: `Tontine « ${l.nom} » : ${recevoir.toLowerCase()}`,
         corps: partage
           ? `Vous recevez la moitié : ${argent(cagnotte / 2, l.devise)}, remise par ${organisatrice}`
           : `Vous recevez ${argent(cagnotte, l.devise)}`,
@@ -255,7 +255,7 @@ export class TachesProcessor extends WorkerHost {
       for (const m of aCotiser) parTexte.set(pourCotiser(m), [...(parTexte.get(pourCotiser(m)) ?? []), m.vendeur]);
       for (const [corps, qui] of parTexte) {
         await this.alertes.prevenir(qui, {
-          titre: `Likelemba « ${l.nom} » : ${veille ? 'préparez votre cotisation' : 'cotisez aujourd’hui'}`,
+          titre: `Tontine « ${l.nom} » : ${veille ? 'préparez votre cotisation' : 'cotisez aujourd’hui'}`,
           corps,
           donnees,
         });

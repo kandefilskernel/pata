@@ -446,7 +446,7 @@ export class DiffusionProcessor extends WorkerHost {
       .insert(notifications)
       .values(aPrevenir.map((v) => ({ vendeurId: v.id, type: 'likelemba' as const, likelembaId })));
     await this.alertes.prevenir(aPrevenir, {
-      titre: `${organisatrice?.nom ?? 'Une collègue'} vous a ajouté à la likelemba « ${likelemba.nom} »`,
+      titre: `${organisatrice?.nom ?? 'Une collègue'} vous a ajouté à la tontine « ${likelemba.nom} »`,
       corps: `${argent(likelemba.montant, likelemba.devise)} par tour. Touchez pour voir votre tour.`,
       donnees: { type: 'likelemba', likelembaId },
     });
@@ -556,7 +556,7 @@ export class DiffusionProcessor extends WorkerHost {
     const organisatrice = gens.find((v) => v.id === l.createurId);
     if (!payeur || !receveur) return;
     const somme = argent(p.montant, p.devise);
-    const titre = `Likelemba « ${l.nom} »`;
+    const titre = `Tontine « ${l.nom} »`;
     const donnees = { type: 'likelemba', likelembaId: l.id };
     switch (p.statut) {
       case 'declare':

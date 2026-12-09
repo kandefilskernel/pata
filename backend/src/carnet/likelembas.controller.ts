@@ -116,7 +116,7 @@ export class LikelembasController {
 
   @Post()
   async creer(@CurrentUser() moi: Vendeur, @Body({ schema: creerSchema }) body: z.infer<typeof creerSchema>) {
-    if (!moi.reseauActif || !moi.marcheId) throw new ForbiddenException('Activez le réseau pour créer une likelemba');
+    if (!moi.reseauActif || !moi.marcheId) throw new ForbiddenException('Activez le réseau pour créer une tontine');
     if (!body.tours && body.membres && new Set(body.membres).size !== body.membres.length) {
       throw new BadRequestException('Un membre est en double');
     }
@@ -130,7 +130,7 @@ export class LikelembasController {
     }
     const membres = [...parts.keys()];
     if (membres.length < 2 || membres.length > MEMBRES_MAX) throw new BadRequestException('De 2 à 30 membres');
-    if (!membres.includes(moi.id)) throw new BadRequestException('Vous devez faire partie de la likelemba');
+    if (!membres.includes(moi.id)) throw new BadRequestException('Vous devez faire partie de la tontine');
     // Une demi-part cotise la moitié : il faut une cotisation (et une caisse) qui se coupe en deux.
     if ([...parts.values()].includes(1) && (body.montant % 2 !== 0 || (body.caisseSociale ?? 0) % 2 !== 0)) {
       throw new BadRequestException('Avec des demi-parts, la cotisation doit pouvoir se couper en deux');
@@ -318,7 +318,7 @@ export class LikelembasController {
       .returning();
     await this.prevenir(likelemba, [body.avecId], {
       titre: `${moi.nom} veut échanger son tour avec vous`,
-      corps: `Likelemba « ${likelemba.nom} » : son tour ${monTour}, votre tour ${sonTour}. Touchez pour répondre.`,
+      corps: `Tontine « ${likelemba.nom} » : son tour ${monTour}, votre tour ${sonTour}. Touchez pour répondre.`,
       cle: `echange-${echange.id}`,
     });
     return (await this.likelembas.details(moi, [id]))[0];
@@ -379,7 +379,7 @@ export class LikelembasController {
       titre: body.accepte
         ? `${moi.nom} a accepté d’échanger son tour avec vous`
         : `${moi.nom} n’a pas accepté l’échange de tour`,
-      corps: `Likelemba « ${likelemba.nom} ». Touchez pour voir les tours.`,
+      corps: `Tontine « ${likelemba.nom} ». Touchez pour voir les tours.`,
       cle: `echange-${eid}-reponse`,
     });
     return (await this.likelembas.details(moi, [id]))[0];
@@ -475,7 +475,7 @@ export class LikelembasController {
       });
     });
     await this.prevenir(likelemba, [body.remplacanteId], {
-      titre: `${moi.nom} vous a mis dans la likelemba « ${likelemba.nom} »`,
+      titre: `${moi.nom} vous a mis dans la tontine « ${likelemba.nom} »`,
       corps: `Vous prenez la place d’un membre : vous recevez au tour ${sortant.ordre}. Touchez pour lire les règles.`,
       cle: `remplacement-${id}-${body.remplacanteId}`,
     });
@@ -490,7 +490,7 @@ export class LikelembasController {
     @Body({ schema: sortieSchema }) body: z.infer<typeof sortieSchema>,
   ) {
     const likelemba = await this.likelembas.organisee(id, moi);
-    if (likelemba.caisseSociale === null) throw new BadRequestException('Cette likelemba n’a pas de caisse sociale');
+    if (likelemba.caisseSociale === null) throw new BadRequestException('Cette tontine n’a pas de caisse sociale');
     const membres = await this.likelembas.membres(id, moi);
     if (!membres.some((m) => m.vendeurId === body.beneficiaireId)) throw new NotFoundException('Ce vendeur n’est pas membre');
     // Le solde tel que tout le groupe le voit (chaque cotisation apporte la caisse × la part du membre).
@@ -501,7 +501,7 @@ export class LikelembasController {
     await this.db.insert(sortiesCaisseSociale).values({ likelembaId: id, ...body });
     await this.prevenir(likelemba, membres.map((m) => m.vendeurId).filter((v) => v !== moi.id), {
       titre: `Caisse sociale : ${argent(body.montant, likelemba.devise)} donnés`,
-      corps: `Likelemba « ${likelemba.nom} » : ${body.motif}.`,
+      corps: `Tontine « ${likelemba.nom} » : ${body.motif}.`,
       cle: `caisse-${id}-${Date.now()}`,
     });
     return (await this.likelembas.details(moi, [id]))[0];

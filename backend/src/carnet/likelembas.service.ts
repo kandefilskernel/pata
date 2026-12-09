@@ -40,7 +40,7 @@ export class LikelembasService {
       .select()
       .from(likelembas)
       .where(eq(likelembas.id, id));
-    if (!likelemba) throw new NotFoundException('Likelemba introuvable');
+    if (!likelemba) throw new NotFoundException('Tontine introuvable');
     return likelemba;
   }
 
@@ -59,7 +59,7 @@ export class LikelembasService {
       .where(eq(membresLikelemba.likelembaId, id))
       .orderBy(asc(membresLikelemba.ordre));
     if (!membres.some((m) => m.vendeurId === moi.id))
-      throw new NotFoundException('Likelemba introuvable');
+      throw new NotFoundException('Tontine introuvable');
     return membres;
   }
 

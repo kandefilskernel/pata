@@ -219,7 +219,7 @@ export class AdminActiviteController {
       .from(likelembas)
       .innerJoin(vendeurs, eq(vendeurs.id, likelembas.createurId))
       .where(eq(likelembas.id, id));
-    if (!groupe) throw new NotFoundException('Likelemba introuvable');
+    if (!groupe) throw new NotFoundException('Tontine introuvable');
 
     const payeur = aliasedTable(vendeurs, 'payeur');
     const receveur = aliasedTable(vendeurs, 'receveur');

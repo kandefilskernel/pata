@@ -194,7 +194,7 @@ export function Likelembas() {
         <tbody>
           {donnees?.elements.length === 0 && (
             <tr>
-              <td colSpan={7} className="discret">Aucune likelemba.</td>
+              <td colSpan={7} className="discret">Aucune tontine.</td>
             </tr>
           )}
           {donnees?.elements.map((l) => (
@@ -238,7 +238,7 @@ function DetailLikelemba({ id, fermer }: { id: string; fermer: () => void }) {
   const { donnees: l, chargement, erreur } = useDonnees<LikelembaDetail>(`/admin/likelembas/${id}`);
   const { ouvrirVendeur } = useSession();
   return (
-    <Modale titre={l?.nom ?? 'Likelemba'} fermer={fermer}>
+    <Modale titre={l?.nom ?? 'Tontine'} fermer={fermer}>
       <Etat chargement={chargement && !l} erreur={erreur} />
       {l && (
         <div className="fiche">

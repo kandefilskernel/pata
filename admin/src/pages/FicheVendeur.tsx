@@ -49,7 +49,7 @@ export function FicheVendeur({ id, fermer, apresChangement }: { id: string; ferm
                 {v.reputation?.moyenne == null ? '—' : `${nombre(v.reputation.moyenne)} / 5 (${v.reputation.nombreNotes})`}{' '}
                 {v.reputation?.vendeurFiable && <Pastille genre="ok">Vendeur fiable</Pastille>}
               </dd>
-              <dt>Likelembas</dt>
+              <dt>Tontines</dt>
               <dd>{v.likelembas}</dd>
               <dt>Inscrit le</dt>
               <dd>{date(v.creeLe)}</dd>
