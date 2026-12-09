@@ -513,6 +513,7 @@ const Map<String, Map<String, String>> _textes = {
     'et': 'et',
     'mot_francs': 'francs congolais',
     'mot_dollars': 'dollars',
+    'oeuvre_de': 'Une œuvre de',
   },
   'sw': textesSw,
   'ln': textesLn,

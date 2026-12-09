@@ -142,8 +142,11 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
                   sousTitre: context.t('slogan'),
                 ),
           Expanded(
-            child: SafeArea(top: false, child: _etapeCode ? _ecranCode(context) : _ecranFormulaire(context)),
+            child: SafeArea(top: false, bottom: false, child: _etapeCode ? _ecranCode(context) : _ecranFormulaire(context)),
           ),
+          // Signature posée en bas de l'écran, hors du formulaire qui défile ; cachée quand le clavier est ouvert.
+          if (MediaQuery.viewInsetsOf(context).bottom == 0)
+            const SafeArea(top: false, child: MentionMchango(marge: EdgeInsets.only(top: 8, bottom: 20))),
         ],
       ),
     );

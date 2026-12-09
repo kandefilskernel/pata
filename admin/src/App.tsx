@@ -131,6 +131,10 @@ export function App() {
             <button type="button" className="secondaire petit" onClick={deconnecter}>
               Se déconnecter
             </button>
+            <div className="oeuvre">
+              <span>Une œuvre de</span>
+              <strong>Mchango</strong>
+            </div>
           </div>
         </aside>
         <main>
@@ -210,6 +214,10 @@ function Connexion({ message, connecte }: { message: string | null; connecte: ()
             Changer de numéro
           </button>
         )}
+        <div className="oeuvre oeuvre-connexion">
+          <span>Une œuvre de</span>
+          <strong>Mchango</strong>
+        </div>
       </form>
     </div>
   );

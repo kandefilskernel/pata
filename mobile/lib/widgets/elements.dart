@@ -531,3 +531,44 @@ class _SansPhoto extends StatelessWidget {
   Widget build(BuildContext context) =>
       const ColoredBox(color: Color(0xFFF1E7D3), child: Icone(Ic.imageOutlined, color: Couleurs.gris));
 }
+
+/// Signature « Une œuvre de Mchango » : filets fins, petites capitales, nom en couleur de marque.
+class MentionMchango extends StatelessWidget {
+  const MentionMchango({super.key, this.marge = const EdgeInsets.only(top: 40, bottom: 12)});
+  final EdgeInsets marge;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget filet() => Container(width: 32, height: 1, color: Couleurs.bordureChamp);
+    return Semantics(
+      label: '${context.t('oeuvre_de')} Mchango',
+      excludeSemantics: true,
+      child: Padding(
+        padding: marge,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                filet(),
+                const SizedBox(width: 10),
+                Text(
+                  context.t('oeuvre_de').toUpperCase(),
+                  style: const TextStyle(fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w600, color: Couleurs.gris),
+                ),
+                const SizedBox(width: 10),
+                filet(),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Mchango',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: Couleurs.marque),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

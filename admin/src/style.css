@@ -98,6 +98,32 @@ aside nav a[aria-current='page'] {
   margin-top: 0.5rem;
   align-self: flex-start;
 }
+.oeuvre {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.oeuvre span {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  opacity: 0.6;
+}
+.oeuvre strong {
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+}
+.oeuvre-connexion {
+  align-items: center;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--trait);
+  color: var(--gris);
+}
+.oeuvre-connexion strong {
+  color: var(--encre);
+}
 main {
   padding: 1.5rem 2rem 3rem;
   min-width: 0;

@@ -491,4 +491,5 @@ const Map<String, String> textesLn = {
   'et': 'na',
   'mot_francs': 'falanga ya Kongo',
   'mot_dollars': 'dolare',
+  'oeuvre_de': 'Mosala ya',
 };

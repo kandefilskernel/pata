@@ -175,6 +175,7 @@ class _ProfilEcranState extends State<ProfilEcran> {
               },
               child: Text(context.t('se_deconnecter')),
             ),
+            const MentionMchango(),
           ],
         ),
       ),
