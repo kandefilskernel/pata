@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 import '../api/api_client.dart';
 import '../donnees/coffre_likelemba.dart';
 import '../donnees/synchro.dart';
+import '../i18n/textes.dart';
 
 /// Le vendeur connecté, son profil et sa langue.
 class Session extends ChangeNotifier {
@@ -36,6 +37,13 @@ class Session extends ChangeNotifier {
   /// Langue choisie avant même l'inscription (boutons Français / Kiswahili / Lingála).
   String _langue = 'fr';
   String get langue => (profil?['langue'] as String?) ?? _langue;
+
+  /// Chaque changement garde [langueCourante] (voix, listes) en accord avec le profil.
+  @override
+  void notifyListeners() {
+    langueCourante = langue;
+    super.notifyListeners();
+  }
 
   bool get connecte => _api.jeton != null;
   bool get profilComplet => profil?['profilComplet'] == true;

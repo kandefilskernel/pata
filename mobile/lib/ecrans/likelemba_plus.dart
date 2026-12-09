@@ -291,7 +291,7 @@ Future<void> remplacerMembre(BuildContext context, Map<String, dynamic> l, Strin
   final sur = await questionOuiNon(
     context,
     context.tHorsBuild(
-        'vraiment_remplacer', {'nouvelle': nouvelle['nom'], 'ancienne': sortant['nom'], 'tour': toursDe(sortant).join(' et ')}),
+        'vraiment_remplacer', {'nouvelle': nouvelle['nom'], 'ancienne': sortant['nom'], 'tour': etListe(toursDe(sortant))}),
   );
   if (!sur) return;
   await appeler(

@@ -2,12 +2,13 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../etat/session.dart';
+import 'textes_ln.dart';
+import 'textes_sw.dart';
 
 /// Textes de l'application en français, kiswahili et lingála (section 5.1).
 ///
-/// Seul le français est rédigé. Les traductions en kiswahili et en lingála
-/// doivent être écrites et validées par des locuteurs du marché pilote :
-/// en attendant, les clés absentes s'affichent en français.
+/// Le kiswahili et le lingála sont une première version, à faire relire par des
+/// vendeuses du marché pilote. Une clé absente s'affiche en français.
 const Map<String, Map<String, String>> _textes = {
   'fr': {
     'bienvenue': 'Bienvenue sur Pata Leo',
@@ -508,11 +509,21 @@ const Map<String, Map<String, String>> _textes = {
     'montant_pair': 'Avec des demi-parts, la cotisation doit se couper en deux.',
     'tours_prevus': 'Les tours',
     'tour_liste': 'Tour {n} : {noms}',
+    // Mots pour la voix et les listes
+    'et': 'et',
+    'mot_francs': 'francs congolais',
+    'mot_dollars': 'dollars',
   },
-  // [À TRADUIRE] par des locuteurs du marché pilote.
-  'sw': {},
-  'ln': {},
+  'sw': textesSw,
+  'ln': textesLn,
 };
+
+/// Langue de la vendeuse connectée, pour ce qui parle hors des écrans (voix, listes).
+/// Tenue à jour par [Session].
+String langueCourante = 'fr';
+
+/// « 1 et 3 », « 1 na 3 » : une liste dite dans la langue de la vendeuse.
+String etListe(Iterable<Object?> elements) => elements.join(' ${texte(langueCourante, 'et')} ');
 
 /// Le texte [cle] dans la langue du vendeur, avec les {variables} remplacées.
 String texte(String langue, String cle, [Map<String, Object> variables = const {}]) {

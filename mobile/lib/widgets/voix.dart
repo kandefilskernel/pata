@@ -9,14 +9,17 @@ import 'icones.dart';
 /// une vendeuse qui ne lit pas touche le haut-parleur et entend ce que dit l'écran.
 class Voix {
   static final _tts = FlutterTts();
-  static bool _pret = false;
+  static String? _langueReglee;
 
   static Future<void> dire(String texte) async {
-    if (!_pret) {
-      // Les textes n'existent qu'en français pour l'instant : on lit en français.
-      await _tts.setLanguage('fr-FR');
+    if (_langueReglee != langueCourante) {
+      // Kiswahili si le téléphone a cette voix. Le lingála n'a pas de voix : la voix française
+      // le lit correctement, son orthographe se prononce presque comme le français.
+      final voulue = langueCourante == 'sw' ? 'sw-KE' : 'fr-FR';
+      final dispo = await _tts.isLanguageAvailable(voulue) == true;
+      await _tts.setLanguage(dispo ? voulue : 'fr-FR');
       await _tts.setSpeechRate(0.45); // lentement
-      _pret = true;
+      _langueReglee = langueCourante;
     }
     await _tts.stop();
     await _tts.speak(texte);
@@ -27,7 +30,7 @@ class Voix {
 
 /// 5000 CDF → « 5000 francs congolais », pour la voix (« 5 000 FC » se lit mal).
 String argentParle(num montant, String? devise) =>
-    '${montant.round()} ${devise == 'USD' ? 'dollars' : 'francs congolais'}';
+    '${montant.round()} ${texte(langueCourante, devise == 'USD' ? 'mot_dollars' : 'mot_francs')}';
 
 /// « 0811111103 » → « 0 8 1 1 1 1 1 1 0 3 » : un numéro se dit chiffre par chiffre.
 String chiffresParles(String chiffres) => chiffres.replaceAll(RegExp(r'[^0-9]'), '').split('').join(' ');

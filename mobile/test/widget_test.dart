@@ -8,9 +8,23 @@ void main() {
       expect(texte('fr', 'bonjour', {'nom': 'Mama Rose'}), 'Bonjour, Mama Rose');
     });
 
-    test('kiswahili et lingála retombent sur le français tant qu’ils ne sont pas traduits', () {
-      expect(texte('sw', 'mon_stock'), 'Mon stock');
-      expect(texte('ln', 'mon_stock'), 'Mon stock');
+    test('kiswahili et lingála sont traduits, avec leurs variables', () {
+      expect(texte('sw', 'mon_stock'), 'Bidhaa zangu');
+      expect(texte('ln', 'mon_stock'), 'Biloko na ngai');
+      expect(texte('sw', 'bonjour', {'nom': 'Mama Rose'}), 'Jambo, Mama Rose');
+      expect(texte('ln', 'bonjour', {'nom': 'Mama Rose'}), 'Mbote, Mama Rose');
+    });
+
+    test('une clé absente retombe sur le français', () {
+      expect(texte('sw', 'cle_inconnue'), 'cle_inconnue');
+      expect(texte('xx', 'mon_stock'), 'Mon stock');
+    });
+
+    test('les listes se disent dans la langue de la vendeuse', () {
+      langueCourante = 'sw';
+      expect(etListe([1, 3]), '1 na 3');
+      langueCourante = 'fr';
+      expect(etListe([1, 3]), '1 et 3');
     });
   });
 

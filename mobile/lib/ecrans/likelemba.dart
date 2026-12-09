@@ -121,7 +121,7 @@ int _cotisantes(Map<String, dynamic> l, List<dynamic> membres) {
   return membres.where((m) => !recoivent.contains((m as Map<String, dynamic>)['id'])).length;
 }
 
-String _nomsBeneficiaires(Map<String, dynamic> l) => _beneficiaires(l).map((b) => b['nom']).join(' et ');
+String _nomsBeneficiaires(Map<String, dynamic> l) => etListe(_beneficiaires(l).map((b) => b['nom']));
 
 bool _jeRecoisCeTour(Map<String, dynamic> l, String? moiId) => _beneficiaires(l).any((b) => b['id'] == moiId);
 
@@ -899,7 +899,7 @@ class _LigneMembre extends StatelessWidget {
                       Text(context.t('recoit_ce_tour'), style: const TextStyle(fontSize: 15, color: Couleurs.vert)),
                     // Deux parts : ses deux tours ; demi-part : avec qui elle partage.
                     if (membre['demiParts'] == 4)
-                      Text(context.t('deux_parts_tours', {'tours': toursDe(membre).join(' et ')}),
+                      Text(context.t('deux_parts_tours', {'tours': etListe(toursDe(membre))}),
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Couleurs.bleu)),
                     if (membre['demiParts'] == 1)
                       Text(context.t('demi_part_avec', {'nom': membre['partageAvec'] ?? ''}),
