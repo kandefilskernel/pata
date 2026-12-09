@@ -2,6 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 /// Couleurs de la maquette Pata.
 class Couleurs {
+  /// Couleur de la marque : en-têtes, boutons, onglets, icônes.
+  static const marque = Color(0xFF4A2C5E); // aubergine
+  static const marqueFonce = Color(0xFF331D42);
+  static const marqueClair = Color(0xFFF1EAF5);
+
+  /// Le vert garde un sens : oui, reçu, j'en ai, espèces, gagné (la voix dit « touchez le vert »).
   static const vert = Color(0xFF1F7A4D);
   static const vertFonce = Color(0xFF145C39);
   static const vertClair = Color(0xFFE6F3EA);
@@ -31,7 +37,7 @@ ThemeData themePata() {
   final base = ThemeData(
     useMaterial3: true,
     fontFamily: police,
-    colorScheme: ColorScheme.fromSeed(seedColor: Couleurs.vert, primary: Couleurs.vert, surface: Couleurs.creme),
+    colorScheme: ColorScheme.fromSeed(seedColor: Couleurs.marque, primary: Couleurs.marque, surface: Couleurs.creme),
     scaffoldBackgroundColor: Couleurs.creme,
   );
   final bordureChamp = OutlineInputBorder(
@@ -40,9 +46,9 @@ ThemeData themePata() {
   );
   return base.copyWith(
     textTheme: base.textTheme.apply(bodyColor: Couleurs.texte, displayColor: Couleurs.texte),
-    // En-tête vert aux coins arrondis : on sait tout de suite sur quel écran on est.
+    // En-tête aubergine aux coins arrondis : on sait tout de suite sur quel écran on est.
     appBarTheme: const AppBarTheme(
-      backgroundColor: Couleurs.vert,
+      backgroundColor: Couleurs.marque,
       foregroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -68,12 +74,12 @@ ThemeData themePata() {
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
       border: bordureChamp,
       enabledBorder: bordureChamp,
-      focusedBorder: bordureChamp.copyWith(borderSide: const BorderSide(color: Couleurs.vert, width: 2.5)),
+      focusedBorder: bordureChamp.copyWith(borderSide: const BorderSide(color: Couleurs.marque, width: 2.5)),
       hintStyle: const TextStyle(fontFamily: police, color: Couleurs.gris, fontSize: 18),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: Couleurs.vert,
+        backgroundColor: Couleurs.marque,
         foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(58),
         elevation: 0,
@@ -83,24 +89,24 @@ ThemeData themePata() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: Couleurs.vert,
+        foregroundColor: Couleurs.marque,
         backgroundColor: Colors.white,
         minimumSize: const Size.fromHeight(54),
-        side: const BorderSide(color: Couleurs.vert, width: 2),
+        side: const BorderSide(color: Couleurs.marque, width: 2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         textStyle: const TextStyle(fontFamily: police, fontSize: 17, fontWeight: FontWeight.w800),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: Couleurs.vert,
+        foregroundColor: Couleurs.marque,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontFamily: police, fontSize: 17, fontWeight: FontWeight.w700),
       ),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll(Colors.white),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Couleurs.vert : Couleurs.bordureChamp),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Couleurs.marque : Couleurs.bordureChamp),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
@@ -128,7 +134,7 @@ ThemeData themePata() {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       labelStyle: const TextStyle(fontFamily: police, fontSize: 16, color: Couleurs.texte),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: Couleurs.vert),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: Couleurs.marque),
     dividerTheme: const DividerThemeData(color: Couleurs.bordure, thickness: 1),
   );
 }

@@ -171,7 +171,7 @@ class _CarteLikelemba extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icone(Ic.groupsOutlined, size: 28, color: Couleurs.vert),
+              const Icone(Ic.groupsOutlined, size: 28, color: Couleurs.marque),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(l['nom'] as String, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
@@ -600,7 +600,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                   icone: Ic.nouveauCycle,
                   texte: context.t('nouveau_cycle'),
                   sousTexte: context.t('nouveau_cycle_sous'),
-                  couleur: Couleurs.vert,
+                  couleur: Couleurs.marque,
                   choisie: true,
                   onTap: () async {
                     await Navigator.of(context).push(
@@ -620,7 +620,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                   onTap: _occupe ? null : () => _modifierNumero(moi),
                   child: Row(
                     children: [
-                      const Icone(Ic.phoneAndroid, color: Couleurs.vert),
+                      const Icone(Ic.phoneAndroid, color: Couleurs.marque),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -1244,7 +1244,7 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
             if (_tirage && _ordre.length >= 2)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text(context.t('ordre_sera_tire'), style: const TextStyle(fontSize: 16, color: Couleurs.vert)),
+                child: Text(context.t('ordre_sera_tire'), style: const TextStyle(fontSize: 16, color: Couleurs.marque)),
               ),
             if (collegues != null && collegues.length < 2)
               Text(context.t('aucun_collegue'), style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
@@ -1281,7 +1281,7 @@ class _NouvelleLikelembaEcranState extends State<NouvelleLikelembaEcran> {
               contentPadding: EdgeInsets.zero,
               value: _tirage,
               onChanged: (v) => setState(() => _tirage = v),
-              secondary: const Icone(Ic.tirage, size: 30, color: Couleurs.vert),
+              secondary: const Icone(Ic.tirage, size: 30, color: Couleurs.marque),
               title: Text(context.t('tirage_au_sort'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               subtitle: Text(context.t('tirage_aide')),
             ),

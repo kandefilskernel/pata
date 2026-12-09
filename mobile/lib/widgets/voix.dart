@@ -45,7 +45,7 @@ class BoutonEcouter extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton.filledTonal(
       iconSize: taille,
-      style: IconButton.styleFrom(backgroundColor: Couleurs.vertClair, foregroundColor: Couleurs.vert),
+      style: IconButton.styleFrom(backgroundColor: Couleurs.marqueClair, foregroundColor: Couleurs.marque),
       tooltip: context.t('ecouter'),
       onPressed: () => Voix.dire(texte),
       icon: const Icone(Ic.volumeUp),

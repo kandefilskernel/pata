@@ -127,7 +127,7 @@ class _AccueilEcranState extends State<AccueilEcran> {
       if (!Config.mvp) ...[
         _Tuile(
           icone: Ic.menuBookOutlined,
-          couleur: Couleurs.vert,
+          couleur: Couleurs.marque,
           titre: context.t('carnet'),
           sousTitre: _pretsAConfirmer > 0
               ? context.t('pret_a_confirmer')
@@ -178,7 +178,7 @@ class _AccueilEcranState extends State<AccueilEcran> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   GrosBouton(
-                    couleur: Couleurs.vert,
+                    couleur: Couleurs.marque,
                     icone: Ic.inventory2Outlined,
                     texte: context.t('mon_stock'),
                     onTap: () => _ouvrir(const MonStockEcran()),
@@ -257,7 +257,7 @@ class _EnTete extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Couleurs.vert, Couleurs.vertFonce],
+          colors: [Couleurs.marque, Couleurs.marqueFonce],
         ),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
       ),
@@ -436,7 +436,7 @@ class _CarteReseau extends StatelessWidget {
                 value: actif,
                 onChanged: onChange,
                 activeTrackColor: Colors.white,
-                thumbColor: WidgetStatePropertyAll(actif ? Couleurs.vert : Colors.white),
+                thumbColor: WidgetStatePropertyAll(actif ? Couleurs.marque : Colors.white),
               ),
             ],
           ),

@@ -234,7 +234,7 @@ class _CarteMessage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icone(avertissement ? Ic.warningAmberRounded : Ic.campaignOutlined,
-                  size: 40, color: avertissement ? Couleurs.orange : Couleurs.vert),
+                  size: 40, color: avertissement ? Couleurs.orange : Couleurs.marque),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

@@ -82,7 +82,7 @@ class GrosBouton extends StatelessWidget {
 
 /// Icône posée dans un cercle teinté de sa couleur : on la reconnaît de loin, sans lire.
 class IconeRonde extends StatelessWidget {
-  const IconeRonde(this.icone, {super.key, this.couleur = Couleurs.vert, this.taille = 52});
+  const IconeRonde(this.icone, {super.key, this.couleur = Couleurs.marque, this.taille = 52});
 
   final Ico icone;
   final Color couleur;
@@ -161,7 +161,7 @@ class EnTeteVert extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Couleurs.vert, Couleurs.vertFonce],
+          colors: [Couleurs.marque, Couleurs.marqueFonce],
         ),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
       ),
@@ -241,7 +241,7 @@ class LigneCarte extends StatelessWidget {
     required this.icone,
     required this.titre,
     this.sousTitre,
-    this.couleur = Couleurs.vert,
+    this.couleur = Couleurs.marque,
     this.bulle = 0,
     this.fleche = true,
   });
