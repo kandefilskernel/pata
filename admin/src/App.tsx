@@ -113,7 +113,10 @@ export function App() {
       <div className="coque">
         <aside>
           <div className="marque">
-            Pata Leo <span>Administration</span>
+            <img src="/logo.png" alt="" width="44" height="44" />
+            <div>
+              Pata Leo <span>Administration</span>
+            </div>
           </div>
           <nav>
             {permises.map((r) => (
@@ -133,7 +136,7 @@ export function App() {
             </button>
             <div className="oeuvre">
               <span>Une œuvre de</span>
-              <strong>Mchango</strong>
+              <img src="/mchango-blanc.svg" alt="Mchango" height="26" />
             </div>
           </div>
         </aside>
@@ -192,7 +195,10 @@ function Connexion({ message, connecte }: { message: string | null; connecte: ()
     <div className="connexion">
       <form className="formulaire carte-connexion" onSubmit={envoyer}>
         <div className="marque">
-          Pata Leo <span>Administration</span>
+          <img src="/logo.png" alt="" width="56" height="56" />
+          <div>
+            Pata Leo <span>Administration</span>
+          </div>
         </div>
         <p className="discret">Réservé à l’équipe Pata Leo et aux comités de marché.</p>
         {(erreur ?? message) && <p className="alerte erreur">{erreur ?? message}</p>}
@@ -216,7 +222,7 @@ function Connexion({ message, connecte }: { message: string | null; connecte: ()
         )}
         <div className="oeuvre oeuvre-connexion">
           <span>Une œuvre de</span>
-          <strong>Mchango</strong>
+          <img src="/mchango.svg" alt="Mchango" height="30" />
         </div>
       </form>
     </div>

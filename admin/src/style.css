@@ -57,6 +57,12 @@ aside {
   font-weight: 700;
   font-size: 1.3rem;
   padding: 0 1.25rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.marque img {
+  flex: none;
 }
 .marque span {
   font-weight: 400;
@@ -110,9 +116,10 @@ aside nav a[aria-current='page'] {
   letter-spacing: 0.18em;
   opacity: 0.6;
 }
-.oeuvre strong {
-  font-size: 1rem;
-  letter-spacing: 0.04em;
+.oeuvre img {
+  display: block;
+  width: auto;
+  margin-top: 0.35rem;
 }
 .oeuvre-connexion {
   align-items: center;
@@ -120,9 +127,6 @@ aside nav a[aria-current='page'] {
   padding-top: 1rem;
   border-top: 1px solid var(--trait);
   color: var(--gris);
-}
-.oeuvre-connexion strong {
-  color: var(--encre);
 }
 main {
   padding: 1.5rem 2rem 3rem;

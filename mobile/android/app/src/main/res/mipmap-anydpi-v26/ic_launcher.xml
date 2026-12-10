@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icône Pata Leo d'Android 8 et plus : le téléphone découpe le fond (bleu ciel barré de rouge et de
-     jaune) à sa forme (rond, goutte…) et y pose les deux mamans et leur kikapu du mchango.
+<!-- Icône Pata Leo d'Android 8 et plus : le téléphone découpe le fond aubergine à sa forme (rond,
+     goutte…) et y pose la maman au panier dans le soleil du jour.
      Les anciens téléphones prennent mipmap-*/ic_launcher.png. Tout est refait par design/logo.py. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@mipmap/ic_launcher_background" />

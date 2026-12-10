@@ -561,11 +561,9 @@ class MentionMchango extends StatelessWidget {
                 filet(),
               ],
             ),
-            const SizedBox(height: 4),
-            const Text(
-              'Mchango',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: Couleurs.marque),
-            ),
+            const SizedBox(height: 8),
+            // Le logo de Mchango, la startup qui porte Pata Leo.
+            Image.asset('assets/mchango.png', height: 30, filterQuality: FilterQuality.medium),
           ],
         ),
       ),
