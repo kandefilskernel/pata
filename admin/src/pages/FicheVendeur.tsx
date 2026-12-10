@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { api, urlPhoto, type FicheVendeur as Fiche, type NiveauAdmin, type NoteInterne, type Role } from '../api';
+
+const NIVEAUX_TONTINE = { nouveau: 'Nouveau', bronze: 'Bronze', argent: 'Argent', or: 'Or' } as const;
 import { Etat, Modale, NIVEAUX, Pastille, ROLES, date, dateHeure, nombre, useAction, useDonnees, useSession } from '../commun';
 
 const ETATS: Record<string, string> = { j_en_ai: 'J’en ai', peu: 'Peu', fini: 'Fini' };
@@ -51,6 +53,22 @@ export function FicheVendeur({ id, fermer, apresChangement }: { id: string; ferm
               </dd>
               <dt>Tontines</dt>
               <dd>{v.likelembas}</dd>
+              <dt>Score tontine</dt>
+              <dd>
+                {!v.scoreTontine || v.scoreTontine.niveau === 'nouveau' ? (
+                  <Pastille genre="neutre">Nouveau</Pastille>
+                ) : (
+                  <Pastille genre={v.scoreTontine.score >= 50 ? 'ok' : 'attention'}>
+                    {NIVEAUX_TONTINE[v.scoreTontine.niveau]} · {v.scoreTontine.score} / 100
+                  </Pastille>
+                )}{' '}
+                {v.scoreTontine && (
+                  <span className="discret">
+                    {v.scoreTontine.cotisations} cotisation(s), {v.scoreTontine.enRetard} en retard
+                    {v.scoreTontine.rejetes > 0 ? `, ${v.scoreTontine.rejetes} paiement(s) refusé(s)` : ''}
+                  </span>
+                )}
+              </dd>
               <dt>Inscrit le</dt>
               <dd>{date(v.creeLe)}</dd>
             </dl>

@@ -5,7 +5,7 @@ import {
   fenetre,
   FENETRE_SECONDES,
 } from './code-especes.js';
-import { fiabilite } from './fiabilite.js';
+import { fiabilite, niveauTontine, scoreTontine } from './fiabilite.js';
 
 const CLE = '0123456789abcdef0123456789abcdef';
 const LK = '11111111-1111-4111-8111-111111111111';
@@ -78,6 +78,35 @@ describe('fiabilite', () => {
       ],
       1,
     );
-    expect(f).toEqual({ cotisations: 2, enRetard: 1, rejetes: 1 });
+    expect(f).toEqual({ cotisations: 2, enRetard: 1, rejetes: 1, score: 0, niveau: 'nouveau' });
+  });
+});
+
+describe('scoreTontine', () => {
+  it('vaut 0 sans cotisation', () => expect(scoreTontine(0, 0, 0)).toBe(0));
+  it("une seule cotisation à l'heure ne suffit pas pour un bon score", () =>
+    expect(scoreTontine(1, 0, 0)).toBe(7));
+  it("plus on participe à l'heure, plus le score monte", () => {
+    expect(scoreTontine(10, 0, 0)).toBe(73);
+    expect(scoreTontine(20, 0, 0)).toBe(87);
+    expect(scoreTontine(30, 0, 0)).toBe(100);
+    expect(scoreTontine(60, 0, 0)).toBe(100);
+  });
+  it('les retards font baisser la régularité', () => {
+    expect(scoreTontine(30, 3, 0)).toBe(94);
+    expect(scoreTontine(30, 30, 0)).toBe(40);
+  });
+  it('chaque paiement refusé coûte 10 points, sans descendre sous 0', () => {
+    expect(scoreTontine(30, 0, 2)).toBe(80);
+    expect(scoreTontine(2, 0, 5)).toBe(0);
+  });
+});
+
+describe('niveauTontine', () => {
+  it("« nouveau » tant qu'il y a moins de 3 cotisations", () => expect(niveauTontine(2, 90)).toBe('nouveau'));
+  it('bronze, argent, or selon le score', () => {
+    expect(niveauTontine(5, 49)).toBe('bronze');
+    expect(niveauTontine(5, 50)).toBe('argent');
+    expect(niveauTontine(30, 80)).toBe('or');
   });
 });

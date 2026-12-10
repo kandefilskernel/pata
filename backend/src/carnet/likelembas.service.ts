@@ -73,8 +73,8 @@ export class LikelembasService {
     );
   }
 
-  /** Fiabilité de chaque vendeur, toutes likelembas confondues. */
-  private async fiabilites(vendeurIds: string[]) {
+  /** Fiabilité et score de tontine de chaque vendeur, toutes likelembas confondues. */
+  async fiabilites(vendeurIds: string[]) {
     const notees = await this.db
       .select({
         vendeurId: cotisations.vendeurId,

@@ -47,6 +47,7 @@ abstract final class Ic {
   static const Ico refresh = PapIcons.strokeRoundedRefresh;
   static const Ico stop = PapIcons.strokeRoundedStopCircle;
   static const Ico starRounded = PapIcons.strokeRoundedStar;
+  static const Ico medaille = PapIcons.strokeRoundedAward01; // score de tontine
 
   // Confiance
   static const Ico verified = PapIcons.strokeRoundedCheckmarkBadge01;

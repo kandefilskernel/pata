@@ -114,6 +114,12 @@ export class LikelembasController {
     return this.likelembas.details(moi, ids.map((l) => l.id));
   }
 
+  /** Mon score de tontine : mes cotisations, à l'heure ou en retard, dans toutes mes tontines. */
+  @Get('score')
+  async monScore(@CurrentUser() moi: Vendeur) {
+    return (await this.likelembas.fiabilites([moi.id])).get(moi.id)!;
+  }
+
   @Post()
   async creer(@CurrentUser() moi: Vendeur, @Body({ schema: creerSchema }) body: z.infer<typeof creerSchema>) {
     if (!moi.reseauActif || !moi.marcheId) throw new ForbiddenException('Activez le réseau pour créer une tontine');

@@ -378,3 +378,17 @@ describe('deux parts et demi-part', () => {
     await http().post(`/likelembas/${l.id}/echanges`).set(en('esther')).send({ avecId: ids.neema }).expect(400);
   });
 });
+
+describe('score de tontine', () => {
+  it('monte quand on cotise à l’heure', async () => {
+    const { body: avant } = await http().get('/likelembas/score').set(en('esther')).expect(200);
+    const l = await creer({ membres: [ids.rose, ids.neema, ids.furaha, ids.esther] });
+    // Trois cotisations notées avant le jour de leur tour : à l'heure.
+    await db.insert(cotisations).values([1, 2, 3].map((tour) => ({ likelembaId: l.id, tour, vendeurId: ids.esther })));
+    const { body: apres } = await http().get('/likelembas/score').set(en('esther')).expect(200);
+    expect(apres.cotisations).toBe(avant.cotisations + 3);
+    expect(apres.enRetard).toBe(avant.enRetard);
+    expect(apres.score).toBeGreaterThan(avant.score);
+    expect(['bronze', 'argent', 'or']).toContain(apres.niveau);
+  });
+});

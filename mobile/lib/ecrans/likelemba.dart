@@ -31,6 +31,9 @@ class _OngletLikelembaState extends State<OngletLikelemba> {
 
   bool _horsLigne = false;
 
+  /// Mon score de tontine (null tant qu'il n'est pas chargé, ou sans internet).
+  Map<String, dynamic>? _score;
+
   /// Avec internet : la liste du serveur, gardée dans le coffre chiffré.
   /// Sans : la dernière liste gardée (pour payer ou montrer le code espèces quand même).
   Future<List<Map<String, dynamic>>> _charger() async {
@@ -40,6 +43,11 @@ class _OngletLikelembaState extends State<OngletLikelemba> {
       final liste = await api.get('/likelembas') as List<dynamic>;
       await CoffreLikelemba.garderListe(liste);
       _horsLigne = false;
+      try {
+        _score = await api.get('/likelembas/score') as Map<String, dynamic>;
+      } catch (_) {
+        // Le score est un plus : sans lui, la liste s'affiche quand même.
+      }
       return liste.cast<Map<String, dynamic>>();
     } on HorsLigneException {
       final gardee = await CoffreLikelemba.liste();
@@ -73,6 +81,10 @@ class _OngletLikelembaState extends State<OngletLikelemba> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(context.t('liste_hors_ligne'), style: const TextStyle(fontSize: 15, color: Couleurs.orange)),
           ),
+        if (_score != null) ...[
+          const SizedBox(height: 12),
+          CarteScoreTontine(score: _score!),
+        ],
         const SizedBox(height: 12),
         FilledButton(
           onPressed: () => _ouvrir(const NouvelleLikelembaEcran()),
@@ -904,7 +916,13 @@ class _LigneMembre extends StatelessWidget {
                     if (membre['demiParts'] == 1)
                       Text(context.t('demi_part_avec', {'nom': membre['partageAvec'] ?? ''}),
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Couleurs.bleu)),
-                    // Historique de fiabilité, toutes likelembas confondues.
+                    // Score et historique de fiabilité, toutes likelembas confondues.
+                    // La médaille dès le premier niveau ; avant, le texte « Nouveau » suffit.
+                    if ((membre['fiabilite'] as Map<String, dynamic>?)?['niveau'] case final String n when n != 'nouveau')
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: BadgeScore(fiabilite: membre['fiabilite'] as Map<String, dynamic>),
+                      ),
                     Text(_fiabilite(context, membre['fiabilite'] as Map<String, dynamic>?),
                         style: const TextStyle(fontSize: 14, color: Couleurs.gris)),
                     if (avecRegles && membre['reglesAcceptees'] != true)
@@ -999,6 +1017,104 @@ Future<bool> questionOuiNon(BuildContext context, String question, {Color ouiCou
   );
   Voix.arreter();
   return oui == true;
+}
+
+/// Couleur du niveau de score : la médaille se reconnaît sans lire.
+Color couleurNiveau(String? niveau) => switch (niveau) {
+      'or' => const Color(0xFFD29A00),
+      'argent' => const Color(0xFF6F7A84),
+      'bronze' => const Color(0xFFA8602A),
+      _ => Couleurs.gris,
+    };
+
+/// Petite médaille : « Argent · 64 ».
+class BadgeScore extends StatelessWidget {
+  const BadgeScore({super.key, required this.fiabilite});
+  final Map<String, dynamic> fiabilite;
+
+  @override
+  Widget build(BuildContext context) {
+    final niveau = fiabilite['niveau'] as String? ?? 'nouveau';
+    final c = couleurNiveau(niveau);
+    final mot = context.t('niveau_$niveau');
+    return Semantics(
+      label: '$mot, ${context.t('score_sur', {'score': fiabilite['score'] ?? 0})}',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icone(Ic.medaille, size: 18, color: c),
+            const SizedBox(width: 6),
+            Text(niveau == 'nouveau' ? mot : '$mot · ${fiabilite['score']}',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// « Mon score de tontine » : la médaille, le score sur 100, une barre et le conseil pour monter.
+class CarteScoreTontine extends StatelessWidget {
+  const CarteScoreTontine({super.key, required this.score});
+  final Map<String, dynamic> score;
+
+  @override
+  Widget build(BuildContext context) {
+    final niveau = score['niveau'] as String? ?? 'nouveau';
+    final points = score['score'] as int? ?? 0;
+    final c = couleurNiveau(niveau);
+    final mot = context.t('niveau_$niveau');
+    final conseil = context.t(niveau == 'nouveau' ? 'score_nouveau' : 'score_conseil');
+    return Carte(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(color: c.withValues(alpha: 0.14), shape: BoxShape.circle),
+                alignment: Alignment.center,
+                child: Icone(Ic.medaille, size: 32, color: c),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(context.t('score_titre'), style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
+                    Text(mot, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c)),
+                    Text(context.t('score_sur', {'score': points}),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+              BoutonEcouter('${context.t('score_dire', {'score': points, 'niveau': mot})} $conseil'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: points / 100,
+              minHeight: 10,
+              color: c,
+              backgroundColor: c.withValues(alpha: 0.15),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(_fiabilite(context, score), style: const TextStyle(fontSize: 14, color: Couleurs.gris)),
+          const SizedBox(height: 4),
+          Text(conseil, style: const TextStyle(fontSize: 15)),
+        ],
+      ),
+    );
+  }
 }
 
 String _fiabilite(BuildContext context, Map<String, dynamic>? f) {

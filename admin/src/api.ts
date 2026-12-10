@@ -136,6 +136,14 @@ export interface FicheVendeur extends Omit<VendeurLigne, 'moyenne' | 'nombreNote
   heuresOuverture: string | null;
   reputation: { moyenne: number | null; nombreNotes: number; vendeurFiable: boolean } | null;
   likelembas: number;
+  /** Score de tontine (0 à 100), toutes tontines confondues. */
+  scoreTontine: {
+    cotisations: number;
+    enRetard: number;
+    rejetes: number;
+    score: number;
+    niveau: 'nouveau' | 'bronze' | 'argent' | 'or';
+  } | null;
   stock: { produit: string; etat: string; prixIndicatif: number | null; photo: string | null; misAJourLe: string }[];
   demandes: { id: string; produit: string; statut: string; photo: string | null; creeLe: string }[];
   notes: { valeur: number; commentaire: string | null; auteur: string | null; creeLe: string }[];

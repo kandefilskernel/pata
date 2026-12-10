@@ -32,6 +32,7 @@ import {
 } from '../db/schema.js';
 import { motifRecherche } from '../recherche/motif.js';
 import { ReputationService } from '../reputation/reputation.service.js';
+import { LikelembasService } from '../carnet/likelembas.service.js';
 import { JournalService } from './journal.service.js';
 import { decalage, enPage, pageSchema } from './pagination.js';
 import { Exige, PermissionGuard, peut } from './permissions.js';
@@ -128,6 +129,7 @@ export class AdminVendeursController {
     @InjectDrizzle() private readonly db: Database,
     private readonly reputation: ReputationService,
     private readonly journal: JournalService,
+    private readonly likelembasService: LikelembasService,
   ) {}
 
   @Get()
@@ -212,7 +214,7 @@ export class AdminVendeursController {
     if (!ligne) throw new NotFoundException('Vendeur introuvable');
     const v = ligne.vendeur;
 
-    const [stock, dernieresDemandes, notesRecues, [{ likelembas }], reputations, [{ signalements: signales }], [activite]] = await Promise.all([
+    const [stock, dernieresDemandes, notesRecues, [{ likelembas }], reputations, [{ signalements: signales }], [activite], scores] = await Promise.all([
       this.db
         .select({ produit: produits.nom, etat: stocks.etat, prixIndicatif: stocks.prixIndicatif, photo: stocks.photo, misAJourLe: stocks.misAJourLe })
         .from(stocks)
@@ -241,6 +243,7 @@ export class AdminVendeursController {
         .from(signalements)
         .where(and(eq(signalements.vendeurId, id), eq(signalements.statut, 'ouvert'))),
       this.db.select({ derniereActivite }).from(vendeurs).where(eq(vendeurs.id, id)),
+      this.likelembasService.fiabilites([id]),
     ]);
 
     return {
@@ -265,6 +268,7 @@ export class AdminVendeursController {
       signalementsOuverts: signales,
       reputation: reputations.get(id) ?? null,
       likelembas,
+      scoreTontine: scores.get(id) ?? null,
       stock,
       demandes: dernieresDemandes,
       notes: notesRecues,

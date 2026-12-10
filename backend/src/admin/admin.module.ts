@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
+import { CarnetModule } from '../carnet/carnet.module.js';
 import { FichiersModule } from '../fichiers/fichiers.module.js';
 import { FILE_DIFFUSION } from '../notifications/files.js';
 import { ReputationModule } from '../reputation/reputation.module.js';
@@ -17,7 +18,7 @@ import { PhotosService } from './photos.service.js';
 import { TableauService } from './tableau.service.js';
 
 @Module({
-  imports: [BullModule.registerQueue({ name: FILE_DIFFUSION }), ReputationModule, FichiersModule],
+  imports: [BullModule.registerQueue({ name: FILE_DIFFUSION }), ReputationModule, FichiersModule, CarnetModule],
   controllers: [
     AdminController,
     AdminVendeursController,

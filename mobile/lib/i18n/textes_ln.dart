@@ -492,4 +492,13 @@ const Map<String, String> textesLn = {
   'mot_francs': 'falanga ya Kongo',
   'mot_dollars': 'dolare',
   'oeuvre_de': 'Mosala ya',
+  'score_titre': 'Bapwɛ́ na ngai na likelemba',
+  'score_sur': '{score} na 100',
+  'niveau_nouveau': 'Ya sika',
+  'niveau_bronze': 'Bronze',
+  'niveau_argent': 'Palata',
+  'niveau_or': 'Wolo',
+  'score_conseil': 'Tika mbongo na ntango na tour nyonso: soki osangani mingi, bapwɛ́ na yo emataka.',
+  'score_nouveau': 'Nsima ya kotika mbala 3, okozwa eteni na yo ya liboso.',
+  'score_dire': 'Bapwɛ́ na yo na likelemba ezali {score} na 100. Eteni: {niveau}.',
 };

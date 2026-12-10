@@ -492,4 +492,13 @@ const Map<String, String> textesSw = {
   'mot_francs': 'faranga za Kongo',
   'mot_dollars': 'dola',
   'oeuvre_de': 'Kazi ya',
+  'score_titre': 'Alama yangu ya likelemba',
+  'score_sur': '{score} kati ya 100',
+  'niveau_nouveau': 'Mpya',
+  'niveau_bronze': 'Shaba',
+  'niveau_argent': 'Fedha',
+  'niveau_or': 'Dhahabu',
+  'score_conseil': 'Changa kwa wakati kila zamu: ukishiriki zaidi, alama yako inapanda.',
+  'score_nouveau': 'Baada ya michango 3, utapata kiwango chako cha kwanza.',
+  'score_dire': 'Alama yako ya likelemba ni {score} kati ya 100. Kiwango: {niveau}.',
 };

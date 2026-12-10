@@ -14,5 +14,6 @@ import { PretsController } from './prets.controller.js';
   imports: [BullModule.registerQueue({ name: FILE_DIFFUSION }), ReputationModule],
   controllers: [CreditsController, PretsController, LikelembasController, PaiementsLikelembaController, CaisseController],
   providers: [LikelembasService],
+  exports: [LikelembasService], // l'administration lit le score de tontine des vendeurs
 })
 export class CarnetModule {}
