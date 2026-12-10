@@ -1,0 +1,64 @@
+MCHANGO — LOGO
+==============
+
+Le symbole : cinq personnes assises en cercle autour d'une pièce d'or.
+C'est l'idée de « mchango » (la contribution) : chacun apporte au pot commun,
+et le groupe avance ensemble. Pata Leo est un service Mchango.
+
+Le nom est dessiné en traits ronds et réguliers, sans police de caractères :
+il s'imprime et se brode tel quel.
+
+
+QUEL FICHIER DONNER À L'IMPRIMEUR
+---------------------------------
+- pdf/  : fichiers vectoriels (agrandissables sans perte). À donner en priorité
+          pour la sérigraphie, la broderie, les banderoles.
+- svg/  : mêmes fichiers vectoriels, pour les graphistes (Illustrator, Inkscape, Canva).
+- png/  : images 3000 px à fond transparent, pour le web, WhatsApp, les documents.
+
+Trois formes :
+- horizontal : symbole à gauche du nom (poitrine d'un polo, en-têtes, banderoles) ;
+- vertical   : symbole au-dessus du nom (dos d'un polo, affiches, carrés) ;
+- symbole    : le symbole seul (manche, casquette, petit format, icône).
+
+Cinq couleurs :
+- couleur             : aubergine + or, sur fond clair (polo blanc, crème, gris clair) ;
+- blanc-sur-aubergine : avec son fond aubergine (autocollants, cartes) ;
+- blanc               : blanc + blanc, sur tissu foncé (polo aubergine, noir, bleu marine) ;
+- aubergine           : une seule couleur, sur fond clair ;
+- noir                : une seule couleur (tampon, fax, photocopie, gravure).
+
+Pour un polo foncé avec deux couleurs, imprimer le nom et les personnes en blanc
+et la pièce en or : c'est la version de la planche (mchango-planche.png).
+
+
+COULEURS
+--------
+Aubergine  #4A2C5E   (RVB 74, 44, 94)
+Or         #E3A72F   (RVB 227, 167, 47)
+Noir       #1E1A14   (RVB 30, 26, 20)
+
+Demander à l'imprimeur l'équivalent Pantone ou fil de broderie le plus proche,
+et une épreuve avant de lancer la série.
+
+
+TAILLES CONSEILLÉES
+-------------------
+- Poitrine d'un polo (horizontal) : 8 à 10 cm de large.
+- Dos d'un polo (vertical)        : 22 à 28 cm de large.
+- Broderie : pas plus petit que 6 cm de large pour le logo horizontal,
+  2,5 cm pour le symbole seul (sinon les têtes se referment).
+- Laisser autour du logo un espace libre au moins égal à la hauteur d'une tête.
+
+
+À NE PAS FAIRE
+--------------
+- Changer les couleurs, déformer, incliner ou ajouter une ombre.
+- Mettre la version couleur sur un fond foncé (utiliser la version blanc).
+- Réécrire « mchango » avec une autre police.
+
+
+RETOUCHER LE LOGO
+-----------------
+source/logo.py regénère tous les fichiers SVG et la planche :
+    python source/logo.py .

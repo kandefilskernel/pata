@@ -1,0 +1,79 @@
+PATA LEO — LOGO
+===============
+
+Pata Leo est un service Mchango.
+
+Le symbole : dans le disque doré du soleil du jour, une maman du marché,
+foulard (liputa) sur la tête et pagne noué, lève le bras et porte un panier
+tressé rempli de produits et de pièces. C'est le sens de « pata leo » :
+ce qu'on gagne aujourd'hui.
+
+Le nom est écrit avec la police Fredoka, transformée en tracés : l'imprimeur
+n'a besoin d'aucune police. Fredoka est sous licence libre SIL Open Font
+License (source/OFL.txt) : on peut l'utiliser pour un logo commercial.
+
+
+QUEL FICHIER DONNER À L'IMPRIMEUR
+---------------------------------
+- pdf/  : fichiers vectoriels (agrandissables sans perte). À donner en priorité.
+- svg/  : mêmes fichiers vectoriels, pour les graphistes (Illustrator, Inkscape, Canva).
+- png/  : images 3000 px à fond transparent, pour le web, WhatsApp, les documents.
+
+Trois formes :
+- horizontal : maman à gauche du nom (poitrine d'un polo, en-têtes, banderoles) ;
+- vertical   : maman au-dessus du nom (dos d'un polo, affiches, carrés) ;
+- symbole    : la maman seule (manche, casquette, icône de l'application).
+
+Cinq versions :
+- couleur               : toutes les couleurs, sur fond clair (polo blanc, crème) ;
+- couleur-sur-aubergine : toutes les couleurs, nom en blanc, avec son fond aubergine ;
+                          pour un polo aubergine ou noir, prendre ce fichier sans le fond
+                          (demander à l'imprimeur de retirer le rectangle de fond) ;
+- aubergine             : une seule encre, sur fond clair ;
+- noir                  : une seule encre (tampon, photocopie, gravure) ;
+- blanc                 : une seule encre blanche, sur tissu foncé.
+
+Sérigraphie et broderie : les versions d'une seule encre (aubergine, noir, blanc)
+coûtent le moins cher et se brodent le mieux. La version couleur compte
+9 teintes : elle convient à l'impression numérique (DTF, sublimation,
+autocollants, bâches), moins à la sérigraphie.
+
+
+COULEURS
+--------
+Aubergine  #4A2C5E   robe, nom
+Or         #F2B632   pièces, motifs
+Rouge      #D64532   foulard, fruits
+Bleu       #1F86C9   pagne
+Vert       #3E9A4B   feuille
+Peau       #6B3E26
+Crème      #FCE9BC   disque du soleil
+Panier     #C7832F, #8A5318, #93591C
+Gris       #857A70   « UN SERVICE » sur fond clair
+
+Demander à l'imprimeur l'équivalent Pantone ou fil de broderie le plus proche,
+et une épreuve avant de lancer la série.
+
+
+TAILLES CONSEILLÉES
+-------------------
+- Poitrine d'un polo (horizontal) : 9 à 11 cm de large.
+- Dos d'un polo (vertical)        : 22 à 28 cm de large.
+- Broderie : la ligne « UN SERVICE MCHANGO » devient illisible sous 9 cm de
+  large ; plus petit, broder le symbole seul, au moins 4 cm de diamètre.
+- Laisser autour du logo un espace libre d'au moins un quart du disque.
+
+
+À NE PAS FAIRE
+--------------
+- Changer les couleurs, déformer, incliner ou ajouter une ombre.
+- Mettre le nom aubergine sur un fond foncé (prendre couleur-sur-aubergine ou blanc).
+- Réécrire « Pata Leo » avec une autre police.
+
+
+RETOUCHER LE LOGO
+-----------------
+source/logo.py regénère tous les fichiers SVG et la planche (il faut Python
+et fonttools : pip install fonttools) :
+    python source/logo.py .
+Le logo de la maison mère est dans ../logo-mchango.
