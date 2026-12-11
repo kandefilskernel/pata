@@ -1,0 +1,288 @@
+import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, NotFoundException, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { CurrentUser } from '@nestjs/authentication';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { analyser } from '../conformite/regles-aml.js';
+import { PLAFONDS, palierDe } from '../conformite/paliers.js';
+import type { Database } from '../db/database.js';
+import {
+  alertesAml,
+  graviteAlerte,
+  marches,
+  paiementsLikelemba,
+  statutAlerte,
+  typePiece,
+  vendeurs,
+  verificationsKyc,
+  type Vendeur,
+} from '../db/schema.js';
+import { motifRecherche } from '../recherche/motif.js';
+import { JournalService } from './journal.service.js';
+import { decalage, enPage, pageSchema } from './pagination.js';
+import { Exige, PermissionGuard } from './permissions.js';
+
+const AGE_MINIMUM = 18;
+const JOUR_MS = 24 * 60 * 60_000;
+
+const kycListeSchema = pageSchema.extend({
+  statut: z.enum(['aucune', 'demandee', 'verifiee', 'refusee']).default('demandee'),
+  q: z.string().trim().max(60).optional(),
+});
+const verifierSchema = z.object({
+  nomLegal: z.string().trim().min(3).max(120),
+  typePiece: z.enum(typePiece.enumValues),
+  // Les 4 derniers signes seulement : on ne garde jamais le numéro entier.
+  finNumeroPiece: z.string().trim().min(2).max(4),
+  dateNaissance: z.iso.date(),
+  palier: z.union([z.literal(1), z.literal(2)]),
+});
+const refuserSchema = z.object({ motif: z.string().trim().min(3).max(300) });
+const alertesSchema = pageSchema.extend({
+  statut: z.enum(statutAlerte.enumValues).default('ouverte'),
+  gravite: z.enum(graviteAlerte.enumValues).optional(),
+});
+const deciderSchema = z.object({ decision: z.enum(['classer', 'escalader']), note: z.string().trim().min(3).max(500) });
+
+/** Vrai si la personne a au moins l'âge minimum à cette date. */
+export function estMajeure(dateNaissance: string, maintenant = new Date()): boolean {
+  const naissance = new Date(`${dateNaissance}T00:00:00Z`);
+  const limite = new Date(Date.UTC(maintenant.getUTCFullYear() - AGE_MINIMUM, maintenant.getUTCMonth(), maintenant.getUTCDate()));
+  return naissance.getTime() <= limite.getTime();
+}
+
+/**
+ * Conformité : vérification d'identité (KYC) des vendeurs et surveillance anti-blanchiment (AML) des cotisations.
+ * Chaque décision est écrite au journal. Rien n'est automatique : les alertes sont examinées par une personne.
+ */
+@Controller('admin')
+@UseGuards(PermissionGuard)
+export class AdminConformiteController {
+  constructor(
+    @InjectDrizzle() private readonly db: Database,
+    private readonly journal: JournalService,
+  ) {}
+
+  // --- KYC ---------------------------------------------------------------------------
+
+  @Get('kyc')
+  @Exige('voir')
+  async kycListe(@Query({ schema: kycListeSchema }) query: z.infer<typeof kycListeSchema>) {
+    const statut = sql<string>`coalesce(${verificationsKyc.statut}::text, 'aucune')`;
+    const filtre = and(
+      isNotNull(vendeurs.nom),
+      sql`${statut} = ${query.statut}`,
+      query.q ? ilike(vendeurs.nom, motifRecherche(query.q)) : undefined,
+    );
+    const base = this.db.select({ total: count() }).from(vendeurs).leftJoin(verificationsKyc, eq(verificationsKyc.vendeurId, vendeurs.id)).where(filtre);
+    const [lignes, [{ total }]] = await Promise.all([
+      this.db
+        .select({
+          vendeurId: vendeurs.id,
+          nom: vendeurs.nom,
+          telephone: vendeurs.telephone,
+          marche: marches.nom,
+          statut,
+          palier: verificationsKyc.palier,
+          nomLegal: verificationsKyc.nomLegal,
+          typePiece: verificationsKyc.typePiece,
+          finNumeroPiece: verificationsKyc.finNumeroPiece,
+          motifRefus: verificationsKyc.motifRefus,
+          demandeeLe: verificationsKyc.demandeeLe,
+          verifieeLe: verificationsKyc.verifieeLe,
+        })
+        .from(vendeurs)
+        .leftJoin(verificationsKyc, eq(verificationsKyc.vendeurId, vendeurs.id))
+        .leftJoin(marches, eq(marches.id, vendeurs.marcheId))
+        .where(filtre)
+        .orderBy(sql`${verificationsKyc.demandeeLe} asc nulls last`, asc(vendeurs.nom), asc(vendeurs.id))
+        .limit(query.taille)
+        .offset(decalage(query)),
+      base,
+    ]);
+    return enPage(lignes, total, query);
+  }
+
+  /** Ce que le palier d'un vendeur lui permet, pour la fiche. */
+  @Get('kyc/:vendeurId')
+  @Exige('voir')
+  async kycFiche(@Param('vendeurId', { schema: z.uuid() }) vendeurId: string) {
+    await this.vendeur(vendeurId);
+    const [verification] = await this.db.select().from(verificationsKyc).where(eq(verificationsKyc.vendeurId, vendeurId));
+    const palier = palierDe(verification);
+    return { verification: verification ?? null, palier, plafonds: PLAFONDS[palier] };
+  }
+
+  /** L'équipe demande à un vendeur de se faire vérifier. */
+  @Post('kyc/:vendeurId/demander')
+  @Exige('moderer')
+  @HttpCode(200)
+  async demander(@CurrentUser() moi: Vendeur, @Param('vendeurId', { schema: z.uuid() }) vendeurId: string) {
+    await this.vendeur(vendeurId);
+    return this.db.transaction(async (tx) => {
+      const [existante] = await tx.select().from(verificationsKyc).where(eq(verificationsKyc.vendeurId, vendeurId));
+      if (existante?.statut === 'verifiee') throw new ConflictException('Ce vendeur est déjà vérifié');
+      const [ligne] = existante
+        ? await tx
+            .update(verificationsKyc)
+            .set({ statut: 'demandee', motifRefus: null, demandeeLe: new Date(), demandeeParId: moi.id })
+            .where(eq(verificationsKyc.vendeurId, vendeurId))
+            .returning()
+        : await tx.insert(verificationsKyc).values({ vendeurId, demandeeParId: moi.id }).returning();
+      await this.journal.noter(moi.id, { action: 'kyc.demander', cibleType: 'vendeur', cibleId: vendeurId }, tx);
+      return ligne;
+    });
+  }
+
+  /** La pièce a été vue en personne : on note ce qu'elle dit et le palier accordé. Le palier 2 demande le niveau « total ». */
+  @Post('kyc/:vendeurId/verifier')
+  @Exige('moderer')
+  @HttpCode(200)
+  async verifier(
+    @CurrentUser() moi: Vendeur,
+    @Param('vendeurId', { schema: z.uuid() }) vendeurId: string,
+    @Body({ schema: verifierSchema }) body: z.infer<typeof verifierSchema>,
+  ) {
+    if (!estMajeure(body.dateNaissance)) throw new BadRequestException(`Il faut avoir ${AGE_MINIMUM} ans ou plus`);
+    if (body.palier === 2 && !moi.niveauAdmin?.includes('total')) throw new BadRequestException('Le palier 2 demande le niveau « total »');
+    await this.vendeur(vendeurId);
+    const valeurs = {
+      statut: 'verifiee' as const,
+      palier: body.palier,
+      nomLegal: body.nomLegal,
+      typePiece: body.typePiece,
+      finNumeroPiece: body.finNumeroPiece.toUpperCase(),
+      dateNaissance: body.dateNaissance,
+      motifRefus: null,
+      verifieeLe: new Date(),
+      verifieeParId: moi.id,
+    };
+    return this.db.transaction(async (tx) => {
+      const [ligne] = await tx
+        .insert(verificationsKyc)
+        .values({ vendeurId, ...valeurs })
+        .onConflictDoUpdate({ target: verificationsKyc.vendeurId, set: valeurs })
+        .returning();
+      // Le journal ne garde ni le nom légal ni la pièce : seulement qui a vérifié quoi, à quel palier.
+      await this.journal.noter(moi.id, { action: 'kyc.verifier', cibleType: 'vendeur', cibleId: vendeurId, details: { palier: body.palier, typePiece: body.typePiece } }, tx);
+      return ligne;
+    });
+  }
+
+  @Post('kyc/:vendeurId/refuser')
+  @Exige('moderer')
+  @HttpCode(200)
+  async refuser(
+    @CurrentUser() moi: Vendeur,
+    @Param('vendeurId', { schema: z.uuid() }) vendeurId: string,
+    @Body({ schema: refuserSchema }) body: z.infer<typeof refuserSchema>,
+  ) {
+    await this.vendeur(vendeurId);
+    const valeurs = { statut: 'refusee' as const, palier: 0, motifRefus: body.motif, verifieeLe: new Date(), verifieeParId: moi.id };
+    return this.db.transaction(async (tx) => {
+      const [ligne] = await tx
+        .insert(verificationsKyc)
+        .values({ vendeurId, ...valeurs })
+        .onConflictDoUpdate({ target: verificationsKyc.vendeurId, set: valeurs })
+        .returning();
+      await this.journal.noter(moi.id, { action: 'kyc.refuser', cibleType: 'vendeur', cibleId: vendeurId, details: { motif: body.motif } }, tx);
+      return ligne;
+    });
+  }
+
+  // --- AML ---------------------------------------------------------------------------
+
+  @Get('aml/alertes')
+  @Exige('voir')
+  async alertes(@Query({ schema: alertesSchema }) query: z.infer<typeof alertesSchema>) {
+    const filtre = and(eq(alertesAml.statut, query.statut), query.gravite ? eq(alertesAml.gravite, query.gravite) : undefined);
+    const ordreGravite = sql`case ${alertesAml.gravite} when 'haute' then 0 when 'moyenne' then 1 else 2 end`;
+    const [elements, [{ total }]] = await Promise.all([
+      this.db
+        .select({
+          id: alertesAml.id,
+          vendeurId: alertesAml.vendeurId,
+          vendeur: vendeurs.nom,
+          marche: marches.nom,
+          regle: alertesAml.regle,
+          gravite: alertesAml.gravite,
+          details: alertesAml.details,
+          statut: alertesAml.statut,
+          note: alertesAml.note,
+          decideLe: alertesAml.decideLe,
+          creeLe: alertesAml.creeLe,
+          palier: verificationsKyc.palier,
+          kycStatut: verificationsKyc.statut,
+        })
+        .from(alertesAml)
+        .innerJoin(vendeurs, eq(vendeurs.id, alertesAml.vendeurId))
+        .leftJoin(marches, eq(marches.id, vendeurs.marcheId))
+        .leftJoin(verificationsKyc, eq(verificationsKyc.vendeurId, alertesAml.vendeurId))
+        .where(filtre)
+        .orderBy(ordreGravite, desc(alertesAml.creeLe), asc(alertesAml.id))
+        .limit(query.taille)
+        .offset(decalage(query)),
+      this.db.select({ total: count() }).from(alertesAml).where(filtre),
+    ]);
+    return enPage(
+      elements.map(({ palier, kycStatut, ...a }) => ({ ...a, palierKyc: palierDe(kycStatut ? { statut: kycStatut, palier: palier ?? 0 } : null) })),
+      total,
+      query,
+    );
+  }
+
+  /** Relit les paiements des 30 derniers jours et crée les alertes qui n'existent pas encore. */
+  @Post('aml/analyser')
+  @Exige('gerer')
+  @HttpCode(200)
+  async analyser(@CurrentUser() moi: Vendeur) {
+    const depuis = new Date(Date.now() - 30 * JOUR_MS);
+    const paiements = await this.db
+      .select({
+        id: paiementsLikelemba.id,
+        payeurId: paiementsLikelemba.payeurId,
+        receveurId: paiementsLikelemba.receveurId,
+        montant: paiementsLikelemba.montant,
+        devise: paiementsLikelemba.devise,
+        statut: paiementsLikelemba.statut,
+        creeLe: paiementsLikelemba.creeLe,
+      })
+      .from(paiementsLikelemba)
+      .where(gte(paiementsLikelemba.creeLe, depuis));
+    const ids = [...new Set(paiements.map((p) => p.payeurId))];
+    const comptes = ids.length ? await this.db.select({ id: vendeurs.id, creeLe: vendeurs.creeLe }).from(vendeurs).where(inArray(vendeurs.id, ids)) : [];
+    const calculees = analyser(paiements, comptes);
+    let nouvelles = 0;
+    if (calculees.length) {
+      const creees = await this.db.insert(alertesAml).values(calculees).onConflictDoNothing().returning({ id: alertesAml.id });
+      nouvelles = creees.length;
+    }
+    await this.journal.noter(moi.id, { action: 'aml.analyser', cibleType: 'aml', details: { paiements: paiements.length, nouvelles } });
+    return { paiementsAnalyses: paiements.length, nouvelles };
+  }
+
+  @Post('aml/alertes/:id/decider')
+  @Exige('moderer')
+  @HttpCode(200)
+  async decider(
+    @CurrentUser() moi: Vendeur,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: deciderSchema }) body: z.infer<typeof deciderSchema>,
+  ) {
+    return this.db.transaction(async (tx) => {
+      const [alerte] = await tx
+        .update(alertesAml)
+        .set({ statut: body.decision === 'classer' ? 'classee' : 'escaladee', note: body.note, decidePar: moi.id, decideLe: new Date() })
+        .where(and(eq(alertesAml.id, id), eq(alertesAml.statut, 'ouverte')))
+        .returning();
+      if (!alerte) throw new NotFoundException('Alerte introuvable ou déjà traitée');
+      await this.journal.noter(moi.id, { action: `aml.${body.decision}`, cibleType: 'alerte_aml', cibleId: id, details: { regle: alerte.regle, vendeurId: alerte.vendeurId } }, tx);
+      return alerte;
+    });
+  }
+
+  private async vendeur(id: string) {
+    const [v] = await this.db.select({ id: vendeurs.id }).from(vendeurs).where(eq(vendeurs.id, id));
+    if (!v) throw new NotFoundException('Vendeur introuvable');
+  }
+}

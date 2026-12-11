@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pata — Storyboard pub 30 secondes</title>
+<style>
+  :root {
+    --creme: #FDF3E3;
+    --vert: #1E7A4C;
+    --vert-fonce: #145A37;
+    --orange: #D9770E;
+    --bleu: #2F5F86;
+    --rouge: #C23B3B;
+    --gris: #6B6256;
+    --texte: #2B2420;
+    --bordure: #E6D7BC;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--creme);
+    color: var(--texte);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 0 0 80px;
+  }
+  header {
+    background: var(--vert-fonce);
+    color: white;
+    padding: 36px 24px 28px;
+    text-align: center;
+  }
+  header .tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.15);
+    border-radius: 999px;
+    padding: 4px 14px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: clamp(28px, 4vw, 42px);
+  }
+  header p {
+    margin: 0;
+    opacity: 0.85;
+    font-size: 16px;
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+  .timeline {
+    position: relative;
+    margin-top: 36px;
+  }
+  .timeline::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--bordure);
+    transform: translateX(-50%);
+  }
+  .beat {
+    position: relative;
+    display: flex;
+    gap: 28px;
+    margin-bottom: 44px;
+    align-items: stretch;
+  }
+  .beat:nth-child(even) { flex-direction: row-reverse; }
+  .beat .side { flex: 1; min-width: 0; }
+  .beat .time-badge {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translate(-50%, -14px);
+    background: var(--orange);
+    color: white;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    z-index: 2;
+    white-space: nowrap;
+  }
+  .card {
+    background: white;
+    border: 2px solid var(--bordure);
+    border-radius: 18px;
+    padding: 20px;
+    height: 100%;
+  }
+  .card.screen { display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .card img {
+    max-width: 100%;
+    border-radius: 12px;
+    display: block;
+  }
+  .card .placeholder {
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    max-height: 420px;
+    border-radius: 12px;
+    background: repeating-linear-gradient(45deg, #f1e6d2, #f1e6d2 10px, #ece0c8 10px, #ece0c8 20px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    color: var(--gris);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .beat-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--vert);
+    margin: 0 0 8px;
+  }
+  .beat h3 {
+    margin: 0 0 10px;
+    font-size: 20px;
+  }
+  .vo {
+    background: var(--creme);
+    border-left: 4px solid var(--bleu);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-style: italic;
+    font-size: 15px;
+    margin: 0 0 10px;
+  }
+  .vo::before { content: "🎙️ "; font-style: normal; }
+  .visuel {
+    font-size: 14.5px;
+    color: var(--gris);
+    margin: 0;
+  }
+  .son {
+    font-size: 13.5px;
+    color: var(--gris);
+    margin: 8px 0 0;
+  }
+  footer {
+    max-width: 980px;
+    margin: 20px auto 0;
+    padding: 24px 20px;
+    background: white;
+    border: 2px solid var(--bordure);
+    border-radius: 18px;
+  }
+  footer h2 { margin-top: 0; font-size: 18px; color: var(--vert-fonce); }
+  footer ul { padding-left: 20px; margin: 0; }
+  footer li { margin-bottom: 8px; font-size: 15px; }
+  .slogan-end {
+    text-align: center;
+    margin: 48px auto 0;
+    max-width: 980px;
+    padding: 36px 20px;
+    background: var(--vert-fonce);
+    color: white;
+    border-radius: 18px;
+  }
+  .slogan-end .logo { font-size: 34px; font-weight: 800; letter-spacing: 0.02em; }
+  .slogan-end .baseline { margin-top: 8px; font-size: 17px; opacity: 0.9; }
+  @media (max-width: 760px) {
+    .beat, .beat:nth-child(even) { flex-direction: column !important; }
+    .timeline::before { left: 20px; }
+    .beat .time-badge { left: 20px; transform: translate(-50%, -14px); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tag">Spot publicitaire · 30 secondes</div>
+  <h1>Pata</h1>
+  <p>Vendez plus, ne perdez aucun client.</p>
+</header>
+
+<div class="wrap">
+  <div class="timeline">
+
+    <div class="beat">
+      <div class="side">
+        <div class="card">
+          <p class="beat-title">0–4 secondes</p>
+          <h3>Un produit qui manque</h3>
+          <p class="visuel">Marché animé, étals de légumes. Une vendeuse cherche un produit qu'elle n'a plus ; une cliente repart déçue.</p>
+          <p class="son">🔊 Bruit de marché, puis silence sur le visage déçu de la vendeuse.</p>
+        </div>
+      </div>
+      <div class="time-badge">0:00</div>
+      <div class="side">
+        <div class="card screen">
+          <div class="placeholder">Plan tourné en vrai<br>(marché, vendeuse, cliente)<br>— pas un écran de l'app</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="beat">
+      <div class="side">
+        <div class="card screen">
+          <img src="02_client_cherche.jpg" alt="Écran Un client cherche, recherche Tomates, résultat Mama Julie">
+        </div>
+      </div>
+      <div class="time-badge">0:04</div>
+      <div class="side">
+        <div class="card">
+          <p class="beat-title">4–9 secondes</p>
+          <h3>Elle ouvre Pata</h3>
+          <p class="vo">« Un client cherche un produit que vous n'avez plus ? »</p>
+          <p class="visuel">Elle sort son téléphone, ouvre Pata, tape « Tomates » dans « Un client cherche… ».</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="beat">
+      <div class="side">
+        <div class="card">
+          <p class="beat-title">9–14 secondes</p>
+          <h3>Trouvé en une seconde</h3>
+          <p class="vo">« Pata trouve en une seconde la collègue qui l'a, juste à côté. »</p>
+          <p class="visuel">La liste affiche Mama Julie, « J'en ai ». Elle appuie sur « J'envoie le client ».</p>
+        </div>
+      </div>
+      <div class="time-badge">0:09</div>
+      <div class="side">
+        <div class="card screen">
+          <img src="02_client_cherche.jpg" alt="Même écran, zoom sur le bouton J'envoie le client">
+        </div>
+      </div>
+    </div>
+
+    <div class="beat">
+      <div class="side">
+        <div class="card screen">
+          <div class="placeholder">Plan tourné en vrai<br>(la cliente accueillie par<br>une autre vendeuse, sourires, échange)</div>
+        </div>
+      </div>
+      <div class="time-badge">0:14</div>
+      <div class="side">
+        <div class="card">
+          <p class="beat-title">14–18 secondes</p>
+          <h3>Le client est pris en charge</h3>
+          <p class="visuel">La cliente est accueillie avec le sourire par Mama Julie ; échange de billets.</p>
+          <p class="son">🔊 La musique monte, légère et enjouée.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="beat">
+      <div class="side">
+        <div class="card screen">
+          <img src="03_mon_stock.jpg" alt="Écran Mon stock avec Choux, Oignons, Tomates tous J'en ai">
+        </div>
+      </div>
+      <div class="time-badge">0:18</div>
+      <div class="side">
+        <div class="card">
+          <p class="beat-title">18–22 secondes</p>
+          <h3>Tout au même endroit</h3>
+          <p class="vo">« Votre stock à jour, votre caisse du jour, vos crédits — tout au même endroit, même sans réseau. »</p>
+          <p class="visuel">Plans rapides : « Mon stock » (J'en ai / Peu / Fini), puis « Ma caisse ».</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="beat">
+      <div class="side">
+        <div class="card">
+          <p class="beat-title">22–26 secondes</p>
+          <h3>Le gain du jour, en vert</h3>
+          <p class="visuel">« Ma caisse » : 11 500 FC gagnés aujourd'hui. Puis plusieurs vendeuses souriantes, téléphone en main, sur le même marché.</p>
+          <p class="vo">« Vendez plus. Ne perdez aucun client. »</p>
+        </div>
+      </div>
+      <div class="time-badge">0:22</div>
+      <div class="side">
+        <div class="card screen">
+          <img src="04_ma_caisse.jpg" alt="Écran Ma caisse, 11 500 FC gagnés aujourd'hui">
+        </div>
+      </div>
+    </div>
+
+    <div class="beat">
+      <div class="side">
+        <div class="card screen">
+          <img src="01_accueil.jpg" alt="Écran d'accueil de l'app Pata, Bonjour Mama Test">
+        </div>
+      </div>
+      <div class="time-badge">0:26</div>
+      <div class="side">
+        <div class="card">
+          <p class="beat-title">26–30 secondes</p>
+          <h3>Signature</h3>
+          <p class="vo">« Pata. Téléchargez-le gratuitement. »</p>
+          <p class="son">🔊 Jingle court.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="slogan-end">
+    <div class="logo">PATA</div>
+    <div class="baseline">Vendez plus, ne perdez aucun client.</div>
+  </div>
+
+  <footer>
+    <h2>Notes de tournage</h2>
+    <ul>
+      <li>Les captures d'écran ci-dessus viennent directement de l'application réelle (accueil, « Un client cherche… », « Mon stock », « Ma caisse ») — garder exactement ces mots à l'écran pour que les vendeuses reconnaissent l'interface.</li>
+      <li>Les trois plans « marché » (recherche d'un produit manquant, accueil de la cliente, vendeuses souriantes) sont à tourner en vrai, idéalement avec de vraies vendeuses du marché pilote plutôt que des actrices.</li>
+      <li>Garder le même rythme : énergique sur les plans 1 à 4, qui s'apaise sur la chute (signature finale).</li>
+    </ul>
+  </footer>
+</div>
+
+</body>
+</html>

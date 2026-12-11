@@ -1,0 +1,143 @@
+import type { Devise, RegleAml } from '../db/schema.js';
+
+/**
+ * Surveillance anti-blanchiment (AML) des cotisations de tontine. Pata ne détient aucun fonds : on regarde
+ * seulement les paiements déclarés. Ces règles lèvent un signal à examiner par une personne, jamais une accusation.
+ *
+ * Les seuils sont des points de départ prudents, à valider avec un juriste [À VÉRIFIER] puis à ajuster.
+ */
+export const SEUILS: Record<Devise, number> = {
+  USD: 500,
+  CDF: 1_400_000, // environ 500 USD
+};
+
+const HEURE_MS = 60 * 60_000;
+const JOUR_MS = 24 * HEURE_MS;
+export const FRACTIONNEMENT_MIN_PAIEMENTS = 3;
+export const REJETS_MIN = 3;
+export const COMPTE_RECENT_JOURS = 7;
+
+export interface PaiementAnalyse {
+  id: string;
+  payeurId: string;
+  receveurId: string;
+  montant: number;
+  devise: Devise;
+  statut: 'declare' | 'valide' | 'conteste' | 'rejete';
+  creeLe: Date;
+}
+
+export interface CompteAnalyse {
+  id: string;
+  creeLe: Date;
+}
+
+export interface AlerteCalculee {
+  vendeurId: string;
+  regle: RegleAml;
+  gravite: 'info' | 'moyenne' | 'haute';
+  cle: string;
+  details: Record<string, unknown>;
+}
+
+/** Un paiement rejeté n'a pas eu lieu : il ne compte ni dans les montants ni dans le fractionnement. */
+const reel = (p: PaiementAnalyse) => p.statut !== 'rejete';
+
+export function analyser(paiements: PaiementAnalyse[], comptes: CompteAnalyse[], maintenant = new Date()): AlerteCalculee[] {
+  const alertes: AlerteCalculee[] = [];
+  const reels = paiements.filter(reel);
+  const creationDe = new Map(comptes.map((c) => [c.id, c.creeLe]));
+
+  // 1. Un seul gros paiement.
+  for (const p of reels) {
+    if (p.montant >= SEUILS[p.devise]) {
+      alertes.push({
+        vendeurId: p.payeurId,
+        regle: 'gros_montant',
+        gravite: 'moyenne',
+        cle: p.id,
+        details: { paiementId: p.id, montant: p.montant, devise: p.devise, receveurId: p.receveurId },
+      });
+    }
+  }
+
+  // 2. Fractionnement : plusieurs paiements sous le seuil, du même payeur au même receveur, en moins de 24 h, dont le total passe le seuil.
+  const parPaire = new Map<string, PaiementAnalyse[]>();
+  for (const p of reels) {
+    const cle = `${p.payeurId}|${p.receveurId}|${p.devise}`;
+    parPaire.set(cle, [...(parPaire.get(cle) ?? []), p]);
+  }
+  for (const liste of parPaire.values()) {
+    const tries = [...liste].sort((a, b) => a.creeLe.getTime() - b.creeLe.getTime());
+    for (let i = 0; i < tries.length; i++) {
+      const fenetre = tries.filter((p) => p.creeLe.getTime() >= tries[i].creeLe.getTime() && p.creeLe.getTime() - tries[i].creeLe.getTime() <= JOUR_MS);
+      const total = fenetre.reduce((s, p) => s + p.montant, 0);
+      const { devise, payeurId, receveurId } = tries[i];
+      const tousSousLeSeuil = fenetre.every((p) => p.montant < SEUILS[devise]);
+      if (fenetre.length >= FRACTIONNEMENT_MIN_PAIEMENTS && tousSousLeSeuil && total >= SEUILS[devise]) {
+        alertes.push({
+          vendeurId: payeurId,
+          regle: 'fractionnement',
+          gravite: 'haute',
+          cle: `${payeurId}|${receveurId}|${tries[i].creeLe.toISOString().slice(0, 10)}`,
+          details: { paiements: fenetre.map((p) => p.id), total, devise, receveurId, depuis: tries[i].creeLe.toISOString() },
+        });
+        break; // une alerte par paire suffit
+      }
+    }
+  }
+
+  // 3. Volume sur 7 jours : au moins trois fois le seuil, tous paiements confondus d'un même payeur.
+  const semaine = reels.filter((p) => maintenant.getTime() - p.creeLe.getTime() <= 7 * JOUR_MS);
+  const parPayeur = new Map<string, number>();
+  for (const p of semaine) {
+    const cle = `${p.payeurId}|${p.devise}`;
+    parPayeur.set(cle, (parPayeur.get(cle) ?? 0) + p.montant);
+  }
+  for (const [cle, total] of parPayeur) {
+    const [payeurId, devise] = cle.split('|') as [string, Devise];
+    if (total >= 3 * SEUILS[devise]) {
+      alertes.push({
+        vendeurId: payeurId,
+        regle: 'volume_semaine',
+        gravite: 'moyenne',
+        cle: `${payeurId}|${devise}|${maintenant.toISOString().slice(0, 10)}`,
+        details: { total, devise, jours: 7 },
+      });
+    }
+  }
+
+  // 4. Compte très récent qui brasse déjà de grosses sommes (la moitié du seuil suffit).
+  for (const p of reels) {
+    const cree = creationDe.get(p.payeurId);
+    if (!cree) continue;
+    const ageJours = (p.creeLe.getTime() - cree.getTime()) / JOUR_MS;
+    if (ageJours <= COMPTE_RECENT_JOURS && p.montant >= SEUILS[p.devise] / 2) {
+      alertes.push({
+        vendeurId: p.payeurId,
+        regle: 'compte_recent',
+        gravite: 'moyenne',
+        cle: p.id,
+        details: { paiementId: p.id, montant: p.montant, devise: p.devise, ageJours: Math.floor(ageJours) },
+      });
+    }
+  }
+
+  // 5. Preuves refusées ou contestées à répétition (30 jours) : peut être de la fraude, ou seulement un groupe en difficulté.
+  const refus = paiements.filter((p) => (p.statut === 'rejete' || p.statut === 'conteste') && maintenant.getTime() - p.creeLe.getTime() <= 30 * JOUR_MS);
+  const refusParPayeur = new Map<string, PaiementAnalyse[]>();
+  for (const p of refus) refusParPayeur.set(p.payeurId, [...(refusParPayeur.get(p.payeurId) ?? []), p]);
+  for (const [payeurId, liste] of refusParPayeur) {
+    if (liste.length >= REJETS_MIN) {
+      alertes.push({
+        vendeurId: payeurId,
+        regle: 'rejets_repetes',
+        gravite: 'info',
+        cle: `${payeurId}|${maintenant.toISOString().slice(0, 7)}`,
+        details: { nombre: liste.length, jours: 30 },
+      });
+    }
+  }
+
+  return alertes;
+}

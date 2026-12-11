@@ -1,0 +1,33 @@
+import type { Devise } from '../db/schema.js';
+
+/**
+ * Paliers KYC : ce que chaque niveau de vérification permet.
+ * - 0 : téléphone vérifié par SMS, rien d'autre ;
+ * - 1 : pièce d'identité vue en personne (équipe ou comité de marché) ;
+ * - 2 : confirmé par l'équipe Pata.
+ *
+ * Les plafonds sont des points de départ [À VÉRIFIER] avec un juriste. Ce module dit seulement ce que
+ * chaque palier permet ; l'application des plafonds aux tontines vient ensuite.
+ */
+export interface Plafonds {
+  /** Montant maximum d'une cotisation. */
+  cotisation: Record<Devise, number>;
+  /** Nombre de tontines en même temps. */
+  tontines: number;
+}
+
+export const PLAFONDS: Record<0 | 1 | 2, Plafonds> = {
+  0: { cotisation: { USD: 20, CDF: 56_000 }, tontines: 1 },
+  1: { cotisation: { USD: 200, CDF: 560_000 }, tontines: 3 },
+  2: { cotisation: { USD: 1000, CDF: 2_800_000 }, tontines: 10 },
+};
+
+export type Palier = 0 | 1 | 2;
+
+/** Seule une vérification « verifiee » compte : une demande ou un refus laisse au palier 0. */
+export function palierDe(verification: { statut: 'demandee' | 'verifiee' | 'refusee'; palier: number } | null | undefined): Palier {
+  if (!verification || verification.statut !== 'verifiee') return 0;
+  return verification.palier === 2 ? 2 : verification.palier === 1 ? 1 : 0;
+}
+
+export const plafondsDe = (palier: Palier): Plafonds => PLAFONDS[palier];

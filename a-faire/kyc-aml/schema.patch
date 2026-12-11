@@ -1,0 +1,83 @@
+diff --git a/backend/src/db/schema.ts b/backend/src/db/schema.ts
+index f5eb305..487da09 100644
+--- a/backend/src/db/schema.ts
++++ b/backend/src/db/schema.ts
+@@ -728,6 +728,78 @@ export const codesSms = pgTable('codes_sms', {
+   fenetreDebut: timestamp('fenetre_debut', { withTimezone: true }).notNull().defaultNow(),
+ });
+ 
++/** Pièce montrée à l'équipe ou au comité de marché pour prouver qui l'on est. */
++export const typePiece = pgEnum('type_piece', ['carte_electeur', 'carte_identite', 'passeport', 'permis', 'autre']);
++/**
++ * demandee : l'équipe a demandé la vérification ; verifiee : pièce vue, palier accordé ;
++ * refusee : pièce non conforme (motif noté), le vendeur peut recommencer.
++ */
++export const statutKyc = pgEnum('statut_kyc', ['demandee', 'verifiee', 'refusee']);
++export const regleAml = pgEnum('regle_aml', ['gros_montant', 'fractionnement', 'volume_semaine', 'compte_recent', 'rejets_repetes']);
++export const graviteAlerte = pgEnum('gravite_alerte', ['info', 'moyenne', 'haute']);
++/** ouverte : à examiner ; classee : explication trouvée, rien à signaler ; escaladee : transmise à la responsable conformité. */
++export const statutAlerte = pgEnum('statut_alerte', ['ouverte', 'classee', 'escaladee']);
++
++/**
++ * Vérification d'identité (KYC), une ligne par vendeur, faite par l'équipe ou le comité de marché
++ * qui a vu la pièce en personne. Données minimales : on garde les 4 derniers signes du numéro, jamais
++ * la pièce entière ni sa photo (les photos de /fichiers/ sont publiques). Palier 0 = pas de ligne.
++ */
++export const verificationsKyc = pgTable(
++  'verifications_kyc',
++  {
++    id: uuid().primaryKey().defaultRandom(),
++    vendeurId: uuid('vendeur_id')
++      .notNull()
++      .unique()
++      .references(() => vendeurs.id, { onDelete: 'cascade' }),
++    statut: statutKyc().notNull().default('demandee'),
++    palier: integer().notNull().default(0), // 0 non vérifié, 1 pièce vue, 2 confirmé par l'équipe
++    nomLegal: text('nom_legal'),
++    typePiece: typePiece('type_piece'),
++    finNumeroPiece: text('fin_numero_piece'),
++    dateNaissance: date('date_naissance'),
++    motifRefus: text('motif_refus'),
++    demandeeLe: timestamp('demandee_le', { withTimezone: true }).notNull().defaultNow(),
++    demandeeParId: uuid('demandee_par_id').references(() => vendeurs.id, { onDelete: 'set null' }),
++    verifieeLe: timestamp('verifiee_le', { withTimezone: true }),
++    verifieeParId: uuid('verifiee_par_id').references(() => vendeurs.id, { onDelete: 'set null' }),
++  },
++  (t) => [
++    index('verifications_kyc_statut_idx').on(t.statut, t.demandeeLe),
++    check('verifications_kyc_palier_valide', sql`${t.palier} between 0 and 2`),
++  ],
++);
++
++/** Alerte de surveillance anti-blanchiment (AML) : un signal à examiner par un humain, jamais une accusation. */
++export const alertesAml = pgTable(
++  'alertes_aml',
++  {
++    id: uuid().primaryKey().defaultRandom(),
++    vendeurId: uuid('vendeur_id')
++      .notNull()
++      .references(() => vendeurs.id, { onDelete: 'cascade' }),
++    regle: regleAml().notNull(),
++    gravite: graviteAlerte().notNull(),
++    // Identifie ce qui a déclenché l'alerte : une même alerte n'est jamais créée deux fois.
++    cle: text().notNull(),
++    details: jsonb().$type<Record<string, unknown>>().notNull(),
++    statut: statutAlerte().notNull().default('ouverte'),
++    note: text(),
++    decidePar: uuid('decide_par').references(() => vendeurs.id, { onDelete: 'set null' }),
++    decideLe: timestamp('decide_le', { withTimezone: true }),
++    creeLe: creeLe(),
++  },
++  (t) => [
++    uniqueIndex('alertes_aml_regle_cle_unique').on(t.regle, t.cle),
++    index('alertes_aml_statut_idx').on(t.statut, t.creeLe),
++    index('alertes_aml_vendeur_idx').on(t.vendeurId),
++  ],
++);
++
++export type VerificationKyc = typeof verificationsKyc.$inferSelect;
++export type AlerteAml = typeof alertesAml.$inferSelect;
++export type RegleAml = (typeof regleAml.enumValues)[number];
+ export type Vendeur = typeof vendeurs.$inferSelect;
+ export type Produit = typeof produits.$inferSelect;
+ export type Stock = typeof stocks.$inferSelect;
