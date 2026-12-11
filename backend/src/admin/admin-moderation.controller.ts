@@ -191,7 +191,7 @@ export class AdminModerationController {
     const [elements, [compte]] = await Promise.all([
       this.lignes(sql`
         select s.cible, s.photo_url as "photoUrl", s.vendeur_id as "vendeurId", v.nom as vendeur, m.nom as marche,
-               v.suspendu, count(*)::int as nombre, array_agg(distinct s.motif) as motifs,
+               v.suspendu, count(*)::int as nombre, array_agg(distinct s.motif::text) as motifs,
                (array_agg(s.commentaire order by s.cree_le desc) filter (where s.commentaire is not null))[1:3] as commentaires,
                min(s.cree_le) as "premierLe", max(s.cree_le) as "dernierLe",
                max(s.decision) as decision, max(s.traite_le) as "traiteLe"

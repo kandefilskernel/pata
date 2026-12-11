@@ -339,3 +339,24 @@ export interface Tableau {
   ruptures: { produit: string; fini: number; peu: number; jEnAi: number }[];
   parJour: { jour: string; demandes: number }[];
 }
+
+export interface RemisePot {
+  id: string;
+  likelembaId: string;
+  groupe: string;
+  tour: number;
+  beneficiaireId: string;
+  beneficiaire: string;
+  remetteurId: string;
+  remetteur: string;
+  montant: number;
+  devise: 'CDF' | 'USD';
+  mode: 'mobile_money' | 'especes';
+  operateur: 'mpesa' | 'airtel' | 'orange' | null;
+  referenceTransaction: string | null;
+  statut: 'declaree' | 'recue' | 'contestee';
+  motifLitige: string | null;
+  trancheLe: string | null;
+  recueLe: string | null;
+  creeLe: string;
+}

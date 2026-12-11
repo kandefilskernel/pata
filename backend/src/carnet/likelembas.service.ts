@@ -13,6 +13,7 @@ import {
   likelembas,
   membresLikelemba,
   paiementsLikelemba,
+  remisesPot,
   remplacementsLikelemba,
   sortiesCaisseSociale,
   toursLikelemba,
@@ -26,6 +27,7 @@ import { position } from './calendrier-likelemba.js';
 import { jourLocal } from './etat-credit.js';
 import { fiabilite } from './fiabilite.js';
 import { amendeDeRetard, cotisationDe, Tours } from './likelemba-regles.js';
+import { potARemettre } from './remise-pot.js';
 
 /** Lecture des likelembas, partagée par le suivi des cotisations et les paiements. */
 @Injectable()
@@ -71,6 +73,33 @@ export class LikelembasService {
         .from(toursLikelemba)
         .where(eq(toursLikelemba.likelembaId, likelembaId)),
     );
+  }
+
+  /**
+   * Le premier pot d'un tour d'avant [avantTour] qui n'est pas encore remis et confirmé, ou null.
+   * Tant qu'il existe, le groupe n'avance pas : pas de nouvelle cotisation pour les tours suivants.
+   */
+  async potEnAttente(likelembaId: string, createurId: string, avantTour: number): Promise<{ tour: number; nom: string | null } | null> {
+    if (avantTour <= 1) return null;
+    const tours = await this.tours(likelembaId);
+    const paiements = await this.db.select().from(paiementsLikelemba).where(eq(paiementsLikelemba.likelembaId, likelembaId));
+    const recues = await this.db
+      .select({ tour: remisesPot.tour, beneficiaireId: remisesPot.beneficiaireId })
+      .from(remisesPot)
+      .where(and(eq(remisesPot.likelembaId, likelembaId), eq(remisesPot.statut, 'recue')));
+    for (let t = 1; t < Math.min(avantTour, tours.nombre + 1); t++) {
+      const dus = potARemettre({
+        beneficiaires: tours.qui(t),
+        organisatriceId: createurId,
+        paiements: paiements.filter((p) => p.tour === t),
+      });
+      for (const benefId of dus.keys()) {
+        if (recues.some((r) => r.tour === t && r.beneficiaireId === benefId)) continue;
+        const [v] = await this.db.select({ nom: vendeurs.nom }).from(vendeurs).where(eq(vendeurs.id, benefId));
+        return { tour: t, nom: v?.nom ?? null };
+      }
+    }
+    return null;
   }
 
   /** Fiabilité et score de tontine de chaque vendeur, toutes likelembas confondues. */
@@ -132,8 +161,13 @@ export class LikelembasService {
       .from(paiementsLikelemba)
       .where(inArray(paiementsLikelemba.likelembaId, ids))
       .orderBy(desc(paiementsLikelemba.creeLe));
+    const remises = await this.db
+      .select()
+      .from(remisesPot)
+      .where(inArray(remisesPot.likelembaId, ids))
+      .orderBy(desc(remisesPot.creeLe));
     // Noms de qui a payé et reçu : une remplacée a quitté le groupe, son paiement reste dans le cahier.
-    const idsPaiements = [...new Set(paiements.flatMap((p) => [p.payeurId, p.receveurId]))];
+    const idsPaiements = [...new Set([...paiements.flatMap((p) => [p.payeurId, p.receveurId]), ...remises.map((r) => r.beneficiaireId)])];
     const nomsPaiements = new Map(
       idsPaiements.length === 0
         ? []
@@ -195,6 +229,25 @@ export class LikelembasService {
         const moiMembre = siens.find((m) => m.vendeur.id === moi.id);
         const leurs = paiements.filter((p) => p.likelembaId === l.id);
         const sesCotisations = payes.filter((p) => p.likelembaId === l.id);
+        const sesRemises = remises.filter((r) => r.likelembaId === l.id);
+        // Pots à remettre : pour chaque tour commencé, ce qu'il reste à remettre à chaque bénéficiaire (preuve pas encore confirmée).
+        const dernierTour = pos.terminee ? tours.nombre : pos.tour;
+        const potsARemettre = Array.from({ length: dernierTour }, (_, i) => i + 1).flatMap((t) =>
+          [...potARemettre({
+            beneficiaires: tours.qui(t),
+            organisatriceId: l.createurId,
+            paiements: leurs.filter((p) => p.tour === t),
+          })]
+            .filter(([benefId]) => !sesRemises.some((r) => r.tour === t && r.beneficiaireId === benefId && r.statut === 'recue'))
+            .map(([benefId, montant]) => ({
+              tour: t,
+              beneficiaireId: benefId,
+              beneficiaire: nomDe(benefId),
+              montant,
+              remiseId: sesRemises.find((r) => r.tour === t && r.beneficiaireId === benefId)?.id ?? null,
+              statut: sesRemises.find((r) => r.tour === t && r.beneficiaireId === benefId)?.statut ?? 'a_remettre',
+            })),
+        );
         const sesSorties = sorties.filter((s) => s.sortie.likelembaId === l.id);
         // Caisse sociale : chaque cotisation notée apporte aussi la part de la caisse (remise à l'organisatrice).
         // Avec deux parts on donne deux fois la part de la caisse, avec une demi-part la moitié.
@@ -338,6 +391,24 @@ export class LikelembasService {
             valideLe: p.valideLe,
             motifLitige: p.motifLitige,
           })),
+          // Le pot remis à chaque bénéficiaire, avec sa preuve et sa confirmation : visible de tout le groupe.
+          remises: sesRemises.map((r) => ({
+            id: r.id,
+            tour: r.tour,
+            beneficiaireId: r.beneficiaireId,
+            beneficiaire: nomsPaiements.get(r.beneficiaireId) ?? null,
+            montant: r.montant,
+            devise: r.devise,
+            mode: r.mode,
+            operateur: r.operateur,
+            referenceTransaction: r.referenceTransaction,
+            statut: r.statut,
+            motifLitige: r.motifLitige,
+            recueLe: r.recueLe,
+            trancheParEquipe: r.trancheParId !== null,
+            creeLe: r.creeLe,
+          })),
+          potsARemettre,
           creeLe: l.creeLe,
         };
       })

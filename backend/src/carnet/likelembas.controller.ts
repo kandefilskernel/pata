@@ -257,6 +257,10 @@ export class LikelembasController {
     const nombre = (await this.likelembas.tours(id)).nombre;
     if (body.tour > nombre) throw new BadRequestException(`Il y a seulement ${nombre} tours`);
     if (body.paye) {
+      const enAttente = await this.likelembas.potEnAttente(id, likelemba.createurId, body.tour);
+      if (enAttente) {
+        throw new ConflictException(`Le pot du tour ${enAttente.tour} n’est pas encore confirmé par ${enAttente.nom ?? 'son bénéficiaire'}`);
+      }
       await this.db
         .insert(cotisations)
         .values({ likelembaId: id, tour: body.tour, vendeurId: body.vendeurId })

@@ -14,6 +14,7 @@ import '../widgets/voix.dart';
 import 'carnet.dart';
 import 'likelemba_plus.dart';
 import 'paiement_likelemba.dart';
+import 'remise_pot.dart';
 import '../widgets/icones.dart';
 
 /// La likelemba (tontine) du marché : qui a cotisé, à qui c'est le tour.
@@ -604,6 +605,8 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                   onTap: () => _ouvrir(RecevoirEspecesEcran(likelemba: l)),
                 ),
               ],
+              // Remise du pot : preuve et confirmation du bénéficiaire, puis le groupe continue.
+              BlocRemisePot(likelemba: l, moiId: moiId, occupe: _occupe, appeler: _appeler, ouvrir: _ouvrir),
               // Échange de tour à accepter ou en attente, et ce qui a changé dans le groupe.
               BlocEchanges(likelemba: l, moiId: moiId, occupe: _occupe, appeler: _appeler),
               if (organisatrice && l['terminee'] == true) ...[

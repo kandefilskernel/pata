@@ -147,6 +147,13 @@ export class PaiementsLikelembaController {
       throw new BadRequestException(
         'C’est votre tour : vous ne cotisez pas pour vous-même',
       );
+    // Le groupe n'avance pas tant que le pot d'un tour précédent n'est pas remis et confirmé par son bénéficiaire.
+    const enAttente = await this.likelembas.potEnAttente(id, likelemba.createurId, body.tour);
+    if (enAttente) {
+      throw new ConflictException(
+        `Le pot du tour ${enAttente.tour} n’est pas encore confirmé par ${enAttente.nom ?? 'son bénéficiaire'} : on attend avant de continuer`,
+      );
+    }
     const receveur = membres.find((m) => m.vendeurId === body.receveurId);
     // Tour partagé (deux demi-parts) : on paie l'organisatrice, qui remet la moitié à chacune.
     // Si c'est l'organisatrice qui paie, elle paie l'une des deux.

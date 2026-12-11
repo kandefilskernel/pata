@@ -1,0 +1,124 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "236e25bc-098d-41ee-821c-0c619265c318",
+  "prevIds": [
+    "78ee5230-78b0-4e47-bdb6-decdb991c08c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "remises_pot",
+        "tranche_par_id"
+      ],
+      "writes": [
+        "s|col|public.remises_pot.tranche_par_id",
+        "n|col|public.remises_pot.tranche_par_id",
+        "e|col|public.remises_pot.tranche_par_id"
+      ],
+      "reads": [
+        "n|tbl|public.remises_pot",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "remises_pot",
+        "tranche_le"
+      ],
+      "writes": [
+        "s|col|public.remises_pot.tranche_le",
+        "n|col|public.remises_pot.tranche_le",
+        "e|col|public.remises_pot.tranche_le"
+      ],
+      "reads": [
+        "n|tbl|public.remises_pot",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "remises_pot"
+      ],
+      "writes": [
+        "s|fk|public.remises_pot.remises_pot_tranche_par_id_vendeurs_id_fkey",
+        "n|fk|public.remises_pot.remises_pot_tranche_par_id_vendeurs_id_fkey",
+        "e|fk|public.remises_pot.remises_pot_tranche_par_id_vendeurs_id_fkey",
+        "n|con|public.remises_pot.remises_pot_tranche_par_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.remises_pot",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.remises_pot.tranche_par_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remises_pot",
+        "name": "tranche_par_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remises_pot",
+        "name": "tranche_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "remises_pot",
+        "name": "remises_pot_tranche_par_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tranche_par_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

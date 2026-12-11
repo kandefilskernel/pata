@@ -110,11 +110,18 @@ export function Vendeurs() {
           {donnees?.elements.map((v) => (
             <tr key={v.id} className={v.aExaminer ? 'a-examiner' : undefined}>
               <td>
-                <button type="button" className="lien" onClick={() => ouvrirVendeur(v.id)}>
-                  {v.nom ?? '(inscription pas finie)'}
-                </button>
-                <div className="discret">
-                  <a href={`tel:${v.telephone}`}>{v.telephone}</a>
+                <div className="identite">
+                  <span className={`pion ton-${(v.nom ?? '?').length % 5}`} aria-hidden="true">
+                    {(v.nom ?? '?').trim().charAt(0).toUpperCase()}
+                  </span>
+                  <div>
+                    <button type="button" className="lien" onClick={() => ouvrirVendeur(v.id)}>
+                      {v.nom ?? '(inscription pas finie)'}
+                    </button>
+                    <div className="discret">
+                      <a href={`tel:${v.telephone}`}>{v.telephone}</a>
+                    </div>
+                  </div>
                 </div>
               </td>
               <td>{v.marche ?? '—'}</td>

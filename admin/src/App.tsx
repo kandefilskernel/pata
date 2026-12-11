@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ErreurApi, jeton, quandDeconnecte, type Moi, type Permission } from './api';
 import { NIVEAUX, ROLES, SessionContexte, type Session } from './commun';
 import { Demandes, Journal, Likelembas, Photos } from './pages/Activite';
@@ -7,6 +7,7 @@ import { FicheVendeur } from './pages/FicheVendeur';
 import { Marches } from './pages/Marches';
 import { Annonces, Signalements } from './pages/Moderation';
 import { Commandes, Comparaison } from './pages/Suivi';
+import { Pots } from './pages/Pots';
 import { Tableau } from './pages/Tableau';
 import { Vendeurs } from './pages/Vendeurs';
 
@@ -14,25 +15,53 @@ interface Rubrique {
   id: string;
   titre: string;
   permission: Permission;
+  groupe: string;
+  soustitre: string;
   page: () => ReactNode;
 }
 
 /** Le menu ne montre que ce que le compte a le droit de faire ; le serveur vérifie de toute façon. */
 const RUBRIQUES: Rubrique[] = [
-  { id: 'tableau', titre: 'Tableau de bord', permission: 'tableau', page: () => <Tableau /> },
-  { id: 'comparaison', titre: 'Comparer les marchés', permission: 'voir', page: () => <Comparaison /> },
-  { id: 'vendeurs', titre: 'Vendeurs', permission: 'voir', page: () => <Vendeurs /> },
-  { id: 'signalements', titre: 'Signalements', permission: 'voir', page: () => <Signalements /> },
-  { id: 'annonces', titre: 'Annonces', permission: 'voir', page: () => <Annonces /> },
-  { id: 'demandes', titre: 'Demandes', permission: 'voir', page: () => <Demandes /> },
-  { id: 'photos', titre: 'Photos', permission: 'voir', page: () => <Photos /> },
-  { id: 'commandes', titre: 'Commandes groupées', permission: 'voir', page: () => <Commandes /> },
-  { id: 'likelembas', titre: 'Tontines', permission: 'voir', page: () => <Likelembas /> },
-  { id: 'marches', titre: 'Marchés', permission: 'voir', page: () => <Marches /> },
-  { id: 'catalogue', titre: 'Catalogue', permission: 'voir', page: () => <Catalogue /> },
-  { id: 'categories', titre: 'Catégories', permission: 'gerer', page: () => <Categories /> },
-  { id: 'journal', titre: 'Journal', permission: 'gerer', page: () => <Journal /> },
+  { id: 'tableau', titre: 'Tableau de bord', permission: 'tableau', groupe: 'Pilotage', soustitre: 'Les chiffres clés de l’activité sur vos marchés.', page: () => <Tableau /> },
+  { id: 'comparaison', titre: 'Comparer les marchés', permission: 'voir', groupe: 'Pilotage', soustitre: 'Mettez les marchés côte à côte pour voir où agir.', page: () => <Comparaison /> },
+  { id: 'vendeurs', titre: 'Vendeurs', permission: 'voir', groupe: 'Communauté', soustitre: 'Les vendeuses et vendeurs inscrits, leur activité et leurs notes.', page: () => <Vendeurs /> },
+  { id: 'signalements', titre: 'Signalements', permission: 'voir', groupe: 'Communauté', soustitre: 'Les alertes à examiner pour garder un marché sain.', page: () => <Signalements /> },
+  { id: 'annonces', titre: 'Annonces', permission: 'voir', groupe: 'Communauté', soustitre: 'Écrivez aux vendeurs d’un marché et retrouvez les messages envoyés.', page: () => <Annonces /> },
+  { id: 'demandes', titre: 'Demandes', permission: 'voir', groupe: 'Communauté', soustitre: 'Ce que les mamans cherchent, et qui répond.', page: () => <Demandes /> },
+  { id: 'photos', titre: 'Photos', permission: 'voir', groupe: 'Communauté', soustitre: 'Les photos de produits à vérifier.', page: () => <Photos /> },
+  { id: 'commandes', titre: 'Commandes groupées', permission: 'voir', groupe: 'Activité', soustitre: 'Les achats groupés en cours et terminés.', page: () => <Commandes /> },
+  { id: 'likelembas', titre: 'Tontines', permission: 'voir', groupe: 'Activité', soustitre: 'Les tontines : cotisations, scores et retards.', page: () => <Likelembas /> },
+  { id: 'pots', titre: 'Pots de tontine', permission: 'voir', groupe: 'Activité', soustitre: 'Les pots remis aux bénéficiaires : confirmer, ou trancher quand le groupe est bloqué.', page: () => <Pots /> },
+  { id: 'marches', titre: 'Marchés', permission: 'voir', groupe: 'Référentiel', soustitre: 'Les marchés couverts par Pata Leo.', page: () => <Marches /> },
+  { id: 'catalogue', titre: 'Catalogue', permission: 'voir', groupe: 'Référentiel', soustitre: 'Les produits que l’on peut vendre et demander.', page: () => <Catalogue /> },
+  { id: 'categories', titre: 'Catégories', permission: 'gerer', groupe: 'Référentiel', soustitre: 'L’organisation du catalogue en familles de produits.', page: () => <Categories /> },
+  { id: 'journal', titre: 'Journal', permission: 'gerer', groupe: 'Référentiel', soustitre: 'Qui a fait quoi dans l’administration.', page: () => <Journal /> },
 ];
+
+const ICONES: Record<string, string> = {
+  tableau: 'M3 3v18h18M7 15l4-4 3 3 5-6',
+  comparaison: 'M8 3L4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4',
+  vendeurs: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+  signalements: 'M4 22V4M4 4h13l-2 4 2 4H4',
+  annonces: 'M3 11l18-8v18L3 13v-2zM11 17v4a2 2 0 0 1-4 0v-3',
+  demandes: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+  photos: 'M3 5h18v14H3zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 19',
+  commandes: 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
+  likelembas: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v12M15 9.5c0-1.4-1.3-2-3-2s-3 .8-3 2 1.3 1.8 3 2 3 .8 3 2-1.3 2-3 2-3-.7-3-2',
+  pots: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 12l3 3 5-6',
+  marches: 'M3 9l1-5h16l1 5M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12v9h14v-9',
+  catalogue: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',
+  categories: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+  journal: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8',
+};
+
+function Icone({ id }: { id: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICONES[id] ?? ICONES.tableau} />
+    </svg>
+  );
+}
 
 const rubriqueDuLien = () => location.hash.replace(/^#\/?/, '') || 'tableau';
 
@@ -119,13 +148,20 @@ export function App() {
             </div>
           </div>
           <nav>
-            {permises.map((r) => (
-              <a key={r.id} href={`#/${r.id}`} aria-current={r.id === courante.id ? 'page' : undefined}>
+            {permises.map((r, i) => (
+              <Fragment key={r.id}>
+                {(i === 0 || permises[i - 1].groupe !== r.groupe) && <p className="groupe-menu">{r.groupe}</p>}
+              <a href={`#/${r.id}`} aria-current={r.id === courante.id ? 'page' : undefined}>
+                <Icone id={r.id} />
                 {r.titre}
               </a>
+              </Fragment>
             ))}
           </nav>
           <div className="compte">
+            <div className="avatar" aria-hidden="true">
+              {(moi.nom ?? '?').trim().charAt(0).toUpperCase()}
+            </div>
             <strong>{moi.nom ?? 'Sans nom'}</strong>
             <span>
               {ROLES[moi.role]}
@@ -141,7 +177,11 @@ export function App() {
           </div>
         </aside>
         <main>
-          <h1>{courante.titre}</h1>
+          <div className="entete-page">
+            <small>{courante.groupe}</small>
+            <h1>{courante.titre}</h1>
+            <p>{courante.soustitre}</p>
+          </div>
           {message && (
             <p className={`alerte ${message.genre}`} role="status">
               {message.texte}
@@ -193,6 +233,16 @@ function Connexion({ message, connecte }: { message: string | null; connecte: ()
 
   return (
     <div className="connexion">
+      <aside className="vitrine">
+        <img src="/logo.png" alt="" width="120" height="120" />
+        <h2>Pata Leo</h2>
+        <p>Le réseau des marchés : chaque vendeuse trouve ses clientes, chaque maman trouve ce qu’elle cherche.</p>
+        <ul>
+          <li>Suivre l’activité des marchés</li>
+          <li>Garder les échanges sains</li>
+          <li>Aider les vendeuses à réussir</li>
+        </ul>
+      </aside>
       <form className="formulaire carte-connexion" onSubmit={envoyer}>
         <div className="marque">
           <img src="/logo.png" alt="" width="56" height="56" />
@@ -200,6 +250,7 @@ function Connexion({ message, connecte }: { message: string | null; connecte: ()
             Pata Leo <span>Administration</span>
           </div>
         </div>
+        <h1 className="titre-connexion">Bon retour 👋</h1>
         <p className="discret">Réservé à l’équipe Pata Leo et aux comités de marché.</p>
         {(erreur ?? message) && <p className="alerte erreur">{erreur ?? message}</p>}
         <label>

@@ -8,6 +8,7 @@ import { AdminActiviteController } from './admin-activite.controller.js';
 import { AdminCatalogueController } from './admin-catalogue.controller.js';
 import { AdminMarchesController } from './admin-marches.controller.js';
 import { AdminModerationController } from './admin-moderation.controller.js';
+import { AdminRemisesController } from './admin-remises.controller.js';
 import { AdminSuiviController } from './admin-suivi.controller.js';
 import { AdminVendeursController } from './admin-vendeurs.controller.js';
 import { AdminController } from './admin.controller.js';
@@ -26,6 +27,7 @@ import { TableauService } from './tableau.service.js';
     AdminCatalogueController,
     AdminActiviteController,
     AdminModerationController,
+    AdminRemisesController,
     AdminSuiviController,
     CategoriesController,
   ],

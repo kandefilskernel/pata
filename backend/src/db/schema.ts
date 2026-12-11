@@ -545,6 +545,53 @@ export const paiementsLikelemba = pgTable(
   ],
 );
 
+/**
+ * declaree : l'organisatrice dit avoir remis le pot ; recue : le bénéficiaire confirme (preuve complète,
+ * le tour est clos) ; contestee : le bénéficiaire dit ne pas l'avoir reçu.
+ */
+export const statutRemise = pgEnum('statut_remise', ['declaree', 'recue', 'contestee']);
+
+/**
+ * Remise du pot : à chaque tour, ce que l'organisatrice a collecté est remis au bénéficiaire, avec une preuve
+ * (référence Mobile Money, ou espèces) et la confirmation du bénéficiaire. Sans cette confirmation le tour
+ * n'est pas clos. Une ligne par bénéficiaire et par tour (deux à un tour partagé). Pata ne touche jamais l'argent.
+ */
+export const remisesPot = pgTable(
+  'remises_pot',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    likelembaId: uuid('likelemba_id')
+      .notNull()
+      .references(() => likelembas.id, { onDelete: 'cascade' }),
+    tour: integer().notNull(),
+    beneficiaireId: uuid('beneficiaire_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    remetteurId: uuid('remetteur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    // Calculé par le serveur d'après les cotisations validées : jamais envoyé par le téléphone.
+    montant: integer().notNull(),
+    devise: devise().notNull(),
+    mode: modePaiement().notNull(),
+    operateur: operateurMobile(),
+    referenceTransaction: text('reference_transaction'),
+    statut: statutRemise().notNull().default('declaree'),
+    motifLitige: text('motif_litige'),
+    recueLe: timestamp('recue_le', { withTimezone: true }),
+    // Rempli si l'équipe Pata a tranché à la place du bénéficiaire (qui ne répondait pas, ou en désaccord).
+    trancheParId: uuid('tranche_par_id').references(() => vendeurs.id, { onDelete: 'set null' }),
+    trancheLe: timestamp('tranche_le', { withTimezone: true }),
+    creeLe: creeLe(),
+  },
+  (t) => [
+    uniqueIndex('remises_pot_tour_unique').on(t.likelembaId, t.tour, t.beneficiaireId),
+    uniqueIndex('remises_pot_reference_unique').on(t.referenceTransaction),
+    index('remises_pot_beneficiaire_idx').on(t.beneficiaireId),
+    check('remises_pot_montant_positif', sql`${t.montant} > 0`),
+  ],
+);
+
 /** « Mama Rose demande à Mama Neema d'échanger leurs tours » : fait seulement si Mama Neema accepte. */
 export const echangesTour = pgTable(
   'echanges_tour',
