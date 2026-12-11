@@ -7,14 +7,16 @@ import type { NiveauAdmin, Vendeur } from '../db/schema.js';
  * - tableau : tableaux de bord agrégés (comité de marché : seulement le sien) ;
  * - voir : listes et fiches (vendeurs, demandes, photos, likelembas) ;
  * - moderer : suspendre un compte, retirer une photo ;
- * - gerer : marchés, catalogue, catégories, rôles et niveaux, journal.
+ * - gerer : marchés, catalogue, catégories, rôles et niveaux, journal ;
+ * - effacer : supprimer toutes les données de Pata Leo (niveau « super » seulement).
  */
-export type Permission = 'tableau' | 'voir' | 'moderer' | 'gerer';
+export type Permission = 'tableau' | 'voir' | 'moderer' | 'gerer' | 'effacer';
 
 const PAR_NIVEAU: Record<NiveauAdmin, Permission[]> = {
   lecture: ['tableau', 'voir'],
   moderation: ['tableau', 'voir', 'moderer'],
   total: ['tableau', 'voir', 'moderer', 'gerer'],
+  super: ['tableau', 'voir', 'moderer', 'gerer', 'effacer'],
 };
 
 /** Permissions d'un compte : l'équipe Pata selon son niveau (lecture si aucun), le comité ne voit que le tableau. */

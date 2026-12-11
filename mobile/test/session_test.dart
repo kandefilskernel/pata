@@ -55,7 +55,7 @@ final _refuse = MockClient((_) async => http.Response('{"message":"Unauthorized"
 
 /// Le serveur accepte le code SMS de [telephone].
 MockClient _serveurPour(String telephone) => MockClient((requete) async {
-      if (requete.url.path == '/auth/verifier') {
+      if (requete.url.path == '/auth/verifier' || requete.url.path == '/auth/connexion') {
         return http.Response(
           jsonEncode({
             'accessToken': 'nouveau',
@@ -130,7 +130,7 @@ void main() {
     m.session.profil = {'telephone': _telephone};
     await m.session.deconnecter(expiree: true);
 
-    await m.session.verifierCode(_telephone, '123456');
+    await m.session.verifierCode(_telephone, '123456', '1234');
 
     expect(m.session.connecte, isTrue);
     expect(m.session.sessionExpiree, isFalse);
@@ -144,12 +144,21 @@ void main() {
     expect(apresRedemarrage.sessionExpiree, isFalse);
   });
 
+  test('la connexion par PIN ouvre la session sans code SMS', () async {
+    final m = _Montage(_serveurPour(_telephone));
+
+    await m.session.connexionPin(_telephone, '1234');
+
+    expect(m.session.connecte, isTrue);
+    expect(m.session.profilComplet, isTrue);
+  });
+
   test('un autre numéro se connecte : les notes de la précédente sont effacées avant le jeton', () async {
     final m = _Montage(_serveurPour(_autreTelephone));
     m.session.profil = {'telephone': _telephone};
     await m.session.deconnecter(expiree: true);
 
-    await m.session.verifierCode(_autreTelephone, '123456');
+    await m.session.verifierCode(_autreTelephone, '123456', '1234');
 
     expect(m.synchro.vidages, 1);
     expect(m.synchro.jetonAuVidage, isNull); // effacées avant que la file puisse envoyer

@@ -4,6 +4,11 @@ import type { Vendeur } from '../db/schema.js';
 import { Exige, PermissionGuard, permissionsDe, type Permission } from './permissions.js';
 
 describe('permissionsDe', () => {
+  it('réserve l’effacement total au niveau super', () => {
+    expect(permissionsDe({ role: 'admin', niveauAdmin: 'total' })).not.toContain('effacer');
+    expect(permissionsDe({ role: 'admin', niveauAdmin: 'super' })).toContain('effacer');
+  });
+
   it('donne à l’équipe Pata les permissions de son niveau', () => {
     expect(permissionsDe({ role: 'admin', niveauAdmin: 'lecture' })).toEqual(['tableau', 'voir']);
     expect(permissionsDe({ role: 'admin', niveauAdmin: 'moderation' })).toEqual(['tableau', 'voir', 'moderer']);

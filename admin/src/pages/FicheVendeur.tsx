@@ -134,7 +134,7 @@ export function FicheVendeur({ id, fermer, apresChangement }: { id: string; ferm
                 <label>
                   Niveau dans l’équipe
                   <select value={niveauChoisi} onChange={(e) => setNiveau(e.target.value as NiveauAdmin)}>
-                    {Object.entries(NIVEAUX).map(([valeur, libelle]) => (
+                    {Object.entries(NIVEAUX).filter(([valeur]) => valeur !== 'super' || v?.niveauAdmin === 'super').map(([valeur, libelle]) => (
                       <option key={valeur} value={valeur}>
                         {libelle}
                       </option>

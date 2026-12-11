@@ -81,10 +81,26 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Ce numéro a-t-il déjà un PIN ? Si oui, on lui demande son PIN ; sinon on envoie le code SMS.
+  Future<bool> aUnPin(String telephone) async {
+    final r = await _api.post('/auth/statut', {'telephone': telephone}) as Map<String, dynamic>;
+    return r['aPin'] == true;
+  }
+
   Future<void> demanderCode(String telephone) => _api.post('/auth/code', {'telephone': telephone});
 
-  Future<void> verifierCode(String telephone, String code) async {
-    final reponse = await _api.post('/auth/verifier', {'telephone': telephone, 'code': code}) as Map<String, dynamic>;
+  /// Le code SMS certifie le numéro ; le [pin] choisi sert ensuite à se connecter (créé ou remplacé).
+  Future<void> verifierCode(String telephone, String code, String pin) async {
+    await _ouvrir(await _api.post('/auth/verifier', {'telephone': telephone, 'code': code, 'pin': pin}));
+  }
+
+  /// Connexion de tous les jours : numéro + PIN, sans SMS.
+  Future<void> connexionPin(String telephone, String pin) async {
+    await _ouvrir(await _api.post('/auth/connexion', {'telephone': telephone, 'pin': pin}));
+  }
+
+  Future<void> _ouvrir(dynamic corps) async {
+    final reponse = corps as Map<String, dynamic>;
     final vendeur = reponse['vendeur'] as Map<String, dynamic>;
     // Après une session tombée, le stock et les notes en attente ont été gardés pour la même
     // vendeuse. Un autre numéro qui se connecte sur ce téléphone ne doit pas les recevoir :

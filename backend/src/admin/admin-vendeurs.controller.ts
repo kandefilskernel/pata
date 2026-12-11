@@ -54,7 +54,8 @@ const listerSchema = pageSchema.extend({
 const modifierSchema = z
   .object({
     role: z.enum(role.enumValues),
-    niveauAdmin: z.enum(niveauAdmin.enumValues).nullable(),
+    // « super » ne se donne pas depuis la page : seulement en ligne de commande.
+    niveauAdmin: z.enum(niveauAdmin.enumValues.filter((n) => n !== 'super') as ['lecture', 'moderation', 'total']).nullable(),
     suspendu: z.boolean(),
     // Avec suspendu: true. Sans durée : jusqu'à nouvel ordre.
     suspenduJours: z.number().int().min(1).max(365).nullable(),
@@ -98,6 +99,9 @@ export function appliquerModification(
   const changeRole = body.role !== undefined || body.niveauAdmin !== undefined;
   if (cible.id === moi.id && (changeRole || body.suspendu !== undefined)) {
     throw new BadRequestException('Vous ne pouvez pas vous suspendre ni changer votre propre rôle');
+  }
+  if (cible.niveauAdmin === 'super' && (changeRole || body.suspendu !== undefined)) {
+    throw new ForbiddenException('Ce compte ne se modifie pas depuis la page');
   }
   if (changeRole && !peut(moi, 'gerer')) throw new ForbiddenException('Changer un rôle demande le niveau « total »');
   if (body.suspendu !== undefined && cible.role === 'admin' && !peut(moi, 'gerer')) {

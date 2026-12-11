@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c5b30183-de0d-4841-a8cc-9a2fb270dde7",
+  "prevIds": [
+    "236e25bc-098d-41ee-821c-0c619265c318"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "niveau_admin"
+      ],
+      "writes": [
+        "s|enum|public.niveau_admin"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"niveau_admin\"]",
+      "set": {
+        "values": [
+          "lecture",
+          "moderation",
+          "total",
+          "super"
+        ]
+      }
+    }
+  ]
+}

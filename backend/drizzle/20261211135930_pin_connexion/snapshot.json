@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ec821adb-4415-48bc-9ee6-d465c5563be3",
+  "prevIds": [
+    "c5b30183-de0d-4841-a8cc-9a2fb270dde7"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "vendeurs",
+        "pin_hash"
+      ],
+      "writes": [
+        "s|col|public.vendeurs.pin_hash",
+        "n|col|public.vendeurs.pin_hash",
+        "e|col|public.vendeurs.pin_hash"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "vendeurs",
+        "pin_essais"
+      ],
+      "writes": [
+        "s|col|public.vendeurs.pin_essais",
+        "n|col|public.vendeurs.pin_essais",
+        "e|col|public.vendeurs.pin_essais"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "vendeurs",
+        "pin_bloque_jusqua"
+      ],
+      "writes": [
+        "s|col|public.vendeurs.pin_bloque_jusqua",
+        "n|col|public.vendeurs.pin_bloque_jusqua",
+        "e|col|public.vendeurs.pin_bloque_jusqua"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vendeurs",
+        "name": "pin_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vendeurs",
+        "name": "pin_essais",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vendeurs",
+        "name": "pin_bloque_jusqua",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

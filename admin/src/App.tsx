@@ -4,6 +4,7 @@ import { NIVEAUX, ROLES, SessionContexte, type Session } from './commun';
 import { Demandes, Journal, Likelembas, Photos } from './pages/Activite';
 import { Catalogue, Categories } from './pages/Catalogue';
 import { FicheVendeur } from './pages/FicheVendeur';
+import { Effacement } from './pages/Effacement';
 import { Marches } from './pages/Marches';
 import { Annonces, Signalements } from './pages/Moderation';
 import { Commandes, Comparaison } from './pages/Suivi';
@@ -35,6 +36,7 @@ const RUBRIQUES: Rubrique[] = [
   { id: 'marches', titre: 'Marchés', permission: 'voir', groupe: 'Référentiel', soustitre: 'Les marchés couverts par Pata Leo.', page: () => <Marches /> },
   { id: 'catalogue', titre: 'Catalogue', permission: 'voir', groupe: 'Référentiel', soustitre: 'Les produits que l’on peut vendre et demander.', page: () => <Catalogue /> },
   { id: 'categories', titre: 'Catégories', permission: 'gerer', groupe: 'Référentiel', soustitre: 'L’organisation du catalogue en familles de produits.', page: () => <Categories /> },
+  { id: 'effacement', titre: 'Zone dangereuse', permission: 'effacer', groupe: 'Référentiel', soustitre: 'Remettre Pata Leo à zéro : supprimer toutes les données.', page: () => <Effacement /> },
   { id: 'journal', titre: 'Journal', permission: 'gerer', groupe: 'Référentiel', soustitre: 'Qui a fait quoi dans l’administration.', page: () => <Journal /> },
 ];
 
@@ -52,6 +54,7 @@ const ICONES: Record<string, string> = {
   marches: 'M3 9l1-5h16l1 5M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12v9h14v-9',
   catalogue: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',
   categories: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+  effacement: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6',
   journal: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8',
 };
 
@@ -200,9 +203,13 @@ export function App() {
   );
 }
 
-/** Connexion par code SMS, comme dans l'application. */
+/**
+ * Connexion : numéro + PIN. Le code SMS ne sert qu'à certifier le numéro, au premier accès
+ * ou quand le PIN est oublié : on crée alors (ou on change) son PIN.
+ */
 function Connexion({ message, connecte }: { message: string | null; connecte: () => void }) {
   const [telephone, setTelephone] = useState('+243 ');
+  const [parSms, setParSms] = useState(false);
   const [codeEnvoye, setCodeEnvoye] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [attente, setAttente] = useState(false);
@@ -210,16 +217,21 @@ function Connexion({ message, connecte }: { message: string | null; connecte: ()
   const envoyer = async (e: FormEvent) => {
     e.preventDefault();
     setErreur(null);
-    setAttente(true);
     const f = new FormData(e.currentTarget as HTMLFormElement);
+    const pin = String(f.get('pin') ?? '').trim();
+    if (codeEnvoye && pin !== String(f.get('pin2') ?? '').trim()) {
+      setErreur('Les deux PIN ne sont pas identiques.');
+      return;
+    }
+    setAttente(true);
     try {
-      if (!codeEnvoye) {
+      if (parSms && !codeEnvoye) {
         await api('/auth/code', { methode: 'POST', corps: { telephone } });
         setCodeEnvoye(true);
       } else {
-        const r = await api<{ accessToken: string }>('/auth/verifier', {
+        const r = await api<{ accessToken: string }>(parSms ? '/auth/verifier' : '/auth/connexion', {
           methode: 'POST',
-          corps: { telephone, code: String(f.get('code')).trim() },
+          corps: parSms ? { telephone, code: String(f.get('code')).trim(), pin } : { telephone, pin },
         });
         jeton.ecrire(r.accessToken);
         connecte();
@@ -229,6 +241,12 @@ function Connexion({ message, connecte }: { message: string | null; connecte: ()
     } finally {
       setAttente(false);
     }
+  };
+
+  const retour = () => {
+    setParSms(false);
+    setCodeEnvoye(false);
+    setErreur(null);
   };
 
   return (
@@ -263,12 +281,30 @@ function Connexion({ message, connecte }: { message: string | null; connecte: ()
             <input name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} required autoComplete="one-time-code" autoFocus />
           </label>
         )}
+        {(!parSms || codeEnvoye) && (
+          <>
+            <label>
+              {codeEnvoye ? 'Créez votre PIN (4 chiffres)' : 'PIN (4 chiffres)'}
+              <input name="pin" type="password" inputMode="numeric" pattern="\d{4}" maxLength={4} required autoComplete={codeEnvoye ? 'new-password' : 'current-password'} />
+            </label>
+            {codeEnvoye && (
+              <label>
+                Confirmez votre PIN
+                <input name="pin2" type="password" inputMode="numeric" pattern="\d{4}" maxLength={4} required autoComplete="new-password" />
+              </label>
+            )}
+          </>
+        )}
         <button type="submit" disabled={attente}>
-          {codeEnvoye ? 'Se connecter' : 'Recevoir le code'}
+          {parSms && !codeEnvoye ? 'Recevoir le code' : codeEnvoye ? 'Créer mon PIN et entrer' : 'Se connecter'}
         </button>
-        {codeEnvoye && (
-          <button type="button" className="lien" onClick={() => setCodeEnvoye(false)}>
-            Changer de numéro
+        {!parSms ? (
+          <button type="button" className="lien" onClick={() => setParSms(true)}>
+            Premier accès ou PIN oublié ? Recevoir un code SMS
+          </button>
+        ) : (
+          <button type="button" className="lien" onClick={retour}>
+            Retour à la connexion par PIN
           </button>
         )}
         <div className="oeuvre oeuvre-connexion">

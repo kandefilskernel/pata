@@ -80,9 +80,9 @@ export const urlPhoto = (chemin: string) => BASE + chemin;
 
 // --- Types renvoyés par le serveur ------------------------------------------------
 
-export type Permission = 'tableau' | 'voir' | 'moderer' | 'gerer';
+export type Permission = 'tableau' | 'voir' | 'moderer' | 'gerer' | 'effacer';
 export type Role = 'vendeur' | 'grossiste' | 'comite' | 'admin';
-export type NiveauAdmin = 'lecture' | 'moderation' | 'total';
+export type NiveauAdmin = 'lecture' | 'moderation' | 'total' | 'super';
 
 export interface Moi {
   id: string;

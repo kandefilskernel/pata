@@ -12,6 +12,8 @@ import '../widgets/icones.dart';
 /// Écran « Inscription » de la maquette : langue, téléphone, nom, marché, ce que je vends, emplacement.
 /// D'abord le numéro, vérifié par code SMS (section 11) : un compte qui existe arrive directement à
 /// l'accueil. Un nouveau numéro revient ensuite ici pour nom, marché, ce que je vends, emplacement.
+enum _Etape { formulaire, pin, code, creer }
+
 class InscriptionEcran extends StatefulWidget {
   const InscriptionEcran({super.key});
 
@@ -26,12 +28,14 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
   final _categorie = TextEditingController();
   final _emplacement = TextEditingController();
   final _code = TextEditingController();
+  final _pin = TextEditingController();
+  final _pin2 = TextEditingController();
   List<Map<String, dynamic>> _marches = [];
   /// Pourquoi la liste des marchés est vide : null = chargée (ou en cours), sinon la clé du message.
   String? _problemeMarches;
   bool _chargementMarches = true;
   String? _marcheId;
-  bool _etapeCode = false;
+  _Etape _etape = _Etape.formulaire;
   bool _occupe = false;
 
   @override
@@ -80,22 +84,64 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
     final session = context.read<Session>();
     if (session.connecte) return _terminer(); // numéro déjà vérifié
     await _executer(() async {
-      await session.demanderCode(_telephone.text);
-      if (mounted) setState(() => _etapeCode = true);
+      // Un numéro qui a déjà un PIN entre avec lui ; sinon le code SMS certifie d'abord le numéro.
+      if (await session.aUnPin(_telephone.text)) {
+        if (mounted) setState(() => _etape = _Etape.pin);
+      } else {
+        await _envoyerCode();
+      }
     });
   }
 
-  Future<void> _valider() async {
+  Future<void> _envoyerCode() async {
+    await context.read<Session>().demanderCode(_telephone.text);
+    if (mounted) {
+      _code.clear();
+      setState(() => _etape = _Etape.code);
+    }
+  }
+
+  /// Connexion de tous les jours : le PIN, sans SMS.
+  Future<void> _entrerAvecPin() async {
     await _executer(() async {
+      await context.read<Session>().connexionPin(_telephone.text, _pin.text);
+      await _apresConnexion();
+    });
+    if (mounted && !context.read<Session>().connecte) _pin.clear();
+  }
+
+  /// Code SMS juste : on demande de créer le PIN, puis on envoie les deux ensemble.
+  void _versCreationPin() {
+    _pin.clear();
+    _pin2.clear();
+    setState(() => _etape = _Etape.creer);
+  }
+
+  Future<void> _creerPin() async {
+    final langue = context.read<Session>().langue;
+    if (_pin.text != _pin2.text) {
+      annoncer(context, texte(langue, 'pins_differents'));
+      _pin2.clear();
+      return;
+    }
+    await _executer(() async {
+      await context.read<Session>().verifierCode(_telephone.text, _code.text.trim(), _pin.text);
+      await _apresConnexion();
+    });
+    // Code refusé (mauvais ou expiré) : retour à la saisie du code.
+    if (mounted && !context.read<Session>().connecte) setState(() => _etape = _Etape.code);
+  }
+
+  Future<void> _apresConnexion() async {
+    {
       final session = context.read<Session>();
-      await session.verifierCode(_telephone.text, _code.text.trim());
       // Ce numéro a déjà un compte complet (reconnexion, ou saisie par erreur du numéro d'une
       // collègue) : on ne touche pas à son profil, même si le formulaire a été rempli.
       if (session.profilComplet) return;
       if (_profilSaisi) return _terminer();
       // Profil encore incomplet : retour au formulaire pour le finir.
-      if (mounted) setState(() => _etapeCode = false);
-    });
+      if (mounted) setState(() => _etape = _Etape.formulaire);
+    }
   }
 
   Future<void> _terminer() async {
@@ -130,19 +176,39 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
     return Scaffold(
       body: Column(
         children: [
-          _etapeCode
-              ? EnTeteVert(
-                  icone: Ic.smsOutlined,
-                  titre: context.t('code_sms'),
-                  sousTitre: context.t('code_envoye', {'telephone': _telephone.text}),
-                )
-              : EnTeteVert(
+          switch (_etape) {
+            _Etape.code => EnTeteVert(
+                icone: Ic.smsOutlined,
+                titre: context.t('code_sms'),
+                sousTitre: context.t('code_envoye', {'telephone': _telephone.text}),
+              ),
+            _Etape.pin => EnTeteVert(
+                icone: Ic.lockClockOutlined,
+                titre: context.t('pin_titre'),
+                sousTitre: context.t('pin_sous', {'telephone': _telephone.text}),
+              ),
+            _Etape.creer => EnTeteVert(
+                icone: Ic.lockClockOutlined,
+                titre: context.t('creer_pin'),
+                sousTitre: context.t('creer_pin_sous'),
+              ),
+            _Etape.formulaire => EnTeteVert(
                   image: Image.asset('assets/logo.png', width: 96, height: 96, semanticLabel: 'Pata Leo'),
                   titre: context.t('bienvenue'),
                   sousTitre: context.t('slogan'),
                 ),
+          },
           Expanded(
-            child: SafeArea(top: false, bottom: false, child: _etapeCode ? _ecranCode(context) : _ecranFormulaire(context)),
+            child: SafeArea(
+              top: false,
+              bottom: false,
+              child: switch (_etape) {
+                _Etape.code => _ecranCode(context),
+                _Etape.pin => _ecranPin(context),
+                _Etape.creer => _ecranCreerPin(context),
+                _Etape.formulaire => _ecranFormulaire(context),
+              },
+            ),
           ),
           // Signature posée en bas de l'écran, hors du formulaire qui défile ; cachée quand le clavier est ouvert.
           if (MediaQuery.viewInsetsOf(context).bottom == 0)
@@ -304,18 +370,72 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 32, letterSpacing: 12, fontWeight: FontWeight.w700),
           onChanged: (v) {
-            if (v.length == 6 && !_occupe) _valider();
+            if (v.length == 6 && !_occupe) _versCreationPin();
           },
         ),
         const SizedBox(height: 12),
         FilledButton(
-          onPressed: _occupe ? null : _valider,
-          child: _occupe ? const _Roue() : Text(context.t('valider')),
+          onPressed: _occupe || _code.text.trim().length != 6 ? null : _versCreationPin,
+          child: Text(context.t('valider')),
         ),
         const SizedBox(height: 12),
         OutlinedButton(
           onPressed: _occupe ? null : () => _executer(() => context.read<Session>().demanderCode(_telephone.text)),
           child: Text(context.t('renvoyer_code')),
+        ),
+      ],
+    );
+  }
+
+  Widget _champPin(TextEditingController c, {bool autofocus = false, ValueChanged<String>? onChanged}) => TextField(
+        controller: c,
+        keyboardType: TextInputType.number,
+        obscureText: true,
+        maxLength: 4,
+        autofocus: autofocus,
+        textAlign: TextAlign.center,
+        decoration: const InputDecoration(hintText: '• • • •', counterText: ''),
+        style: const TextStyle(fontSize: 32, letterSpacing: 16, fontWeight: FontWeight.w700),
+        onChanged: onChanged,
+      );
+
+  /// Le PIN de tous les jours ; à 4 chiffres, on entre tout de suite.
+  Widget _ecranPin(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        _etiquette(context.t('ecrire_pin')),
+        _champPin(_pin, autofocus: true, onChanged: (v) {
+          if (v.length == 4 && !_occupe) _entrerAvecPin();
+        }),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: _occupe ? null : _entrerAvecPin,
+          child: _occupe ? const _Roue() : Text(context.t('continuer')),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: _occupe ? null : () => _executer(_envoyerCode),
+          child: Text(context.t('pin_oublie')),
+        ),
+      ],
+    );
+  }
+
+  Widget _ecranCreerPin(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        _etiquette(context.t('ecrire_pin')),
+        _champPin(_pin, autofocus: true),
+        _etiquette(context.t('confirmer_pin')),
+        _champPin(_pin2, onChanged: (v) {
+          if (v.length == 4 && _pin.text.length == 4 && !_occupe) _creerPin();
+        }),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: _occupe ? null : _creerPin,
+          child: _occupe ? const _Roue() : Text(context.t('valider')),
         ),
       ],
     );

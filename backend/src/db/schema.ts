@@ -52,9 +52,10 @@ export const role = pgEnum('role', ['vendeur', 'grossiste', 'comite', 'admin']);
 /**
  * Niveau d'un membre de l'équipe Pata (rôle « admin ») dans la page d'administration :
  * lecture : tout voir ; moderation : en plus suspendre et retirer des photos ;
- * total : en plus gérer marchés, catalogue, catégories, rôles et lire le journal.
+ * total : en plus gérer marchés, catalogue, catégories, rôles et lire le journal ;
+ * super : en plus tout effacer. Réservé à Mchango, il se donne seulement en ligne de commande (npm run nommer).
  */
-export const niveauAdmin = pgEnum('niveau_admin', ['lecture', 'moderation', 'total']);
+export const niveauAdmin = pgEnum('niveau_admin', ['lecture', 'moderation', 'total', 'super']);
 /** annonce : à un marché ou à tous ; avertissement : à une vendeuse, avant une suspension. */
 export const genreAnnonce = pgEnum('genre_annonce', ['annonce', 'avertissement']);
 /** Signalement envoyé depuis l'application : une photo ou un vendeur. */
@@ -113,6 +114,10 @@ export const vendeurs = pgTable(
     motifSuspension: text('motif_suspension'),
     // Seulement pour le rôle « admin » : ce que ce membre de l'équipe peut faire (null = lecture).
     niveauAdmin: niveauAdmin('niveau_admin'),
+    // Le code SMS certifie le numéro ; le PIN (haché) sert ensuite à se connecter. Voir auth/pin.service.ts.
+    pinHash: text('pin_hash'),
+    pinEssais: integer('pin_essais').notNull().default(0),
+    pinBloqueJusqua: timestamp('pin_bloque_jusqua', { withTimezone: true }),
     creeLe: creeLe(),
   },
   (t) => [

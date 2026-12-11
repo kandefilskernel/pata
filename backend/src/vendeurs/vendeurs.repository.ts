@@ -22,6 +22,11 @@ export class VendeursRepository {
     return vendeur;
   }
 
+  async trouverParTelephone(telephone: string): Promise<Vendeur | null> {
+    const [vendeur] = await this.db.select().from(vendeurs).where(eq(vendeurs.telephone, telephone));
+    return vendeur ?? null;
+  }
+
   async trouverParId(id: string): Promise<Vendeur | null> {
     const [vendeur] = await this.db.select().from(vendeurs).where(eq(vendeurs.id, id));
     return vendeur ?? null;

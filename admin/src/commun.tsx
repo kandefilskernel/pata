@@ -182,4 +182,5 @@ export const NIVEAUX: Record<string, string> = {
   lecture: 'Lecture seule',
   moderation: 'Modération',
   total: 'Total',
+  super: 'Super admin',
 };
