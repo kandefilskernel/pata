@@ -86,6 +86,10 @@ export const statutPaiement = pgEnum('statut_paiement', ['declare', 'valide', 'c
 export const typeCaisse = pgEnum('type_caisse', ['vente', 'achat', 'depense']);
 /** Échange de tours entre deux membres d'une likelemba : fait seulement si l'autre accepte. */
 export const statutEchange = pgEnum('statut_echange', ['en_attente', 'accepte', 'refuse', 'annule']);
+/** Ce que publie un commissionnaire (location) ou un vendeur de terrains (maison ou terrain à vendre). */
+export const typeBien = pgEnum('type_bien', ['location', 'vente_maison', 'vente_terrain']);
+/** disponible : visible du réseau ; loue, vendu : gardé dans « Mes annonces », plus montré aux autres. */
+export const statutBien = pgEnum('statut_bien', ['disponible', 'loue', 'vendu']);
 
 const creeLe = () => timestamp('cree_le', { withTimezone: true }).notNull().defaultNow();
 
@@ -697,6 +701,38 @@ export const operationsCaisse = pgTable(
  * Journal de l'administration : chaque changement fait depuis la page d'administration
  * (qui, quoi, sur quoi, quand). On n'y efface rien.
  */
+/**
+ * Maisons à louer, maisons et terrains à vendre, publiés dans le réseau Pata (étape 2 des métiers).
+ * Visibles de tous les comptes de la même ville tant qu'ils sont « disponibles ».
+ */
+export const biens = pgTable(
+  'biens',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    auteurId: uuid('auteur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    type: typeBien().notNull(),
+    // Celle de l'auteur au moment de publier : la recherche se fait dans sa ville.
+    ville: text().notNull(),
+    quartier: text().notNull(), // texte libre : la recherche ignore les majuscules
+    prix: integer().notNull(), // loyer par mois pour une location, prix de vente sinon
+    devise: devise().notNull().default('USD'),
+    chambres: integer(), // maisons seulement
+    garantieMois: integer('garantie_mois'), // location : mois de loyer d'avance demandés
+    commission: text(), // facultatif, affiché s'il est rempli : « 1 mois de loyer », « 50 $ »…
+    description: text(),
+    photo: text(),
+    statut: statutBien().notNull().default('disponible'),
+    creeLe: creeLe(),
+    misAJourLe: timestamp('mis_a_jour_le', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('biens_ville_statut_type_idx').on(t.ville, t.statut, t.type),
+    index('biens_auteur_idx').on(t.auteurId, t.creeLe),
+  ],
+);
+
 export const journalAdmin = pgTable(
   'journal_admin',
   {
@@ -804,6 +840,8 @@ export type Devise = (typeof devise.enumValues)[number];
 export type FrequenceLikelemba = (typeof frequenceLikelemba.enumValues)[number];
 export type Role = (typeof role.enumValues)[number];
 export type Metier = (typeof metier.enumValues)[number];
+export type Bien = typeof biens.$inferSelect;
+export type TypeBien = (typeof typeBien.enumValues)[number];
 export type Signalement = typeof signalements.$inferSelect;
 export type NiveauAdmin = (typeof niveauAdmin.enumValues)[number];
 export type EtatStock = (typeof etatStock.enumValues)[number];

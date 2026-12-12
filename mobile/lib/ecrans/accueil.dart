@@ -15,6 +15,7 @@ import '../widgets/elements.dart';
 import '../widgets/voix.dart';
 import 'caisse.dart';
 import 'carnet.dart';
+import 'biens.dart';
 import 'client_cherche.dart';
 import 'commandes.dart';
 import 'demandes_reseau.dart';
@@ -109,6 +110,13 @@ class _AccueilEcranState extends State<AccueilEcran> {
     // (commissionnaire, transporteur, artisan…) gardent le réseau, les messages, le carnet et la caisse.
     final vendeur = session.estVendeur;
     final tuiles = <Widget>[
+      _Tuile(
+        icone: Ic.maison,
+        couleur: Couleurs.bleu,
+        titre: context.t('maisons_terrains'),
+        sousTitre: context.t('maisons_terrains_intro'),
+        onTap: () => _ouvrir(const BiensEcran()),
+      ),
       if (vendeur) _Tuile(
         icone: Ic.campaignOutlined,
         couleur: Couleurs.orange,
@@ -196,6 +204,15 @@ class _AccueilEcranState extends State<AccueilEcran> {
                       icone: Ic.search,
                       texte: context.t('client_cherche'),
                       onTap: () => _ouvrir(const ClientChercheEcran()),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (session.metier == 'commissionnaire' || session.metier == 'terrains') ...[
+                    GrosBouton(
+                      couleur: Couleurs.vertFonce,
+                      icone: Ic.maison,
+                      texte: context.t('mes_annonces'),
+                      onTap: () => _ouvrir(const MesAnnoncesEcran()),
                     ),
                     const SizedBox(height: 16),
                   ],

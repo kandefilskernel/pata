@@ -6,6 +6,7 @@ import { DrizzleModule } from '@nestjs/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BiensModule } from './biens/biens.module.js';
 import { CarnetModule } from './carnet/carnet.module.js';
 import { CommandesModule } from './commandes/commandes.module.js';
 import { validateEnv, type Env } from './config/env.js';
@@ -50,6 +51,7 @@ import { VendeursModule } from './vendeurs/vendeurs.module.js';
     AuthModule,
     MarchesModule,
     VendeursModule,
+    BiensModule, // métiers, étape 2 : maisons à louer, maisons et terrains à vendre
     ProduitsModule,
     StocksModule,
     RechercheModule,
