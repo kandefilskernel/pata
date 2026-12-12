@@ -30,7 +30,11 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
   final _code = TextEditingController();
   final _pin = TextEditingController();
   final _pin2 = TextEditingController();
+  // Le curseur passe tout seul d'une case PIN à l'autre : rien à toucher entre les deux.
+  final _focusPin = FocusNode();
+  final _focusPin2 = FocusNode();
   List<Map<String, dynamic>> _marches = [];
+
   /// Pourquoi la liste des marchés est vide : null = chargée (ou en cours), sinon la clé du message.
   String? _problemeMarches;
   bool _chargementMarches = true;
@@ -44,6 +48,16 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
     final dernier = context.read<Session>().dernierTelephone;
     if (dernier != null) _telephone.text = dernier;
     _chargerMarches();
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_telephone, _nom, _categorie, _emplacement, _code, _pin, _pin2]) {
+      c.dispose();
+    }
+    _focusPin.dispose();
+    _focusPin2.dispose();
+    super.dispose();
   }
 
   /// La session est tombée : le profil est sur le serveur, on ne demande que le numéro.
@@ -107,7 +121,10 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
       await context.read<Session>().connexionPin(_telephone.text, _pin.text);
       await _apresConnexion();
     });
-    if (mounted && !context.read<Session>().connecte) _pin.clear();
+    if (mounted && !context.read<Session>().connecte) {
+      _pin.clear();
+      _focusPin.requestFocus();
+    }
   }
 
   /// Code SMS juste : on demande de créer le PIN, puis on envoie les deux ensemble.
@@ -121,7 +138,10 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
     final langue = context.read<Session>().langue;
     if (_pin.text != _pin2.text) {
       annoncer(context, texte(langue, 'pins_differents'));
+      // On recommence les deux cases, depuis la première.
+      _pin.clear();
       _pin2.clear();
+      _focusPin.requestFocus();
       return;
     }
     await _executer(() async {
@@ -146,13 +166,15 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
 
   Future<void> _terminer() async {
     final session = context.read<Session>();
-    await _executer(() => session.modifierProfil({
-          'nom': _nom.text.trim(),
-          'marcheId': _marcheId,
-          'categoriePrincipale': _categorie.text.trim(),
-          'emplacement': _emplacement.text.trim(),
-          'langue': session.langue,
-        }));
+    await _executer(
+      () => session.modifierProfil({
+        'nom': _nom.text.trim(),
+        'marcheId': _marcheId,
+        'categoriePrincipale': _categorie.text.trim(),
+        'emplacement': _emplacement.text.trim(),
+        'langue': session.langue,
+      }),
+    );
   }
 
   Future<void> _executer(Future<void> Function() action) async {
@@ -178,25 +200,25 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
         children: [
           switch (_etape) {
             _Etape.code => EnTeteVert(
-                icone: Ic.smsOutlined,
-                titre: context.t('code_sms'),
-                sousTitre: context.t('code_envoye', {'telephone': _telephone.text}),
-              ),
+              icone: Ic.smsOutlined,
+              titre: context.t('code_sms'),
+              sousTitre: context.t('code_envoye', {'telephone': _telephone.text}),
+            ),
             _Etape.pin => EnTeteVert(
-                icone: Ic.lockClockOutlined,
-                titre: context.t('pin_titre'),
-                sousTitre: context.t('pin_sous', {'telephone': _telephone.text}),
-              ),
+              icone: Ic.lockClockOutlined,
+              titre: context.t('pin_titre'),
+              sousTitre: context.t('pin_sous', {'telephone': _telephone.text}),
+            ),
             _Etape.creer => EnTeteVert(
-                icone: Ic.lockClockOutlined,
-                titre: context.t('creer_pin'),
-                sousTitre: context.t('creer_pin_sous'),
-              ),
+              icone: Ic.lockClockOutlined,
+              titre: context.t('creer_pin'),
+              sousTitre: context.t('creer_pin_sous'),
+            ),
             _Etape.formulaire => EnTeteVert(
-                  image: Image.asset('assets/logo.png', width: 96, height: 96, semanticLabel: 'Pata Leo'),
-                  titre: context.t('bienvenue'),
-                  sousTitre: context.t('slogan'),
-                ),
+              image: Image.asset('assets/logo.png', width: 96, height: 96, semanticLabel: 'Pata Leo'),
+              titre: context.t('bienvenue'),
+              sousTitre: context.t('slogan'),
+            ),
           },
           Expanded(
             child: SafeArea(
@@ -387,17 +409,23 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
     );
   }
 
-  Widget _champPin(TextEditingController c, {bool autofocus = false, ValueChanged<String>? onChanged}) => TextField(
-        controller: c,
-        keyboardType: TextInputType.number,
-        obscureText: true,
-        maxLength: 4,
-        autofocus: autofocus,
-        textAlign: TextAlign.center,
-        decoration: const InputDecoration(hintText: '• • • •', counterText: ''),
-        style: const TextStyle(fontSize: 32, letterSpacing: 16, fontWeight: FontWeight.w700),
-        onChanged: onChanged,
-      );
+  Widget _champPin(
+    TextEditingController c, {
+    FocusNode? focus,
+    bool autofocus = false,
+    ValueChanged<String>? onChanged,
+  }) => TextField(
+    controller: c,
+    focusNode: focus,
+    keyboardType: TextInputType.number,
+    obscureText: true,
+    maxLength: 4,
+    autofocus: autofocus,
+    textAlign: TextAlign.center,
+    decoration: const InputDecoration(hintText: '• • • •', counterText: ''),
+    style: const TextStyle(fontSize: 32, letterSpacing: 16, fontWeight: FontWeight.w700),
+    onChanged: onChanged,
+  );
 
   /// Le PIN de tous les jours ; à 4 chiffres, on entre tout de suite.
   Widget _ecranPin(BuildContext context) {
@@ -405,19 +433,21 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
       padding: const EdgeInsets.all(20),
       children: [
         _etiquette(context.t('ecrire_pin')),
-        _champPin(_pin, autofocus: true, onChanged: (v) {
-          if (v.length == 4 && !_occupe) _entrerAvecPin();
-        }),
+        _champPin(
+          _pin,
+          focus: _focusPin,
+          autofocus: true,
+          onChanged: (v) {
+            if (v.length == 4 && !_occupe) _entrerAvecPin();
+          },
+        ),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _occupe ? null : _entrerAvecPin,
           child: _occupe ? const _Roue() : Text(context.t('continuer')),
         ),
         const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: _occupe ? null : () => _executer(_envoyerCode),
-          child: Text(context.t('pin_oublie')),
-        ),
+        OutlinedButton(onPressed: _occupe ? null : () => _executer(_envoyerCode), child: Text(context.t('pin_oublie'))),
       ],
     );
   }
@@ -427,11 +457,22 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
       padding: const EdgeInsets.all(20),
       children: [
         _etiquette(context.t('ecrire_pin')),
-        _champPin(_pin, autofocus: true),
+        _champPin(
+          _pin,
+          focus: _focusPin,
+          autofocus: true,
+          onChanged: (v) {
+            if (v.length == 4) _focusPin2.requestFocus();
+          },
+        ),
         _etiquette(context.t('confirmer_pin')),
-        _champPin(_pin2, onChanged: (v) {
-          if (v.length == 4 && _pin.text.length == 4 && !_occupe) _creerPin();
-        }),
+        _champPin(
+          _pin2,
+          focus: _focusPin2,
+          onChanged: (v) {
+            if (v.length == 4 && _pin.text.length == 4 && !_occupe) _creerPin();
+          },
+        ),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _occupe ? null : _creerPin,
@@ -442,9 +483,9 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
   }
 
   Widget _etiquette(String texte) => Padding(
-        padding: const EdgeInsets.only(top: 18, bottom: 8),
-        child: Text(texte, style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
-      );
+    padding: const EdgeInsets.only(top: 18, bottom: 8),
+    child: Text(texte, style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
+  );
 }
 
 /// Les trois langues de la section 5.1.
