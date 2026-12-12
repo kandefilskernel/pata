@@ -23,6 +23,7 @@ import {
   vendeurs,
 } from '../db/schema.js';
 import { argent } from '../carnet/devise.js';
+import { estArticleEnPhoto } from '../demandes/article-en-photo.js';
 import { estOuvert } from '../vendeurs/heures.js';
 import { AlerteService } from './alerte.service.js';
 import {
@@ -256,14 +257,18 @@ export class DiffusionProcessor extends WorkerHost {
     const aPrevenir = new Set(nouvelles.map((n) => n.vendeurId));
     const cibles = destinataires.filter((v) => aPrevenir.has(v.id));
 
+    // Demande « photo seule » : on ne connaît pas le nom, la photo (dans Pata Leo) dit ce qu'on cherche.
+    const enPhoto = estArticleEnPhoto(produit.nom);
     await this.alertes.prevenir(
       cibles,
       {
-        titre: `${auteur.nom} cherche : ${produit.nom}`,
+        titre: enPhoto ? `${auteur.nom} cherche cet article (photo)` : `${auteur.nom} cherche : ${produit.nom}`,
         corps: `${auteur.emplacement ?? ''} · Répondez Oui ou Non`,
         donnees: { type: 'demande', demandeId: demande.id },
       },
-      `Pata Leo : ${auteur.nom} (${auteur.emplacement ?? 'votre marché'}) cherche ${produit.nom}. Si vous en avez, appelez le ${auteur.telephone}.`,
+      enPhoto
+        ? `Pata Leo : ${auteur.nom} (${auteur.emplacement ?? 'votre marché'}) cherche un article, photo dans Pata Leo. Si vous l'avez, appelez le ${auteur.telephone}.`
+        : `Pata Leo : ${auteur.nom} (${auteur.emplacement ?? 'votre marché'}) cherche ${produit.nom}. Si vous en avez, appelez le ${auteur.telephone}.`,
     );
     this.logger.log(`Demande ${demande.id} diffusée à ${cibles.length} vendeur(s)`);
   }
@@ -288,11 +293,11 @@ export class DiffusionProcessor extends WorkerHost {
     await this.alertes.prevenir(
       [auteur],
       {
-        titre: `${repondant.nom} a : ${produit.nom}`,
+        titre: estArticleEnPhoto(produit.nom) ? `${repondant.nom} a cet article` : `${repondant.nom} a : ${produit.nom}`,
         corps: `${repondant.emplacement ?? ''} · Touchez pour l’appeler`,
         donnees: { type: 'reponse', demandeId: demande.id },
       },
-      `Pata Leo : ${repondant.nom} (${repondant.emplacement ?? 'votre marché'}) a ${produit.nom}. Appelez le ${repondant.telephone}.`,
+      `Pata Leo : ${repondant.nom} (${repondant.emplacement ?? 'votre marché'}) a ${estArticleEnPhoto(produit.nom) ? 'l’article de votre photo' : produit.nom}. Appelez le ${repondant.telephone}.`,
     );
   }
 

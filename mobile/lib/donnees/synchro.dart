@@ -48,8 +48,12 @@ class Synchro extends ChangeNotifier {
 
   /// Vrai s'il reste des changements de stock (état ou photo) pas encore envoyés.
   Future<bool> stockEnAttente() async {
-    final lignes = await _db.query('file_envoi',
-        where: 'type IN (?, ?)', whereArgs: [TypeEnvoi.stock, TypeEnvoi.photoStock], limit: 1);
+    final lignes = await _db.query(
+      'file_envoi',
+      where: 'type IN (?, ?)',
+      whereArgs: [TypeEnvoi.stock, TypeEnvoi.photoStock],
+      limit: 1,
+    );
     return lignes.isNotEmpty;
   }
 
@@ -84,8 +88,11 @@ class Synchro extends ChangeNotifier {
         if (lignes.isEmpty) break;
         final ligne = lignes.first;
         try {
-          await _executer(ligne['type'] as String,
-              jsonDecode(ligne['donnees'] as String) as Map<String, dynamic>, ligne['octets'] as Uint8List?);
+          await _executer(
+            ligne['type'] as String,
+            jsonDecode(ligne['donnees'] as String) as Map<String, dynamic>,
+            ligne['octets'] as Uint8List?,
+          );
         } on HorsLigneException {
           break;
         } on ApiException catch (e) {
@@ -114,7 +121,7 @@ class Synchro extends ChangeNotifier {
       case TypeEnvoi.demande:
         await _api.post('/demandes', {
           'id': d['id'],
-          'produitId': d['produitId'],
+          if (d['produitId'] != null) 'produitId': d['produitId'], // sinon : demande « photo seule »
           'diffuseeAuReseau': true,
           'avecPhoto': d['avecPhoto'] == true,
         });
@@ -149,7 +156,10 @@ class Synchro extends ChangeNotifier {
         }
         await CoffreLikelemba.oublierDeclaration(d['id'] as String);
       case TypeEnvoi.confirmationLikelemba:
-        await _api.post('/likelembas/paiements/${d['paiementId']}/confirmation', {'recu': d['recu'], 'motif': ?d['motif']});
+        await _api.post('/likelembas/paiements/${d['paiementId']}/confirmation', {
+          'recu': d['recu'],
+          'motif': ?d['motif'],
+        });
     }
   }
 

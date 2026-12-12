@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -15,16 +16,18 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { InjectQueue } from '@nestjs/bullmq';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Queue } from 'bullmq';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../db/database.js';
-import { demandes, type Demande, type Vendeur } from '../db/schema.js';
+import { demandes, produits, type Demande, type Vendeur } from '../db/schema.js';
+import { ARTICLE_EN_PHOTO } from './article-en-photo.js';
 import { FichiersService, TAILLE_MAX_PHOTO } from '../fichiers/fichiers.service.js';
 import { FILE_DIFFUSION, MESSAGE, OPTIONS_TRAVAIL, type TravailDiffusion } from '../notifications/files.js';
 
 const creerSchema = z.object({
   id: z.uuid(), // créé par le téléphone : la demande peut être faite hors-ligne et renvoyée sans doublon
-  produitId: z.uuid(),
+  // Sans produit : demande « photo seule » (la photo est alors obligatoire, voir article-en-photo.ts).
+  produitId: z.uuid().optional(),
   diffuseeAuReseau: z.boolean(),
   // Une photo suit : on attend qu'elle arrive pour prévenir le réseau, afin que tous la voient.
   avecPhoto: z.boolean().optional(),
@@ -48,10 +51,15 @@ export class DemandesController {
       throw new ForbiddenException('Activez le réseau pour prévenir vos collègues');
     }
 
+    if (!body.produitId && !body.avecPhoto) {
+      throw new BadRequestException('Indiquez le produit ou prenez-le en photo');
+    }
+    const produitId = body.produitId ?? (await this.articleEnPhoto());
+
     try {
       await this.db
         .insert(demandes)
-        .values({ id: body.id, vendeurId: moi.id, produitId: body.produitId, diffuseeAuReseau: body.diffuseeAuReseau })
+        .values({ id: body.id, vendeurId: moi.id, produitId, diffuseeAuReseau: body.diffuseeAuReseau })
         .onConflictDoNothing({ target: demandes.id });
     } catch (error) {
       if (codeErreur(error) === '23503') throw new NotFoundException('Produit inconnu');
@@ -103,6 +111,16 @@ export class DemandesController {
     const diffusion = await this.diffusion.getJob(idDiffusion(id));
     if (diffusion && (await diffusion.isDelayed())) await diffusion.promote();
     return demandeDto(demande);
+  }
+
+  /** Le produit fixe des demandes « photo seule » : créé à la première demande. */
+  private async articleEnPhoto(): Promise<string> {
+    await this.db.insert(produits).values({ nom: ARTICLE_EN_PHOTO }).onConflictDoNothing();
+    const [produit] = await this.db
+      .select({ id: produits.id })
+      .from(produits)
+      .where(sql`lower(${produits.nom}) = lower(${ARTICLE_EN_PHOTO})`);
+    return produit.id;
   }
 
   private async trouver(moi: Vendeur, id: string): Promise<Demande> {

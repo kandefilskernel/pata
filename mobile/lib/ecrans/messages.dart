@@ -119,8 +119,8 @@ class _CarteMessage extends StatelessWidget {
           onTap: () => ouvrir(const DemandesReseauEcran()),
           child: _Ligne(
             photo: demande['photoArticle'] as String?,
-            titre: produitDemande?['nom'] as String? ?? '',
-            sousTitre: context.t('cherche', {'nom': auteur['nom'] ?? '', 'produit': produitDemande?['nom'] ?? ''}),
+            titre: context.nomProduit(produitDemande),
+            sousTitre: context.t('cherche', {'nom': auteur['nom'] ?? '', 'produit': context.nomProduit(produitDemande)}),
             suite: const Icone(Ic.chevronRight, color: Couleurs.gris),
           ),
         );
@@ -135,7 +135,7 @@ class _CarteMessage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(context.t('a_le_produit', {'nom': vendeur['nom'] ?? '', 'produit': produitDemande?['nom'] ?? ''}),
+              Text(context.t('a_le_produit', {'nom': vendeur['nom'] ?? '', 'produit': context.nomProduit(produitDemande)}),
                   style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
               Text(vendeur['emplacement'] as String? ?? '', style: const TextStyle(fontSize: 15, color: Couleurs.gris)),
               LigneReputation(vendeur),
@@ -340,7 +340,7 @@ class _CarteRecommandationState extends State<_CarteRecommandation> {
           Text(context.t('vous_envoie_client', {'nom': nom}),
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           if (produit != null)
-            Text(context.t('pour_produit', {'produit': produit['nom']}),
+            Text(context.t('pour_produit', {'produit': context.nomProduit(produit)}),
                 style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
           const SizedBox(height: 10),
           if (confirmee == null) ...[

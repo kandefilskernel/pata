@@ -17,6 +17,7 @@ import '../widgets/elements.dart';
 import '../widgets/voix.dart';
 import '../widgets/signaler.dart';
 import '../widgets/icones.dart';
+import 'messages.dart';
 
 /// Écran « Un client cherche… » : recherche voix ou texte, résultats, appel, WhatsApp,
 /// photo de l'article (Pata-modifications.md) et alerte au réseau.
@@ -39,6 +40,7 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
   bool _occupe = false;
   bool _ecoute = false;
   Uint8List? _photo;
+  bool _envoyee = false; // la demande est partie : on dit où voir les réponses
   /// Dernière demande envoyée au réseau : liée au dépannage quand on envoie le client.
   String? _demandeId;
 
@@ -74,7 +76,8 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
       if (mounted) {
         setState(() {
           _resultats = resultats;
-          _produit = produits.where((p) => (p['nom'] as String).toLowerCase() == q.toLowerCase()).firstOrNull ??
+          _produit =
+              produits.where((p) => (p['nom'] as String).toLowerCase() == q.toLowerCase()).firstOrNull ??
               produits.firstOrNull;
         });
       }
@@ -93,9 +96,11 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
       if (mounted) setState(() => _ecoute = false);
       return;
     }
-    final disponible = await _voix.initialize(onStatus: (statut) {
-      if (mounted && (statut == 'done' || statut == 'notListening')) setState(() => _ecoute = false);
-    });
+    final disponible = await _voix.initialize(
+      onStatus: (statut) {
+        if (mounted && (statut == 'done' || statut == 'notListening')) setState(() => _ecoute = false);
+      },
+    );
     if (!mounted) return;
     if (!disponible) {
       annoncer(context, texte(_langue, 'voix_indisponible'));
@@ -103,7 +108,13 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
     }
     setState(() => _ecoute = true);
     await _voix.listen(
-      listenOptions: SpeechListenOptions(localeId: switch (_langue) { 'sw' => 'sw', 'ln' => 'ln', _ => 'fr_FR' }),
+      listenOptions: SpeechListenOptions(
+        localeId: switch (_langue) {
+          'sw' => 'sw',
+          'ln' => 'ln',
+          _ => 'fr_FR',
+        },
+      ),
       onResult: (resultat) {
         if (!mounted) return;
         setState(() => _recherche.text = resultat.recognizedWords);
@@ -123,7 +134,8 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
   /// « Prévenir tout le réseau » : la demande passe par la file d'envoi et part même plus tard, hors-ligne.
   Future<void> _prevenir() async {
     final q = _recherche.text.trim();
-    if (q.length < 2) {
+    // Le nom suffit, la photo seule aussi : une vendeuse qui ne sait pas écrire montre l'article du client.
+    if (q.length < 2 && _photo == null) {
       annoncer(context, texte(_langue, 'chercher_dabord'));
       return;
     }
@@ -133,19 +145,31 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
     setState(() => _occupe = true);
     try {
       // Produit encore inconnu du catalogue commun : on l'y ajoute.
-      _produit ??= await api.post('/produits', {'nom': q, 'categorie': session.profil?['categoriePrincipale']})
-          as Map<String, dynamic>;
+      if (q.length >= 2) {
+        _produit ??= await api.post('/produits', {
+          'nom': q,
+          'categorie': session.profil?['categoriePrincipale'],
+        }) as Map<String, dynamic>;
+      }
       final demandeId = const Uuid().v4();
       _demandeId = demandeId;
       // « avecPhoto » : le serveur attend la photo pour prévenir le réseau, que tous la voient.
-      await synchro.ajouter(
-          TypeEnvoi.demande, {'id': demandeId, 'produitId': _produit!['id'], 'avecPhoto': _photo != null});
+      await synchro.ajouter(TypeEnvoi.demande, {
+        'id': demandeId,
+        'produitId': _produit?['id'],
+        'avecPhoto': _photo != null,
+      });
       if (_photo != null) {
         await synchro.ajouter(TypeEnvoi.photoDemande, {'demandeId': demandeId}, octets: _photo);
       }
       final horsLigne = (await Connectivity().checkConnectivity()).contains(ConnectivityResult.none);
       if (mounted) annoncer(context, texte(_langue, horsLigne ? 'demande_en_attente' : 'reseau_prevenu'));
-      if (mounted) setState(() => _photo = null);
+      if (mounted) {
+        setState(() {
+          _photo = null;
+          _envoyee = true;
+        });
+      }
     } on HorsLigneException {
       if (mounted) annoncer(context, texte(_langue, 'hors_ligne'));
     } on ApiException catch (e) {
@@ -206,21 +230,38 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 children: [
-                  if (_occupe) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
+                  if (_occupe)
+                    const Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
                   if (_message != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       child: Text(_message!, style: const TextStyle(fontSize: 17, color: Couleurs.gris)),
                     ),
-                  if (resultats != null && !_occupe) ...[
-                    Text(
-                      switch (resultats.length) {
-                        0 => context.t('aucun_vendeur'),
-                        1 => context.t('un_vendeur_a'),
-                        _ => context.t('vendeurs_ont', {'n': resultats.length}),
-                      },
-                      style: const TextStyle(fontSize: 16, color: Couleurs.gris),
+                  if (_envoyee)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Carte(
+                        couleur: Couleurs.vertClair,
+                        bordure: Couleurs.vert,
+                        onTap: () =>
+                            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MessagesEcran())),
+                        child: LigneCarte(
+                          icone: Ic.checkCircle,
+                          couleur: Couleurs.vert,
+                          titre: context.t('reseau_cherche'),
+                          sousTitre: context.t('reseau_cherche_suite'),
+                        ),
+                      ),
                     ),
+                  if (resultats != null && !_occupe) ...[
+                    Text(switch (resultats.length) {
+                      0 => context.t('aucun_vendeur'),
+                      1 => context.t('un_vendeur_a'),
+                      _ => context.t('vendeurs_ont', {'n': resultats.length}),
+                    }, style: const TextStyle(fontSize: 16, color: Couleurs.gris)),
                     const SizedBox(height: 12),
                     for (final r in resultats) ...[
                       _CarteResultat(r, demandeId: _demandeId),
@@ -236,10 +277,10 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
                 children: [
                   _BlocPhoto(photo: _photo, onPrendre: _prendrePhoto),
                   const SizedBox(height: 12),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(58)),
+                  GrosBoutonAction(
+                    icone: Ic.campaignOutlined,
+                    texte: context.t('prevenir_reseau'),
                     onPressed: _occupe ? null : _prevenir,
-                    child: Text(context.t('prevenir_reseau'), style: const TextStyle(fontSize: 19)),
                   ),
                 ],
               ),
@@ -271,8 +312,10 @@ class _CarteResultat extends StatelessWidget {
                 const SizedBox(width: 12),
               ],
               Expanded(
-                child: Text(vendeur['nom'] as String? ?? '',
-                    style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
+                child: Text(
+                  vendeur['nom'] as String? ?? '',
+                  style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+                ),
               ),
               PastilleEtat(EtatStock.depuis(resultat['etat'] as String)),
             ],
@@ -290,7 +333,10 @@ class _CarteResultat extends StatelessWidget {
           const SizedBox(height: 12),
           BoutonsContact.pour(vendeur),
           BoutonEnvoyerClient(collegue: vendeur, demandeId: demandeId),
-          Align(alignment: Alignment.centerRight, child: BoutonSignaler(CibleSignalement.vendeur(vendeur['id'] as String))),
+          Align(
+            alignment: Alignment.centerRight,
+            child: BoutonSignaler(CibleSignalement.vendeur(vendeur['id'] as String)),
+          ),
         ],
       ),
     );

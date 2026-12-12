@@ -127,7 +127,7 @@ class _CarteDemande extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(produit['nom'] as String,
+                    Text(context.nomProduit(produit),
                         style: TextStyle(fontSize: active ? 22 : 19, fontWeight: FontWeight.w700)),
                     Text('${auteur['nom'] ?? ''} · ${auteur['emplacement'] ?? ''} · $quand',
                         style: const TextStyle(fontSize: 15, color: Couleurs.gris)),

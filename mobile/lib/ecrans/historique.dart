@@ -121,7 +121,7 @@ class _CarteDepannage extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             [
-              if (produit != null) produit['nom'],
+              if (produit != null) context.nomProduit(produit),
               context.t(switch (confirmee) {
                 null => 'en_attente_confirmation',
                 true => 'confirme',

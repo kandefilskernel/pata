@@ -76,7 +76,7 @@ const Map<String, Map<String, String>> _textes = {
     'aucun_vendeur': 'Personne n’a ce produit pour le moment.',
     'appeler': 'Appeler',
     'whatsapp': 'WhatsApp',
-    'prevenir_reseau': 'Prévenir tout le réseau',
+    'prevenir_reseau': 'Chercher dans tout le réseau',
     'photo_article': 'Photo de l’article',
     'facultatif': 'Facultatif',
     'prendre': 'Prendre',
@@ -85,18 +85,21 @@ const Map<String, Map<String, String>> _textes = {
     'demande_en_attente': 'Pas de connexion : la demande partira dès le retour du réseau.',
     'hors_ligne_recherche': 'Pas de connexion : la recherche reviendra avec le réseau.',
     'activer_reseau': 'Activez le réseau pour voir les stocks de vos collègues.',
-    'chercher_dabord': 'Cherchez d’abord le produit.',
+    'chercher_dabord': 'Écrivez le produit, ou prenez-le en photo.',
     'peu_fiable': 'Pas mis à jour depuis hier',
     'vendeurs_proches': 'Vendeurs proches',
     'aucun_proche': 'Aucun collègue n’a encore activé le réseau.',
     'toutes_categories': 'Tous',
     'autres_articles': 'Autres articles',
     'aide_accueil': 'Touchez une grande image pour l’ouvrir : stock, client qui cherche, caisse, carnet. En haut, votre profil et le réseau.',
+    'reseau_cherche': 'Le réseau cherche pour vous',
+    'article_en_photo': 'Article en photo',
+    'reseau_cherche_suite': 'Quand un collègue a l’article, vous êtes prévenu. Touchez ici pour voir les réponses.',
     'aide_mon_stock': 'Touchez un produit pour dire : j’en ai, peu, ou fini. Le bouton en bas ajoute un produit.',
     'aide_mon_reseau': 'Ici, vos collègues du marché. Le vert veut dire de confiance. Touchez appeler ou WhatsApp pour leur parler.',
     'aide_caisse': 'Notez ce que vous vendez, achetez et dépensez aujourd’hui. Vous voyez ce que vous avez gagné.',
     'aide_carnet': 'Notez qui vous doit de l’argent, et à qui vous en devez. Touchez le plus pour ajouter.',
-    'aide_client_cherche': 'Un client cherche un produit ? Écrivez ou dites son nom. Vous voyez qui l’a. Sinon, prévenez tout le réseau.',
+    'aide_client_cherche': 'Un client cherche un produit ? Écrivez ou dites son nom, ou prenez-le en photo. Puis touchez le bouton vert : tout le réseau cherche, et vous êtes prévenu quand un collègue l’a.',
     'aide_demandes_reseau': 'Des collègues cherchent un produit. Touchez le vert si vous l’avez, le rouge si vous ne l’avez pas.',
     'aide_historique': 'Voici les clients que vous avez envoyés chez des collègues, et ceux qu’ils vous ont envoyés.',
     'aide_profil': 'Ici, vos informations. Vous pouvez changer votre langue et votre photo d’étal.',
@@ -597,4 +600,11 @@ extension TextesContexte on BuildContext {
   /// Même texte, pour un gestionnaire d'évènement (onPressed, onTap…) plutôt qu'un build.
   String tHorsBuild(String cle, [Map<String, Object> variables = const {}]) =>
       texte(read<Session>().langue, cle, variables);
+
+  /// Nom d'un produit à l'écran. La demande « photo seule » du serveur (produit « Article en photo »)
+  /// se dit dans la langue de la vendeuse.
+  String nomProduit(Map<String, dynamic>? produit) {
+    final nom = produit?['nom'] as String? ?? '';
+    return nom.toLowerCase() == 'article en photo' ? t('article_en_photo') : nom;
+  }
 }
