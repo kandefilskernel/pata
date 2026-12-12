@@ -20,6 +20,7 @@ class MonReseauEcran extends StatefulWidget {
 
 class _MonReseauEcranState extends State<MonReseauEcran> {
   late Future<(Map<String, dynamic>, List<Map<String, dynamic>>)> _donnees = _charger();
+  String? _categorie; // null = tous
 
   Future<(Map<String, dynamic>, List<Map<String, dynamic>>)> _charger() async {
     final api = context.read<ApiClient>();
@@ -67,6 +68,14 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
               if (donnees == null) return const Center(child: CircularProgressIndicator());
               final (stats, proches) = donnees;
               final primes = stats['primesARecevoir'] as num? ?? 0;
+              final categories = <String>{
+                for (final v in proches)
+                  if (((v['categoriePrincipale'] as String?) ?? '').trim().isNotEmpty) (v['categoriePrincipale'] as String).trim(),
+              }.toList()..sort();
+              final categorieActive = categories.contains(_categorie) ? _categorie : null;
+              final affiches = categorieActive == null
+                  ? proches
+                  : proches.where((v) => (v['categoriePrincipale'] as String?)?.trim() == categorieActive).toList();
 
               return ListView(
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
@@ -102,8 +111,33 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
                   if (!reseauActif)
                     Text(context.t('activer_reseau'), style: const TextStyle(fontSize: 17))
                   else if (proches.isEmpty)
-                    Text(context.t('aucun_proche'), style: const TextStyle(fontSize: 17)),
-                  for (final v in proches) ...[
+                    Text(context.t('aucun_proche'), style: const TextStyle(fontSize: 17))
+                  else ...[
+                    if (categories.length > 1)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ChoiceChip(
+                              label: Text(context.t('toutes_categories'), style: const TextStyle(fontSize: 17)),
+                              selected: categorieActive == null,
+                              onSelected: (_) => setState(() => _categorie = null),
+                            ),
+                            for (final c in categories)
+                              ChoiceChip(
+                                label: Text(c, style: const TextStyle(fontSize: 17)),
+                                selected: categorieActive == c,
+                                onSelected: (_) => setState(() => _categorie = c),
+                              ),
+                          ],
+                        ),
+                      ),
+                    if (affiches.isEmpty)
+                      Text(context.t('aucun_dans_categorie'), style: const TextStyle(fontSize: 17)),
+                  ],
+                  for (final v in affiches) ...[
                     Carte(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,6 +157,7 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
                             ],
                           ),
                           LigneReputation(v),
+                          _LignePresence(v),
                           const SizedBox(height: 10),
                           BoutonsContact.pour(v),
                           Align(
@@ -151,6 +186,46 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Un point vert + des mots : qui est vraiment là cette semaine, et qui aide les autres.
+class _LignePresence extends StatelessWidget {
+  const _LignePresence(this.vendeur);
+  final Map<String, dynamic> vendeur;
+
+  @override
+  Widget build(BuildContext context) {
+    final actif = vendeur['actif'] == true;
+    final depannages = vendeur['depannagesDonnes'] as int? ?? 0;
+    if (!actif && depannages == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Wrap(
+        spacing: 14,
+        runSpacing: 2,
+        children: [
+          if (actif)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration: const BoxDecoration(color: Couleurs.vert, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 6),
+                Text(context.t('actif_recemment'), style: const TextStyle(fontSize: 15, color: Couleurs.vert)),
+              ],
+            ),
+          if (depannages > 0)
+            Text(
+              context.t('aide_les_autres', {'n': depannages}),
+              style: const TextStyle(fontSize: 15, color: Couleurs.gris),
+            ),
+        ],
       ),
     );
   }

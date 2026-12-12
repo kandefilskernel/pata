@@ -12,7 +12,7 @@ import {
   type JetonPush,
   type ModifierProfil,
 } from './vendeurs.dto.js';
-import { VendeursRepository } from './vendeurs.repository.js';
+import { JOURS_ACTIF, VendeursRepository } from './vendeurs.repository.js';
 
 @Controller()
 export class VendeursController {
@@ -51,7 +51,25 @@ export class VendeursController {
   async proches(@CurrentUser() moi: Vendeur) {
     if (!moi.reseauActif) return []; // réciprocité : il faut partager pour voir
     const proches = await this.vendeurs.proches(moi);
-    const reputations = await this.reputation.de(proches.map((v) => v.id));
-    return proches.map((v) => collegueDto(v, reputations.get(v.id)));
+    const ids = proches.map((v) => v.id);
+    const [reputations, activites, depannages] = await Promise.all([
+      this.reputation.de(ids),
+      this.vendeurs.derniereActivite(ids),
+      this.reputation.depannagesDonnes(ids),
+    ]);
+    const limite = Date.now() - JOURS_ACTIF * 24 * 3600 * 1000;
+    return proches
+      .map((v) => ({
+        ...collegueDto(v, reputations.get(v.id)),
+        actif: (activites.get(v.id)?.getTime() ?? 0) >= limite,
+        depannagesDonnes: depannages.get(v.id) ?? 0,
+      }))
+      .sort(
+        (a, b) =>
+          Number(b.vendeurFiable) - Number(a.vendeurFiable) ||
+          Number(b.actif) - Number(a.actif) ||
+          b.depannagesDonnes - a.depannagesDonnes ||
+          Number(b.ouvert) - Number(a.ouvert),
+      ); // à égalité, l'ordre par emplacement du serveur est gardé (tri stable)
   }
 }

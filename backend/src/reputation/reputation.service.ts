@@ -41,6 +41,19 @@ export class ReputationService {
     return resultat;
   }
 
+  /** Dépannages donnés (confirmés) par chaque vendeur : « il aide les autres ». */
+  async depannagesDonnes(ids: string[]): Promise<Map<string, number>> {
+    const resultat = new Map<string, number>();
+    if (ids.length === 0) return resultat;
+    const lignes = await this.db
+      .select({ id: recommandations.vendeurSourceId, nombre: count() })
+      .from(recommandations)
+      .where(and(eq(recommandations.confirmee, true), inArray(recommandations.vendeurSourceId, ids)))
+      .groupBy(recommandations.vendeurSourceId);
+    for (const l of lignes) resultat.set(l.id, l.nombre);
+    return resultat;
+  }
+
   /** L'écran « Mon réseau » : badge, dépannages donnés et reçus, primes à recevoir. */
   async statistiques(vendeurId: string) {
     const reputation = (await this.de([vendeurId])).get(vendeurId) ?? {
