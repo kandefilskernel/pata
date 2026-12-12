@@ -19,6 +19,7 @@ import 'biens.dart';
 import 'client_cherche.dart';
 import 'commandes.dart';
 import 'demandes_reseau.dart';
+import 'likelemba.dart' show TontineEcran;
 import 'messages.dart';
 import 'mon_reseau.dart';
 import 'mon_stock.dart';
@@ -216,6 +217,14 @@ class _AccueilEcranState extends State<AccueilEcran> {
                     ),
                     const SizedBox(height: 16),
                   ],
+                  // La tontine fait partie du cœur de l'app : un grand bouton pour tous les métiers.
+                  GrosBouton(
+                    couleur: Couleurs.vertFonce,
+                    icone: Ic.groupsOutlined,
+                    texte: context.t('tontine'),
+                    onTap: () => _ouvrir(const TontineEcran()),
+                  ),
+                  const SizedBox(height: 16),
                   GrosBouton(
                     couleur: Couleurs.bleu,
                     icone: Ic.shareOutlined,

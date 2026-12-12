@@ -17,6 +17,22 @@ import 'paiement_likelemba.dart';
 import 'remise_pot.dart';
 import '../widgets/icones.dart';
 
+/// La tontine en plein écran, ouverte depuis l'accueil (elle est aussi un onglet du carnet).
+class TontineEcran extends StatelessWidget {
+  const TontineEcran({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(context.t('tontine')),
+        actions: const [EcouterEcran('aide_tontine')],
+      ),
+      body: const SafeArea(child: OngletLikelemba()),
+    );
+  }
+}
+
 /// La likelemba (tontine) du marché : qui a cotisé, à qui c'est le tour.
 /// Pata ne détient jamais l'argent (espèces ou Mobile Money, directement au receveur) :
 /// il garde les preuves, la double validation et l'historique de chacun.

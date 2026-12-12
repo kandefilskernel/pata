@@ -2,7 +2,7 @@
 /// (le kiswahili de Lubumbashi diffère du kiswahili standard). Une clé absente s'affiche en français.
 const Map<String, String> textesSw = {
   'bienvenue': 'Karibu Pata Leo',
-  'slogan': 'Uza zaidi, usipoteze mteja hata mmoja.',
+  'slogan': 'Pamoja, tunasonga mbele.',
   'telephone': 'Namba ya simu',
   'votre_nom': 'Jina lako',
   'ex_nom': 'Mfano: Mama Julie',
@@ -353,6 +353,8 @@ const Map<String, String> textesSw = {
   'credit_message': 'Wateja wanapaswa kukulipa leo',
   'credit_message_sous': 'Gusa kuwakumbusha',
   'onglet_likelemba': 'Likelemba',
+  'tontine': 'Likelemba yangu',
+  'aide_tontine': 'Likelemba yako : nani amechangia, na zamu ya nani. Gusa kitufe cha ongeza kuanzisha moja, au gusa likelemba kulipa.',
   'likelemba_intro': 'Pata Leo haishiki pesa zako kamwe: zinaenda moja kwa moja kwa mtu, kwa mkono au kwa Mobile Money. Pata Leo inahifadhi ushahidi na kuandika nani amechanga.',
   'nouvelle_likelemba': '+ Likelemba mpya',
   'aucune_likelemba': 'Hakuna likelemba bado.',

@@ -12,7 +12,7 @@ import 'textes_sw.dart';
 const Map<String, Map<String, String>> _textes = {
   'fr': {
     'bienvenue': 'Bienvenue sur Pata Leo',
-    'slogan': 'Vendez plus, ne perdez aucun client.',
+    'slogan': 'Ensemble, on avance.',
     'telephone': 'Numéro de téléphone',
     'votre_nom': 'Votre nom',
     'ex_nom': 'Ex. Mama Julie',
@@ -367,6 +367,8 @@ const Map<String, Map<String, String>> _textes = {
     'credit_message_sous': 'Touchez pour les relancer',
     // Tontine
     'onglet_likelemba': 'Tontine',
+    'tontine': 'Ma tontine',
+    'aide_tontine': 'Votre tontine : qui a cotisé, et à qui c’est le tour. Touchez le plus pour en créer une, ou touchez une tontine pour payer.',
     'likelemba_intro': 'Pata Leo ne garde jamais votre argent : il va directement à la personne, en espèces ou par Mobile Money. Pata Leo garde les preuves et note qui a cotisé.',
     'nouvelle_likelemba': '+ Nouvelle tontine',
     'aucune_likelemba': 'Aucune tontine pour l’instant.',

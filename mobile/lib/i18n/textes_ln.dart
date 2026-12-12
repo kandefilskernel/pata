@@ -2,7 +2,7 @@
 /// Une clé absente s'affiche en français.
 const Map<String, String> textesLn = {
   'bienvenue': 'Boyei malamu na Pata Leo',
-  'slogan': 'Teká mingi, kobungisa mosombi moko te.',
+  'slogan': 'Elongo, tokokende liboso.',
   'telephone': 'Nimero ya telefone',
   'votre_nom': 'Nkombo na yo',
   'ex_nom': 'Ndakisa: Mama Julie',
@@ -353,6 +353,8 @@ const Map<String, String> textesLn = {
   'credit_message': 'Basombi basengeli kofuta yo lelo',
   'credit_message_sous': 'Simba mpo na kokundolisa bango',
   'onglet_likelemba': 'Likelemba',
+  'tontine': 'Likelemba na ngai',
+  'aide_tontine': 'Likelemba na yo : nani akoteli, mpe nani akozwa sika oyo. Fina plus mpo na kobuka moko, to fina likelemba mpo na kofuta.',
   'likelemba_intro': 'Pata Leo esimbaka mbongo na yo ata mokolo moko te: ekendaka mbala moko epai ya moto, na maboko to na Mobile Money. Pata Leo ebombaka bilembeteli mpe ekomaka nani atiki.',
   'nouvelle_likelemba': '+ Likelemba ya sika',
   'aucune_likelemba': 'Likelemba moko te naino.',
