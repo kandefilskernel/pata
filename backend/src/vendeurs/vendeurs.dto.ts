@@ -1,13 +1,16 @@
 import { z } from 'zod';
-import type { Vendeur } from '../db/schema.js';
+import { metier, type Vendeur } from '../db/schema.js';
 import { estOuvert, FORMAT_HEURES } from './heures.js';
+import { METIERS_SERVICES, profilComplet } from './metiers.js';
 
 const texteCourt = (max: number) => z.string().trim().min(1).max(max);
 
 export const modifierProfilSchema = z
   .object({
     nom: texteCourt(80),
+    metier: z.enum(metier.enumValues),
     marcheId: z.uuid(),
+    ville: texteCourt(60),
     categoriePrincipale: texteCourt(60),
     emplacement: texteCourt(80),
     langue: z.enum(['fr', 'sw', 'ln']),
@@ -16,6 +19,10 @@ export const modifierProfilSchema = z
   })
   .partial();
 export type ModifierProfil = z.infer<typeof modifierProfilSchema>;
+
+/** Annuaire du réseau : un métier autre que vendeur. */
+export const servicesSchema = z.object({ metier: z.enum(METIERS_SERVICES) });
+export type Services = z.infer<typeof servicesSchema>;
 
 export const jetonPushSchema = z.object({ jeton: z.string().min(10).max(4096).nullable() });
 export type JetonPush = z.infer<typeof jetonPushSchema>;
@@ -26,7 +33,9 @@ export function profilDto(v: Vendeur) {
     id: v.id,
     telephone: v.telephone,
     nom: v.nom,
+    metier: v.metier,
     marcheId: v.marcheId,
+    ville: v.ville,
     categoriePrincipale: v.categoriePrincipale,
     emplacement: v.emplacement,
     photoEtal: v.photoEtal,
@@ -34,7 +43,7 @@ export function profilDto(v: Vendeur) {
     reseauActif: v.reseauActif,
     heuresOuverture: v.heuresOuverture,
     role: v.role,
-    profilComplet: Boolean(v.nom && v.marcheId && v.categoriePrincipale && v.emplacement),
+    profilComplet: profilComplet(v),
   };
 }
 
@@ -50,6 +59,7 @@ export function collegueDto(v: Vendeur, reputation?: Reputation) {
     id: v.id,
     nom: v.nom,
     telephone: v.telephone,
+    metier: v.metier,
     categoriePrincipale: v.categoriePrincipale,
     emplacement: v.emplacement,
     photoEtal: v.photoEtal,

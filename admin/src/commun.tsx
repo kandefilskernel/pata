@@ -178,6 +178,14 @@ export const ROLES: Record<string, string> = {
   comite: 'Comité de marché',
   admin: 'Équipe Pata Leo',
 };
+/** Ce que fait la personne, choisi à l'inscription (« Je suis… »). */
+export const METIERS: Record<string, string> = {
+  vendeur: 'Vendeur au marché',
+  commissionnaire: 'Commissionnaire (location)',
+  terrains: 'Terrains et maisons à vendre',
+  transporteur: 'Transporteur',
+  artisan: 'Artisan',
+};
 export const NIVEAUX: Record<string, string> = {
   lecture: 'Lecture seule',
   moderation: 'Modération',

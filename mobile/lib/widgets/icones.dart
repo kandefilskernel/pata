@@ -62,6 +62,12 @@ abstract final class Ic {
   static const Ico directionsWalk = PapIcons.strokeRoundedUserArrowLeftRight;
   static const Ico campaignOutlined = PapIcons.strokeRoundedMegaphone01;
 
+  // Les autres métiers du réseau (« Je suis… ») : maison à louer, terrain, moto, outils.
+  static const Ico maison = PapIcons.strokeRoundedHouse01;
+  static const Ico terrain = PapIcons.strokeRoundedRealEstate01;
+  static const Ico moto = PapIcons.strokeRoundedMotorbike01;
+  static const Ico outils = PapIcons.strokeRoundedTools;
+
   // Argent
   static const Ico payments = PapIcons.strokeRoundedMoney03;
   static const Ico paymentsOutlined = PapIcons.strokeRoundedMoney03;

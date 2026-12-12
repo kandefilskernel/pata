@@ -8,11 +8,14 @@ import '../theme.dart';
 import '../widgets/categories.dart';
 import '../widgets/elements.dart';
 import '../widgets/icones.dart';
+import '../widgets/metiers.dart';
+import '../widgets/voix.dart';
 
 /// Écran « Inscription » de la maquette : langue, téléphone, nom, marché, ce que je vends, emplacement.
 /// D'abord le numéro, vérifié par code SMS (section 11) : un compte qui existe arrive directement à
-/// l'accueil. Un nouveau numéro revient ensuite ici pour nom, marché, ce que je vends, emplacement.
-enum _Etape { formulaire, pin, code, creer }
+/// l'accueil. Un nouveau numéro choisit ensuite son métier (« Je suis… »), puis revient ici pour
+/// nom, marché (ou ville et quartiers), ce qu'il vend (ou son moyen de transport, sa spécialité), emplacement.
+enum _Etape { formulaire, pin, code, creer, metier }
 
 class InscriptionEcran extends StatefulWidget {
   const InscriptionEcran({super.key});
@@ -41,12 +44,17 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
   String? _marcheId;
   _Etape _etape = _Etape.formulaire;
   bool _occupe = false;
+  Metier _metier = Metier.vendeur;
+  /// Pour les métiers sans marché : la ville, prise parmi celles des marchés.
+  String? _ville;
 
   @override
   void initState() {
     super.initState();
     final dernier = context.read<Session>().dernierTelephone;
     if (dernier != null) _telephone.text = dernier;
+    // Déjà connecté mais profil pas fini (l'application a été fermée) : on reprend à « Je suis… ».
+    if (context.read<Session>().connecte) _versChoixMetier();
     _chargerMarches();
   }
 
@@ -65,9 +73,29 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
 
   bool get _profilSaisi =>
       _nom.text.trim().isNotEmpty &&
-      _marcheId != null &&
-      _categorie.text.trim().isNotEmpty &&
+      (_metier.auMarche ? _marcheId != null : _ville != null) &&
+      (_metier.auMarche || _metier.aSpecialite ? _categorie.text.trim().isNotEmpty : true) &&
       _emplacement.text.trim().isNotEmpty;
+
+  /// Les villes où Pata a des marchés : un commissionnaire, un transporteur… choisit la sienne.
+  List<String> get _villes => {for (final m in _marches) (m['ville'] as String).trim()}.toList()..sort();
+
+  /// « Je suis… » : le métier déjà enregistré (ou vendeur) est proposé d'avance.
+  void _versChoixMetier() {
+    final profil = context.read<Session>().profil;
+    _metier = Metier.de(profil?['metier'] as String?);
+    _ville ??= profil?['ville'] as String?;
+    if (mounted) setState(() => _etape = _Etape.metier);
+  }
+
+  void _choisirMetier(Metier metier) {
+    setState(() {
+      // Le champ « catégorie » ne veut pas dire la même chose d'un métier à l'autre.
+      if (metier != _metier) _categorie.clear();
+      _metier = metier;
+      _etape = _Etape.formulaire;
+    });
+  }
 
   /// Sans marché, le menu « Choisir mon marché » reste grisé : on dit pourquoi et on propose de réessayer.
   Future<void> _chargerMarches() async {
@@ -159,8 +187,8 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
       // collègue) : on ne touche pas à son profil, même si le formulaire a été rempli.
       if (session.profilComplet) return;
       if (_profilSaisi) return _terminer();
-      // Profil encore incomplet : retour au formulaire pour le finir.
-      if (mounted) setState(() => _etape = _Etape.formulaire);
+      // Profil encore incomplet : d'abord « Je suis… », puis le formulaire pour le finir.
+      _versChoixMetier();
     }
   }
 
@@ -169,8 +197,9 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
     await _executer(
       () => session.modifierProfil({
         'nom': _nom.text.trim(),
-        'marcheId': _marcheId,
-        'categoriePrincipale': _categorie.text.trim(),
+        'metier': _metier.cle,
+        if (_metier.auMarche) 'marcheId': _marcheId else 'ville': _ville,
+        if (_metier.auMarche || _metier.aSpecialite) 'categoriePrincipale': _categorie.text.trim(),
         'emplacement': _emplacement.text.trim(),
         'langue': session.langue,
       }),
@@ -214,6 +243,11 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
               titre: context.t('creer_pin'),
               sousTitre: context.t('creer_pin_sous'),
             ),
+            _Etape.metier => EnTeteVert(
+              icone: Ic.peopleOutline,
+              titre: context.t('je_suis'),
+              sousTitre: context.t('je_suis_sous'),
+            ),
             _Etape.formulaire => EnTeteVert(
               image: Image.asset('assets/logo.png', width: 96, height: 96, semanticLabel: 'Pata Leo'),
               titre: context.t('bienvenue'),
@@ -228,6 +262,7 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
                 _Etape.code => _ecranCode(context),
                 _Etape.pin => _ecranPin(context),
                 _Etape.creer => _ecranCreerPin(context),
+                _Etape.metier => _ecranMetier(context),
                 _Etape.formulaire => _ecranFormulaire(context),
               },
             ),
@@ -303,8 +338,31 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
   }
 
   /// Nom, marché, ce que je vends, emplacement : seulement à l'inscription, pas à la reconnexion.
+  /// « Je suis… » : un grand dessin par métier, avec son mot et la voix.
+  Widget _ecranMetier(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(context.t('je_suis_question'), style: const TextStyle(fontSize: 20))),
+            BoutonEcouter(context.t('aide_je_suis'), taille: 36),
+          ],
+        ),
+        const SizedBox(height: 14),
+        for (final m in Metier.tous) ...[
+          CarteMetier(metier: m, choisi: m == _metier, onTap: () => _choisirMetier(m)),
+          const SizedBox(height: 12),
+        ],
+      ],
+    );
+  }
+
   List<Widget> _champsProfil(BuildContext context, String? Function(String?) requis) {
+    final villes = _villes;
     return [
+      // Le métier choisi, à toucher pour en changer.
+      CarteMetier(metier: _metier, choisi: true, onTap: _versChoixMetier),
       _etiquette(context.t('votre_nom')),
       TextFormField(
         controller: _nom,
@@ -313,8 +371,24 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
         style: const TextStyle(fontSize: 20),
         validator: requis,
       ),
-      _etiquette(context.t('marche')),
-      DropdownButtonFormField<String>(
+      if (!_metier.auMarche) ...[
+        _etiquette(context.t('ville')),
+        DropdownButtonFormField<String>(
+          initialValue: villes.contains(_ville) ? _ville : null,
+          isExpanded: true,
+          hint: Text(
+            context.t(_chargementMarches ? 'marches_chargement' : 'choisir_ville'),
+            style: const TextStyle(fontSize: 18),
+          ),
+          items: [
+            for (final v in villes) DropdownMenuItem(value: v, child: Text(v, style: const TextStyle(fontSize: 18))),
+          ],
+          onChanged: (v) => setState(() => _ville = v),
+          validator: requis,
+        ),
+      ],
+      if (_metier.auMarche) _etiquette(context.t('marche')),
+      if (_metier.auMarche) DropdownButtonFormField<String>(
         initialValue: _marcheId,
         isExpanded: true,
         hint: Text(
@@ -360,20 +434,25 @@ class _InscriptionEcranState extends State<InscriptionEcran> {
           ),
         ),
       ],
-      _etiquette(context.t('ce_que_je_vends')),
-      TextFormField(
-        controller: _categorie,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(hintText: context.t('ex_vends')),
-        style: const TextStyle(fontSize: 20),
-        validator: requis,
-      ),
-      SuggestionsCategories(champ: _categorie),
-      _etiquette(context.t('emplacement')),
+      if (_metier.auMarche || _metier.aSpecialite) ...[
+        _etiquette(_metier.libelleSpecialite(context)),
+        TextFormField(
+          controller: _categorie,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(hintText: _metier.exempleSpecialite(context)),
+          style: const TextStyle(fontSize: 20),
+          validator: requis,
+        ),
+        if (_metier.auMarche)
+          SuggestionsCategories(champ: _categorie)
+        else
+          SuggestionsTexte(champ: _categorie, suggestions: _metier.suggestions),
+      ],
+      _etiquette(_metier.libelleEmplacement(context)),
       TextFormField(
         controller: _emplacement,
         textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(hintText: context.t('ex_emplacement')),
+        decoration: InputDecoration(hintText: _metier.exempleEmplacement(context)),
         style: const TextStyle(fontSize: 20),
         validator: requis,
       ),

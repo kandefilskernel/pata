@@ -7,9 +7,11 @@ import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
 import '../widgets/signaler.dart';
+import 'annuaire.dart';
 import 'historique.dart';
 import '../widgets/icone_categorie.dart';
 import '../widgets/icones.dart';
+import '../widgets/metiers.dart';
 import '../widgets/voix.dart';
 
 /// Écran « Mon réseau » de la maquette : badge de confiance, dépannages, vendeurs proches, primes à recevoir.
@@ -23,6 +25,9 @@ class MonReseauEcran extends StatefulWidget {
 class _MonReseauEcranState extends State<MonReseauEcran> {
   late Future<(Map<String, dynamic>, List<Map<String, dynamic>>)> _donnees = _charger();
   String? _categorie; // null = tous
+
+  void _ouvrirAnnuaire(Metier metier) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AnnuaireEcran(metier: metier)));
 
   Future<(Map<String, dynamic>, List<Map<String, dynamic>>)> _charger() async {
     final api = context.read<ApiClient>();
@@ -40,7 +45,10 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
 
   @override
   Widget build(BuildContext context) {
-    final reseauActif = context.watch<Session>().reseauActif;
+    final session = context.watch<Session>();
+    final reseauActif = session.reseauActif;
+    // Commissionnaires, transporteurs, artisans… : pas de stock ni de dépannages, mais l'annuaire.
+    final vendeur = session.estVendeur;
 
     return Scaffold(
       appBar: AppBar(title: Text(context.t('mon_reseau')), actions: const [EcouterEcran('aide_mon_reseau')]),
@@ -85,115 +93,143 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
                 children: [
                   _CarteBadge(stats),
                   const SizedBox(height: 14),
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _Compteur(
-                            valeur: stats['depannagesDonnes'] as int? ?? 0,
-                            libelle: context.t('depannages_donnes'),
-                            couleur: Couleurs.vert,
-                            onTap: _historique,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _Compteur(
-                            valeur: stats['depannagesRecus'] as int? ?? 0,
-                            libelle: context.t('depannages_recus'),
-                            couleur: Couleurs.bleu,
-                            onTap: _historique,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  TitreSection(context.t('vendeurs_proches'), icone: Ic.storefrontOutlined),
-                  if (!reseauActif)
-                    Text(context.t('activer_reseau'), style: const TextStyle(fontSize: 17))
-                  else if (proches.isEmpty)
-                    Text(context.t('aucun_proche'), style: const TextStyle(fontSize: 17))
-                  else ...[
-                    if (categories.length > 1)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            PuceCategorie(
-                              nom: context.t('toutes_categories'),
-                              icone: Ic.storefrontOutlined,
-                              choisie: categorieActive == null,
-                              onTap: () => setState(() => _categorie = null),
-                            ),
-                            for (final c in categories)
-                              PuceCategorie(
-                                nom: c,
-                                icone: iconeCategorie(c),
-                                choisie: categorieActive == c,
-                                onTap: () => setState(() => _categorie = c),
-                              ),
-                          ],
-                        ),
-                      ),
-                    if (affiches.isEmpty) Text(context.t('aucun_dans_categorie'), style: const TextStyle(fontSize: 17)),
-                  ],
-                  for (final v in affiches) ...[
-                    Carte(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  if (!vendeur) _AutresMetiers(ouvrir: _ouvrirAnnuaire),
+                  if (vendeur)
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  v['nom'] as String? ?? '',
-                                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                              Text(
-                                '${v['categoriePrincipale'] ?? ''} · ${v['emplacement'] ?? ''}',
-                                style: const TextStyle(fontSize: 15, color: Couleurs.gris),
-                              ),
-                            ],
+                          Expanded(
+                            child: _Compteur(
+                              valeur: stats['depannagesDonnes'] as int? ?? 0,
+                              libelle: context.t('depannages_donnes'),
+                              couleur: Couleurs.vert,
+                              onTap: _historique,
+                            ),
                           ),
-                          LigneReputation(v),
-                          _LignePresence(v),
-                          const SizedBox(height: 10),
-                          BoutonsContact.pour(v),
-                          Row(
-                            children: [
-                              BoutonEcouter(_resumeParle(context, v), taille: 44),
-                              const Spacer(),
-                              BoutonSignaler(CibleSignalement.vendeur(v['id'] as String)),
-                            ],
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _Compteur(
+                              valeur: stats['depannagesRecus'] as int? ?? 0,
+                              libelle: context.t('depannages_recus'),
+                              couleur: Couleurs.bleu,
+                              onTap: _historique,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                  ],
-                  const SizedBox(height: 8),
-                  Carte(
-                    couleur: Couleurs.orangeClair,
-                    bordure: Couleurs.orange,
-                    onTap: _historique,
-                    child: LigneCarte(
-                      icone: Ic.savingsOutlined,
-                      couleur: Couleurs.orange,
-                      titre: context.t('a_recevoir', {'montant': primes}),
-                      sousTitre: context.t('primes_redirection'),
+                  if (vendeur) ...[
+                    const SizedBox(height: 18),
+                    TitreSection(context.t('vendeurs_proches'), icone: Ic.storefrontOutlined),
+                    if (!reseauActif)
+                      Text(context.t('activer_reseau'), style: const TextStyle(fontSize: 17))
+                    else if (proches.isEmpty)
+                      Text(context.t('aucun_proche'), style: const TextStyle(fontSize: 17))
+                    else ...[
+                      if (categories.length > 1)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              PuceCategorie(
+                                nom: context.t('toutes_categories'),
+                                icone: Ic.storefrontOutlined,
+                                choisie: categorieActive == null,
+                                onTap: () => setState(() => _categorie = null),
+                              ),
+                              for (final c in categories)
+                                PuceCategorie(
+                                  nom: c,
+                                  icone: iconeCategorie(c),
+                                  choisie: categorieActive == c,
+                                  onTap: () => setState(() => _categorie = c),
+                                ),
+                            ],
+                          ),
+                        ),
+                      if (affiches.isEmpty)
+                        Text(context.t('aucun_dans_categorie'), style: const TextStyle(fontSize: 17)),
+                    ],
+                    for (final v in affiches) ...[
+                      Carte(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    v['nom'] as String? ?? '',
+                                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                                Text(
+                                  '${v['categoriePrincipale'] ?? ''} · ${v['emplacement'] ?? ''}',
+                                  style: const TextStyle(fontSize: 15, color: Couleurs.gris),
+                                ),
+                              ],
+                            ),
+                            LigneReputation(v),
+                            _LignePresence(v),
+                            const SizedBox(height: 10),
+                            BoutonsContact.pour(v),
+                            Row(
+                              children: [
+                                BoutonEcouter(_resumeParle(context, v), taille: 44),
+                                const Spacer(),
+                                BoutonSignaler(CibleSignalement.vendeur(v['id'] as String)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    const SizedBox(height: 8),
+                    _AutresMetiers(ouvrir: _ouvrirAnnuaire),
+                    const SizedBox(height: 8),
+                    Carte(
+                      couleur: Couleurs.orangeClair,
+                      bordure: Couleurs.orange,
+                      onTap: _historique,
+                      child: LigneCarte(
+                        icone: Ic.savingsOutlined,
+                        couleur: Couleurs.orange,
+                        titre: context.t('a_recevoir', {'montant': primes}),
+                        sousTitre: context.t('primes_redirection'),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               );
             },
           ),
         ),
       ),
+    );
+  }
+}
+
+/// « Autres métiers du réseau » : une grande carte par métier, qui ouvre son annuaire.
+class _AutresMetiers extends StatelessWidget {
+  const _AutresMetiers({required this.ouvrir});
+  final ValueChanged<Metier> ouvrir;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 10),
+        TitreSection(context.t('autres_metiers'), icone: Ic.peopleOutline),
+        for (final m in Metier.services) ...[
+          CarteMetier(metier: m, onTap: () => ouvrir(m)),
+          const SizedBox(height: 10),
+        ],
+      ],
     );
   }
 }

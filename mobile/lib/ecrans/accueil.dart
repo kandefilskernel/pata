@@ -105,8 +105,11 @@ class _AccueilEcranState extends State<AccueilEcran> {
     final session = context.watch<Session>();
     final enAttente = context.watch<Synchro>().enAttente;
 
+    // Stock, demandes et commandes groupées : pour les vendeurs du marché. Les autres métiers
+    // (commissionnaire, transporteur, artisan…) gardent le réseau, les messages, le carnet et la caisse.
+    final vendeur = session.estVendeur;
     final tuiles = <Widget>[
-      _Tuile(
+      if (vendeur) _Tuile(
         icone: Ic.campaignOutlined,
         couleur: Couleurs.orange,
         titre: context.t('demandes_reseau'),
@@ -147,7 +150,7 @@ class _AccueilEcranState extends State<AccueilEcran> {
                 }),
           onTap: () => _ouvrir(const CaisseEcran()),
         ),
-        _Tuile(
+        if (vendeur) _Tuile(
           icone: Ic.localShippingOutlined,
           couleur: Couleurs.bleu,
           titre: context.t(session.estGrossiste ? 'commandes_recues' : 'commandes'),
@@ -172,34 +175,37 @@ class _AccueilEcranState extends State<AccueilEcran> {
               reseauActif: session.reseauActif,
               changerReseau: session.changerReseau,
               ouvrirProfil: () => _ouvrir(const ProfilEcran()),
+              partageStock: vendeur,
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  GrosBouton(
-                    couleur: Couleurs.marque,
-                    icone: Ic.inventory2Outlined,
-                    texte: context.t('mon_stock'),
-                    onTap: () => _ouvrir(const MonStockEcran()),
-                  ),
-                  const SizedBox(height: 16),
-                  GrosBouton(
-                    couleur: Couleurs.orange,
-                    couleurTexte: Couleurs.texte,
-                    icone: Ic.search,
-                    texte: context.t('client_cherche'),
-                    onTap: () => _ouvrir(const ClientChercheEcran()),
-                  ),
-                  const SizedBox(height: 16),
+                  if (vendeur) ...[
+                    GrosBouton(
+                      couleur: Couleurs.marque,
+                      icone: Ic.inventory2Outlined,
+                      texte: context.t('mon_stock'),
+                      onTap: () => _ouvrir(const MonStockEcran()),
+                    ),
+                    const SizedBox(height: 16),
+                    GrosBouton(
+                      couleur: Couleurs.orange,
+                      couleurTexte: Couleurs.texte,
+                      icone: Ic.search,
+                      texte: context.t('client_cherche'),
+                      onTap: () => _ouvrir(const ClientChercheEcran()),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   GrosBouton(
                     couleur: Couleurs.bleu,
                     icone: Ic.shareOutlined,
                     texte: context.t('mon_reseau'),
                     onTap: () => _ouvrir(const MonReseauEcran()),
                   ),
-                  if (_redirigesAujourdhui != null) ...[
+                  if (vendeur && _redirigesAujourdhui != null) ...[
                     const SizedBox(height: 16),
                     _ResumeDuJour(nombre: _redirigesAujourdhui!),
                   ],
@@ -244,12 +250,16 @@ class _EnTete extends StatelessWidget {
     required this.reseauActif,
     required this.changerReseau,
     required this.ouvrirProfil,
+    required this.partageStock,
   });
 
   final String nom;
   final bool reseauActif;
   final ValueChanged<bool> changerReseau;
   final VoidCallback ouvrirProfil;
+
+  /// L'interrupteur « partager mon stock » : seulement pour les vendeurs du marché.
+  final bool partageStock;
 
   @override
   Widget build(BuildContext context) {
@@ -303,8 +313,10 @@ class _EnTete extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              _CarteReseau(actif: reseauActif, onChange: changerReseau),
+              if (partageStock) ...[
+                const SizedBox(height: 16),
+                _CarteReseau(actif: reseauActif, onChange: changerReseau),
+              ],
             ],
           ),
         ),

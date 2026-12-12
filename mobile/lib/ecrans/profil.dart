@@ -8,6 +8,7 @@ import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/categories.dart';
+import '../widgets/metiers.dart';
 import '../widgets/elements.dart';
 import '../widgets/voix.dart';
 import 'inscription.dart';
@@ -87,6 +88,7 @@ class _ProfilEcranState extends State<ProfilEcran> {
   Widget build(BuildContext context) {
     final session = context.watch<Session>();
     final photo = session.profil?['photoEtal'] as String?;
+    final metier = Metier.de(session.metier);
 
     return Scaffold(
       appBar: AppBar(title: Text(context.t('profil_titre')), actions: const [EcouterEcran('aide_profil')]),
@@ -121,9 +123,15 @@ class _ProfilEcranState extends State<ProfilEcran> {
               ),
             ),
             _champ(context.t('votre_nom'), _nom),
-            _champ(context.t('ce_que_je_vends'), _categorie),
-            SuggestionsCategories(champ: _categorie),
-            _champ(context.t('emplacement'), _emplacement),
+            // Les mots suivent le métier : « Ce que je vends » ou « Mon moyen de transport », étal ou quartiers.
+            if (metier.auMarche || metier.aSpecialite) ...[
+              _champ(metier.libelleSpecialite(context), _categorie),
+              if (metier.auMarche)
+                SuggestionsCategories(champ: _categorie)
+              else
+                SuggestionsTexte(champ: _categorie, suggestions: metier.suggestions),
+            ],
+            _champ(metier.libelleEmplacement(context), _emplacement),
             Padding(
               padding: const EdgeInsets.only(top: 18, bottom: 8),
               child: Text(context.t('heures'), style: const TextStyle(fontSize: 16, color: Couleurs.gris)),

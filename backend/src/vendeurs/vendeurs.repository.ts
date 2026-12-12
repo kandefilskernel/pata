@@ -1,13 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, eq, inArray, isNotNull, lte, max, ne } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, lte, max, ne, sql } from 'drizzle-orm';
 import type { Database } from '../db/database.js';
-import { stocks, vendeurs, type Vendeur } from '../db/schema.js';
+import { marches, stocks, vendeurs, type Metier, type Vendeur } from '../db/schema.js';
 
 export type ChangementsProfil = Partial<
   Pick<
     Vendeur,
-    'nom' | 'marcheId' | 'categoriePrincipale' | 'emplacement' | 'photoEtal' | 'langue' | 'reseauActif' | 'heuresOuverture'
+    'nom' | 'metier' | 'marcheId' | 'ville' | 'categoriePrincipale' | 'emplacement' | 'photoEtal' | 'langue' | 'reseauActif' | 'heuresOuverture'
   >
 >;
 
@@ -73,7 +73,38 @@ export class VendeursRepository {
       .where(
         and(
           eq(vendeurs.marcheId, moi.marcheId),
-          eq(vendeurs.reseauActif, true), eq(vendeurs.suspendu, false),
+          eq(vendeurs.metier, 'vendeur'),
+          eq(vendeurs.reseauActif, true),
+          eq(vendeurs.suspendu, false),
+          ne(vendeurs.id, moi.id),
+          isNotNull(vendeurs.nom),
+        ),
+      )
+      .orderBy(asc(vendeurs.emplacement))
+      .limit(100);
+  }
+
+  /** La ville de quelqu'un : celle de son marché pour un vendeur, celle qu'il a donnée pour les autres métiers. */
+  async villeDe(moi: Vendeur): Promise<string | null> {
+    if (moi.ville?.trim()) return moi.ville.trim();
+    if (!moi.marcheId) return null;
+    const [marche] = await this.db.select({ ville: marches.ville }).from(marches).where(eq(marches.id, moi.marcheId));
+    return marche?.ville ?? null;
+  }
+
+  /**
+   * Annuaire du réseau : commissionnaires, transporteurs, artisans… de la même ville, triés par quartier.
+   * Ils s'inscrivent pour être trouvés : pas besoin d'activer le partage de stock pour y être.
+   */
+  services(moi: Vendeur, metier: Metier, ville: string): Promise<Vendeur[]> {
+    return this.db
+      .select()
+      .from(vendeurs)
+      .where(
+        and(
+          eq(vendeurs.metier, metier),
+          sql`lower(trim(${vendeurs.ville})) = lower(${ville.trim()})`,
+          eq(vendeurs.suspendu, false),
           ne(vendeurs.id, moi.id),
           isNotNull(vendeurs.nom),
         ),

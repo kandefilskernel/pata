@@ -1,0 +1,165 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5bd87629-c0d3-457a-99c8-7ea41727745d",
+  "prevIds": [
+    "ec821adb-4415-48bc-9ee6-d465c5563be3"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "metier"
+      ],
+      "writes": [
+        "s|enum|public.metier",
+        "n|enum|public.metier",
+        "e|enum|public.metier",
+        "n|type|public.metier"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "vendeurs",
+        "metier"
+      ],
+      "writes": [
+        "s|col|public.vendeurs.metier",
+        "n|col|public.vendeurs.metier",
+        "e|col|public.vendeurs.metier"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|enum|public.metier"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "vendeurs",
+        "ville"
+      ],
+      "writes": [
+        "s|col|public.vendeurs.ville",
+        "n|col|public.vendeurs.ville",
+        "e|col|public.vendeurs.ville"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vendeurs",
+        "vendeurs_metier_ville_idx"
+      ],
+      "writes": [
+        "s|idx|public.vendeurs_metier_ville_idx",
+        "n|idx|public.vendeurs_metier_ville_idx",
+        "e|idx|public.vendeurs_metier_ville_idx",
+        "n|rel|public.vendeurs_metier_ville_idx"
+      ],
+      "reads": [
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.vendeurs.metier",
+        "n|col|public.vendeurs.ville"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "metier",
+        "values": [
+          "vendeur",
+          "commissionnaire",
+          "terrains",
+          "transporteur",
+          "artisan"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vendeurs",
+        "name": "metier",
+        "type": "metier",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'vendeur'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vendeurs",
+        "name": "ville",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vendeurs",
+        "name": "vendeurs_metier_ville_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "metier",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "ville",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

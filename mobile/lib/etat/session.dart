@@ -52,6 +52,10 @@ class Session extends ChangeNotifier {
   /// vendeur, grossiste, comite ou admin (section 4) ; le grossiste voit les commandes qui lui sont adressées.
   String get role => (profil?['role'] as String?) ?? 'vendeur';
   bool get estGrossiste => role == 'grossiste';
+  /// vendeur, commissionnaire, terrains, transporteur ou artisan (« Je suis… » à l'inscription).
+  String get metier => (profil?['metier'] as String?) ?? 'vendeur';
+  /// Le stock, les demandes et les commandes groupées sont pour les vendeurs du marché.
+  bool get estVendeur => metier == 'vendeur';
 
   /// Au démarrage : jeton et profil du téléphone, sans attendre le réseau.
   Future<void> charger() async {

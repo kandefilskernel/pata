@@ -50,6 +50,12 @@ export const langue = pgEnum('langue', ['fr', 'sw', 'ln']);
  */
 export const role = pgEnum('role', ['vendeur', 'grossiste', 'comite', 'admin']);
 /**
+ * Ce que fait la personne, choisi à l'inscription (« Je suis… ») ; le rôle, lui, dit ce qu'elle a le droit de faire.
+ * vendeur : au marché ; commissionnaire : maisons à louer ; terrains : parcelles et maisons à vendre ;
+ * transporteur : taxi-moto, pousse-pousse, porteur, camionnette ; artisan : couturier, cordonnier, réparateur…
+ */
+export const metier = pgEnum('metier', ['vendeur', 'commissionnaire', 'terrains', 'transporteur', 'artisan']);
+/**
  * Niveau d'un membre de l'équipe Pata (rôle « admin ») dans la page d'administration :
  * lecture : tout voir ; moderation : en plus suspendre et retirer des photos ;
  * total : en plus gérer marchés, catalogue, catégories, rôles et lire le journal ;
@@ -107,6 +113,9 @@ export const vendeurs = pgTable(
     // Jeton Firebase du téléphone, pour le push (architecture, section 2).
     jetonPush: text('jeton_push'),
     role: role().notNull().default('vendeur'),
+    metier: metier().notNull().default('vendeur'),
+    // Sans marché (commissionnaire, transporteur, artisan…) : la ville où on le trouve. Un vendeur a celle de son marché.
+    ville: text(),
     // Section 11 : suspension en cas de fraude. Un compte suspendu ne peut plus se connecter.
     suspendu: boolean().notNull().default(false),
     // Suspension temporaire : levée d'elle-même à cette date (null = jusqu'à nouvel ordre).
@@ -123,6 +132,7 @@ export const vendeurs = pgTable(
   (t) => [
     index('vendeurs_marche_reseau_idx').on(t.marcheId, t.reseauActif),
     index('vendeurs_role_idx').on(t.role),
+    index('vendeurs_metier_ville_idx').on(t.metier, t.ville),
   ],
 );
 
@@ -793,6 +803,7 @@ export type PaiementLikelemba = typeof paiementsLikelemba.$inferSelect;
 export type Devise = (typeof devise.enumValues)[number];
 export type FrequenceLikelemba = (typeof frequenceLikelemba.enumValues)[number];
 export type Role = (typeof role.enumValues)[number];
+export type Metier = (typeof metier.enumValues)[number];
 export type Signalement = typeof signalements.$inferSelect;
 export type NiveauAdmin = (typeof niveauAdmin.enumValues)[number];
 export type EtatStock = (typeof etatStock.enumValues)[number];

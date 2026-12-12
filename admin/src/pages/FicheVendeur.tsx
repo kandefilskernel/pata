@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { api, urlPhoto, type FicheVendeur as Fiche, type NiveauAdmin, type NoteInterne, type Role } from '../api';
 
 const NIVEAUX_TONTINE = { nouveau: 'Nouveau', bronze: 'Bronze', argent: 'Argent', or: 'Or' } as const;
-import { Etat, Modale, NIVEAUX, Pastille, ROLES, date, dateHeure, nombre, useAction, useDonnees, useSession } from '../commun';
+import { Etat, METIERS, Modale, NIVEAUX, Pastille, ROLES, date, dateHeure, nombre, useAction, useDonnees, useSession } from '../commun';
 
 const ETATS: Record<string, string> = { j_en_ai: 'J’en ai', peu: 'Peu', fini: 'Fini' };
 
@@ -36,9 +36,11 @@ export function FicheVendeur({ id, fermer, apresChangement }: { id: string; ferm
             <dl>
               <dt>Téléphone</dt>
               <dd>{v.telephone}</dd>
-              <dt>Marché</dt>
-              <dd>{v.marche ?? '—'}</dd>
-              <dt>Vend surtout</dt>
+              <dt>Métier</dt>
+              <dd>{METIERS[v.metier]}</dd>
+              <dt>{v.metier === 'vendeur' ? 'Marché' : 'Ville'}</dt>
+              <dd>{(v.metier === 'vendeur' ? v.marche : v.ville) ?? '—'}</dd>
+              <dt>{v.metier === 'vendeur' ? 'Vend surtout' : 'Spécialité'}</dt>
               <dd>{v.categoriePrincipale ?? '—'}</dd>
               <dt>Emplacement</dt>
               <dd>{v.emplacement ?? '—'}</dd>

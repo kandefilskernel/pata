@@ -82,6 +82,7 @@ export const urlPhoto = (chemin: string) => BASE + chemin;
 
 export type Permission = 'tableau' | 'voir' | 'moderer' | 'gerer' | 'effacer';
 export type Role = 'vendeur' | 'grossiste' | 'comite' | 'admin';
+export type Metier = 'vendeur' | 'commissionnaire' | 'terrains' | 'transporteur' | 'artisan';
 export type NiveauAdmin = 'lecture' | 'moderation' | 'total' | 'super';
 
 export interface Moi {
@@ -116,6 +117,9 @@ export interface VendeurLigne {
   marche: string | null;
   marcheId: string | null;
   categoriePrincipale: string | null;
+  metier: Metier;
+  /** Ville donnée par les métiers sans marché (commissionnaire, transporteur…). */
+  ville: string | null;
   role: Role;
   niveauAdmin: NiveauAdmin | null;
   suspendu: boolean;

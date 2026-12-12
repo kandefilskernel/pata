@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, Put, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Vendeur } from '../db/schema.js';
@@ -9,8 +9,10 @@ import {
   jetonPushSchema,
   modifierProfilSchema,
   profilDto,
+  servicesSchema,
   type JetonPush,
   type ModifierProfil,
+  type Services,
 } from './vendeurs.dto.js';
 import { JOURS_ACTIF, VendeursRepository } from './vendeurs.repository.js';
 
@@ -45,6 +47,18 @@ export class VendeursController {
   @HttpCode(204)
   async jetonPush(@CurrentUser() moi: Vendeur, @Body({ schema: jetonPushSchema }) body: JetonPush) {
     await this.vendeurs.mettreAJour(moi.id, { jetonPush: body.jeton });
+  }
+
+  /** Annuaire de « Mon réseau » : commissionnaires, vendeurs de terrains, transporteurs, artisans de ma ville. */
+  @Get('services')
+  async services(@CurrentUser() moi: Vendeur, @Query({ schema: servicesSchema }) query: Services) {
+    const ville = await this.vendeurs.villeDe(moi);
+    if (!ville) return [];
+    const personnes = await this.vendeurs.services(moi, query.metier, ville);
+    const reputations = await this.reputation.de(personnes.map((p) => p.id));
+    return personnes
+      .map((p) => collegueDto(p, reputations.get(p.id)))
+      .sort((a, b) => Number(b.vendeurFiable) - Number(a.vendeurFiable)); // à égalité, l'ordre par quartier est gardé
   }
 
   @Get('vendeurs/proches')

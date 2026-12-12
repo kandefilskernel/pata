@@ -1,6 +1,6 @@
 import { api, type Page, type VendeurLigne } from '../api';
 import { ChoixMarche } from '../ChoixMarche';
-import { Etat, Pagination, Pastille, ROLES, Recherche, date, nombre, useAction, useDonnees, useFiltres, useSession } from '../commun';
+import { Etat, METIERS, Pagination, Pastille, ROLES, Recherche, date, nombre, useAction, useDonnees, useFiltres, useSession } from '../commun';
 
 /** Vendeurs : recherche page par page, filtres, suspension (section 11) ; la fiche s'ouvre au clic. */
 export function Vendeurs() {
@@ -10,6 +10,7 @@ export function Vendeurs() {
     q: '',
     marcheId: '',
     role: '',
+    metier: '',
     suspendu: '',
     aExaminer: false,
     etat: '',
@@ -37,6 +38,17 @@ export function Vendeurs() {
           <select value={filtres.role} onChange={(e) => changer({ role: e.target.value })}>
             <option value="">Tous</option>
             {Object.entries(ROLES).map(([valeur, libelle]) => (
+              <option key={valeur} value={valeur}>
+                {libelle}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Métier
+          <select value={filtres.metier} onChange={(e) => changer({ metier: e.target.value })}>
+            <option value="">Tous</option>
+            {Object.entries(METIERS).map(([valeur, libelle]) => (
               <option key={valeur} value={valeur}>
                 {libelle}
               </option>
@@ -92,7 +104,8 @@ export function Vendeurs() {
         <thead>
           <tr>
             <th>Vendeur</th>
-            <th>Marché</th>
+            <th>Marché ou ville</th>
+            <th>Métier</th>
             <th>Rôle</th>
             <th className="nombre">Note</th>
             <th className="nombre">Notes 1–2</th>
@@ -104,7 +117,7 @@ export function Vendeurs() {
         <tbody>
           {donnees?.elements.length === 0 && (
             <tr>
-              <td colSpan={8} className="discret">Aucun vendeur trouvé.</td>
+              <td colSpan={9} className="discret">Aucun vendeur trouvé.</td>
             </tr>
           )}
           {donnees?.elements.map((v) => (
@@ -124,7 +137,8 @@ export function Vendeurs() {
                   </div>
                 </div>
               </td>
-              <td>{v.marche ?? '—'}</td>
+              <td>{v.marche ?? v.ville ?? '—'}</td>
+              <td>{METIERS[v.metier]}</td>
               <td>{ROLES[v.role]}</td>
               <td className="nombre">{v.moyenne === null ? '—' : `${nombre(v.moyenne)} (${v.nombreNotes})`}</td>
               <td className="nombre">{v.aExaminer ? <Pastille genre="danger">{v.mauvaisesNotes}</Pastille> : v.mauvaisesNotes}</td>

@@ -12,13 +12,14 @@ import {
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, count, desc, eq, ilike, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../db/database.js';
 import {
   demandes,
   marches,
   membresLikelemba,
+  metier,
   niveauAdmin,
   notes,
   produits,
@@ -44,9 +45,10 @@ const listerSchema = pageSchema.extend({
   q: z.string().trim().max(60).optional(),
   marcheId: z.uuid().optional(),
   role: z.enum(role.enumValues).optional(),
+  metier: z.enum(metier.enumValues).optional(),
   suspendu: z.stringbool().optional(),
   aExaminer: z.stringbool().optional(),
-  // incomplet : inscription pas finie (sans nom ou sans marché) ; inactif : rien fait depuis joursInactif jours.
+  // incomplet : inscription pas finie (sans nom, ou sans marché pour un vendeur, sans ville pour les autres métiers) ; inactif : rien fait depuis joursInactif jours.
   etat: z.enum(['incomplet', 'inactif']).optional(),
   joursInactif: z.coerce.number().int().min(1).max(365).default(14),
   tri: z.enum(['mauvaisesNotes', 'nom', 'recents', 'inactifs']).default('mauvaisesNotes'),
@@ -149,9 +151,16 @@ export class AdminVendeursController {
       query.q ? or(ilike(vendeurs.nom, motifRecherche(query.q)), ilike(vendeurs.telephone, motifRecherche(query.q))) : undefined,
       query.marcheId ? eq(vendeurs.marcheId, query.marcheId) : undefined,
       query.role ? eq(vendeurs.role, query.role) : undefined,
+      query.metier ? eq(vendeurs.metier, query.metier) : undefined,
       query.suspendu !== undefined ? eq(vendeurs.suspendu, query.suspendu) : undefined,
       query.aExaminer ? sql`${mauvaises.nombre} >= ${SEUIL_MAUVAISES_NOTES}` : undefined,
-      query.etat === 'incomplet' ? or(isNull(vendeurs.nom), isNull(vendeurs.marcheId)) : undefined,
+      query.etat === 'incomplet'
+        ? or(
+            isNull(vendeurs.nom),
+            and(eq(vendeurs.metier, 'vendeur'), isNull(vendeurs.marcheId)),
+            and(ne(vendeurs.metier, 'vendeur'), isNull(vendeurs.ville)),
+          )
+        : undefined,
       query.etat === 'inactif'
         ? and(
             isNotNull(vendeurs.nom),
@@ -191,6 +200,8 @@ export class AdminVendeursController {
       marche,
       marcheId: v.marcheId,
       categoriePrincipale: v.categoriePrincipale,
+      metier: v.metier,
+      ville: v.ville,
       role: v.role,
       niveauAdmin: v.niveauAdmin,
       suspendu: v.suspendu,
@@ -262,6 +273,8 @@ export class AdminVendeursController {
       langue: v.langue,
       reseauActif: v.reseauActif,
       heuresOuverture: v.heuresOuverture,
+      metier: v.metier,
+      ville: v.ville,
       role: v.role,
       niveauAdmin: v.niveauAdmin,
       suspendu: v.suspendu,
