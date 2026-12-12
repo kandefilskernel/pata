@@ -12,6 +12,7 @@ import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/alerte_client.dart';
 import '../widgets/elements.dart';
+import '../widgets/voix.dart';
 import 'caisse.dart';
 import 'carnet.dart';
 import 'client_cherche.dart';
@@ -276,6 +277,8 @@ class _EnTete extends StatelessWidget {
                       style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                   ),
+                  BoutonEcouter(context.t('aide_accueil'), taille: 30),
+                  const SizedBox(width: 8),
                   Material(
                     color: Colors.white.withValues(alpha: 0.16),
                     shape: const StadiumBorder(),

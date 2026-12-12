@@ -100,13 +100,16 @@ ThemeData themePata() {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: Couleurs.marque,
+        minimumSize: const Size(64, 52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontFamily: police, fontSize: 17, fontWeight: FontWeight.w700),
       ),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll(Colors.white),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Couleurs.marque : Couleurs.bordureChamp),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? Couleurs.marque : Couleurs.bordureChamp,
+      ),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
@@ -120,7 +123,12 @@ ThemeData themePata() {
       backgroundColor: Couleurs.creme,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      titleTextStyle: const TextStyle(fontFamily: police, fontSize: 22, fontWeight: FontWeight.w800, color: Couleurs.texte),
+      titleTextStyle: const TextStyle(
+        fontFamily: police,
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
+        color: Couleurs.texte,
+      ),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -128,11 +136,13 @@ ThemeData themePata() {
       contentTextStyle: const TextStyle(fontFamily: police, fontSize: 17, color: Colors.white),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
+    // Puces à toucher du pouce : au moins ~52 px de haut (zone de toucher confortable, mains de marché).
     chipTheme: ChipThemeData(
       backgroundColor: Colors.white,
       side: const BorderSide(color: Couleurs.bordure),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      labelStyle: const TextStyle(fontFamily: police, fontSize: 16, color: Couleurs.texte),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+      labelStyle: const TextStyle(fontFamily: police, fontSize: 18, color: Couleurs.texte),
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(color: Couleurs.marque),
     dividerTheme: const DividerThemeData(color: Couleurs.bordure, thickness: 1),

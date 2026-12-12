@@ -14,6 +14,7 @@ import '../etat/stock_etat.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/voix.dart';
 import '../widgets/signaler.dart';
 import '../widgets/icones.dart';
 
@@ -166,7 +167,7 @@ class _ClientChercheEcranState extends State<ClientChercheEcran> {
     final resultats = _resultats;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('client_cherche'))),
+      appBar: AppBar(title: Text(context.t('client_cherche')), actions: const [EcouterEcran('aide_client_cherche')]),
       body: SafeArea(
         child: Column(
           children: [

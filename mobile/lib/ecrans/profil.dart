@@ -9,6 +9,7 @@ import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/categories.dart';
 import '../widgets/elements.dart';
+import '../widgets/voix.dart';
 import 'inscription.dart';
 import '../widgets/icones.dart';
 
@@ -88,7 +89,7 @@ class _ProfilEcranState extends State<ProfilEcran> {
     final photo = session.profil?['photoEtal'] as String?;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('profil_titre'))),
+      appBar: AppBar(title: Text(context.t('profil_titre')), actions: const [EcouterEcran('aide_profil')]),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),

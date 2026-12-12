@@ -11,6 +11,7 @@ import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/voix.dart';
 import 'carnet.dart';
 import '../widgets/icones.dart';
 
@@ -123,7 +124,7 @@ class _CaisseEcranState extends State<CaisseEcran> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('ma_caisse'))),
+      appBar: AppBar(title: Text(context.t('ma_caisse')), actions: const [EcouterEcran('aide_caisse')]),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _recharger,

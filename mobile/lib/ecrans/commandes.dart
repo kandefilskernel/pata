@@ -7,6 +7,7 @@ import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/voix.dart';
 import '../widgets/icones.dart';
 
 /// Commandes groupées auprès des grossistes (section 5.3).
@@ -39,7 +40,7 @@ class _CommandesEcranState extends State<CommandesEcran> {
   Widget build(BuildContext context) {
     final grossiste = context.watch<Session>().estGrossiste;
     return Scaffold(
-      appBar: AppBar(title: Text(context.t(grossiste ? 'commandes_recues' : 'commandes'))),
+      appBar: AppBar(title: Text(context.t(grossiste ? 'commandes_recues' : 'commandes')), actions: const [EcouterEcran('aide_commandes')]),
       body: SafeArea(
         child: Column(
           children: [

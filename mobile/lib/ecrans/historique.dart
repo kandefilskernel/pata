@@ -6,6 +6,7 @@ import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/voix.dart';
 import '../widgets/icones.dart';
 
 /// Historique des dépannages donnés et reçus (section 5.2), avec notes et primes.
@@ -43,7 +44,7 @@ class _HistoriqueEcranState extends State<HistoriqueEcran> {
   Widget build(BuildContext context) {
     final api = context.read<ApiClient>();
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('historique'))),
+      appBar: AppBar(title: Text(context.t('historique')), actions: const [EcouterEcran('aide_historique')]),
       body: SafeArea(
         child: FutureBuilder(
           future: _liste,

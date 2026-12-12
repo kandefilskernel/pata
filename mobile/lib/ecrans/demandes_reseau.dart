@@ -6,6 +6,7 @@ import '../donnees/synchro.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/voix.dart';
 
 /// Écran « Demandes du réseau » (section 7) : demandes reçues avec réponses Oui ou Non (section 5.2),
 /// et la photo de l'article (Pata-modifications.md).
@@ -32,7 +33,7 @@ class _DemandesReseauEcranState extends State<DemandesReseauEcran> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('demandes_reseau'))),
+      appBar: AppBar(title: Text(context.t('demandes_reseau')), actions: const [EcouterEcran('aide_demandes_reseau')]),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {

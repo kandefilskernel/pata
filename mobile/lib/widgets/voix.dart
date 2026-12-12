@@ -53,6 +53,18 @@ class BoutonEcouter extends StatelessWidget {
   }
 }
 
+/// Haut-parleur dans l'en-tête de l'écran : lit à voix haute à quoi sert l'écran et quoi toucher.
+/// [cleAide] est la clé d'un texte « aide_… » (français, lingála, kiswahili).
+class EcouterEcran extends StatelessWidget {
+  const EcouterEcran(this.cleAide, {super.key});
+  final String cleAide;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(padding: const EdgeInsets.only(right: 12), child: BoutonEcouter(context.t(cleAide), taille: 30));
+  }
+}
+
 /// Grande tuile à toucher : icône, mot, couleur (une action claire, même sans savoir lire).
 class GrandeTuile extends StatelessWidget {
   const GrandeTuile({
@@ -95,12 +107,16 @@ class GrandeTuile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(texte,
-                        style: TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.w800, color: choisie ? Colors.white : Couleurs.texte)),
+                    Text(
+                      texte,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: choisie ? Colors.white : Couleurs.texte,
+                      ),
+                    ),
                     if (sousTexte != null)
-                      Text(sousTexte!,
-                          style: TextStyle(fontSize: 16, color: choisie ? Colors.white : Couleurs.gris)),
+                      Text(sousTexte!, style: TextStyle(fontSize: 16, color: choisie ? Colors.white : Couleurs.gris)),
                   ],
                 ),
               ),
@@ -114,7 +130,13 @@ class GrandeTuile extends StatelessWidget {
 
 /// Gros bouton d'action : icône + mot + couleur (vert = oui / continuer, rouge = non).
 class GrosBoutonAction extends StatelessWidget {
-  const GrosBoutonAction({super.key, required this.icone, required this.texte, required this.onPressed, this.couleur = Couleurs.vert});
+  const GrosBoutonAction({
+    super.key,
+    required this.icone,
+    required this.texte,
+    required this.onPressed,
+    this.couleur = Couleurs.vert,
+  });
   final Ico icone;
   final String texte;
   final VoidCallback? onPressed;
@@ -149,7 +171,10 @@ class Initiale extends StatelessWidget {
     return CircleAvatar(
       radius: taille,
       backgroundColor: _couleurs[nom.codeUnits.fold(0, (a, b) => a + b) % _couleurs.length],
-      child: Text(lettre, style: TextStyle(color: Colors.white, fontSize: taille * 0.9, fontWeight: FontWeight.w800)),
+      child: Text(
+        lettre,
+        style: TextStyle(color: Colors.white, fontSize: taille * 0.9, fontWeight: FontWeight.w800),
+      ),
     );
   }
 }

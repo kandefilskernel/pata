@@ -10,6 +10,7 @@ import '../etat/session.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/voix.dart';
 import 'likelemba.dart';
 import '../widgets/icones.dart';
 
@@ -30,6 +31,7 @@ class CarnetEcran extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: Text(context.t('carnet')),
+          actions: const [EcouterEcran('aide_carnet')],
           bottom: TabBar(
             labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             tabs: [

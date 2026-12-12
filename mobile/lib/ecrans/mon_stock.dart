@@ -8,6 +8,8 @@ import '../etat/stock_etat.dart';
 import '../i18n/textes.dart';
 import '../theme.dart';
 import '../widgets/elements.dart';
+import '../widgets/voix.dart';
+import '../widgets/icone_categorie.dart';
 import '../widgets/icones.dart';
 
 /// Écran « Mon stock » : produits avec état coloré et texte, ajout de produit, rappel de mise à jour.
@@ -19,7 +21,7 @@ class MonStockEcran extends StatelessWidget {
     final stock = context.watch<StockEtat>();
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('mon_stock'))),
+      appBar: AppBar(title: Text(context.t('mon_stock')), actions: const [EcouterEcran('aide_mon_stock')]),
       body: SafeArea(
         child: Column(
           children: [
@@ -34,29 +36,44 @@ class MonStockEcran extends StatelessWidget {
                       style: const TextStyle(fontSize: 17, color: Couleurs.gris),
                     ),
                     const SizedBox(height: 14),
-                    for (final article in stock.articles) ...[
-                      Carte(
-                        onTap: () => _choisirEtat(context, article),
-                        child: Row(
-                          children: [
-                            PhotoArticle(chemin: article.photo, octets: article.photoOctets, taille: 56, signalable: false),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(article.nom, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-                                  if (article.peuFiable)
-                                    Text(context.t('peu_fiable'),
-                                        style: const TextStyle(fontSize: 14, color: Couleurs.gris)),
-                                ],
+                    for (final groupe in _parCategorie(stock.articles)) ...[
+                      // Un seul groupe : pas de titre, la liste reste comme avant.
+                      if (_parCategorie(stock.articles).length > 1)
+                        TitreSection(groupe.$1 ?? context.t('autres_articles'), icone: iconeCategorie(groupe.$1)),
+                      for (final article in groupe.$2) ...[
+                        Carte(
+                          onTap: () => _choisirEtat(context, article),
+                          child: Row(
+                            children: [
+                              PhotoArticle(
+                                chemin: article.photo,
+                                octets: article.photoOctets,
+                                taille: 56,
+                                signalable: false,
                               ),
-                            ),
-                            PastilleEtat(article.etat),
-                          ],
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      article.nom,
+                                      style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+                                    ),
+                                    if (article.peuFiable)
+                                      Text(
+                                        context.t('peu_fiable'),
+                                        style: const TextStyle(fontSize: 14, color: Couleurs.gris),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              PastilleEtat(article.etat),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
+                        const SizedBox(height: 12),
+                      ],
                     ],
                     if (stock.articles.isNotEmpty && !stock.confirmationDuJour)
                       Carte(
@@ -77,15 +94,24 @@ class MonStockEcran extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: FilledButton(
-                onPressed: () => _ajouterProduit(context),
-                child: Text(context.t('ajouter_produit')),
-              ),
+              child: FilledButton(onPressed: () => _ajouterProduit(context), child: Text(context.t('ajouter_produit'))),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// Articles groupés par catégorie (ordre alphabétique, « sans catégorie » à la fin) ; la liste
+  /// d'entrée est déjà triée par nom.
+  List<(String?, List<ArticleStock>)> _parCategorie(List<ArticleStock> articles) {
+    final groupes = <String?, List<ArticleStock>>{};
+    for (final a in articles) {
+      final c = a.categorie?.trim();
+      (groupes[c == null || c.isEmpty ? null : c] ??= []).add(a);
+    }
+    final noms = groupes.keys.whereType<String>().toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return [for (final n in noms) (n, groupes[n]!), if (groupes.containsKey(null)) (null, groupes[null]!)];
   }
 
   /// Trois grands boutons, couleur et mot : J'en ai, Peu, Fini.

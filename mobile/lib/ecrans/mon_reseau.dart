@@ -8,7 +8,9 @@ import '../theme.dart';
 import '../widgets/elements.dart';
 import '../widgets/signaler.dart';
 import 'historique.dart';
+import '../widgets/icone_categorie.dart';
 import '../widgets/icones.dart';
+import '../widgets/voix.dart';
 
 /// Écran « Mon réseau » de la maquette : badge de confiance, dépannages, vendeurs proches, primes à recevoir.
 class MonReseauEcran extends StatefulWidget {
@@ -41,7 +43,7 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
     final reseauActif = context.watch<Session>().reseauActif;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('mon_reseau'))),
+      appBar: AppBar(title: Text(context.t('mon_reseau')), actions: const [EcouterEcran('aide_mon_reseau')]),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
@@ -70,7 +72,8 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
               final primes = stats['primesARecevoir'] as num? ?? 0;
               final categories = <String>{
                 for (final v in proches)
-                  if (((v['categoriePrincipale'] as String?) ?? '').trim().isNotEmpty) (v['categoriePrincipale'] as String).trim(),
+                  if (((v['categoriePrincipale'] as String?) ?? '').trim().isNotEmpty)
+                    (v['categoriePrincipale'] as String).trim(),
               }.toList()..sort();
               final categorieActive = categories.contains(_categorie) ? _categorie : null;
               final affiches = categorieActive == null
@@ -120,22 +123,23 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            ChoiceChip(
-                              label: Text(context.t('toutes_categories'), style: const TextStyle(fontSize: 17)),
-                              selected: categorieActive == null,
-                              onSelected: (_) => setState(() => _categorie = null),
+                            PuceCategorie(
+                              nom: context.t('toutes_categories'),
+                              icone: Ic.storefrontOutlined,
+                              choisie: categorieActive == null,
+                              onTap: () => setState(() => _categorie = null),
                             ),
                             for (final c in categories)
-                              ChoiceChip(
-                                label: Text(c, style: const TextStyle(fontSize: 17)),
-                                selected: categorieActive == c,
-                                onSelected: (_) => setState(() => _categorie = c),
+                              PuceCategorie(
+                                nom: c,
+                                icone: iconeCategorie(c),
+                                choisie: categorieActive == c,
+                                onTap: () => setState(() => _categorie = c),
                               ),
                           ],
                         ),
                       ),
-                    if (affiches.isEmpty)
-                      Text(context.t('aucun_dans_categorie'), style: const TextStyle(fontSize: 17)),
+                    if (affiches.isEmpty) Text(context.t('aucun_dans_categorie'), style: const TextStyle(fontSize: 17)),
                   ],
                   for (final v in affiches) ...[
                     Carte(
@@ -160,9 +164,12 @@ class _MonReseauEcranState extends State<MonReseauEcran> {
                           _LignePresence(v),
                           const SizedBox(height: 10),
                           BoutonsContact.pour(v),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: BoutonSignaler(CibleSignalement.vendeur(v['id'] as String)),
+                          Row(
+                            children: [
+                              BoutonEcouter(_resumeParle(context, v), taille: 44),
+                              const Spacer(),
+                              BoutonSignaler(CibleSignalement.vendeur(v['id'] as String)),
+                            ],
                           ),
                         ],
                       ),
@@ -229,6 +236,19 @@ class _LignePresence extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ce que dit la voix pour une carte : nom, catégorie, emplacement, puis ce qui compte (fiable, présent, dépanné).
+String _resumeParle(BuildContext context, Map<String, dynamic> v) {
+  final morceaux = <String>[
+    v['nom'] as String? ?? '',
+    if ((v['categoriePrincipale'] as String?)?.isNotEmpty ?? false) v['categoriePrincipale'] as String,
+    if ((v['emplacement'] as String?)?.isNotEmpty ?? false) v['emplacement'] as String,
+    if (v['vendeurFiable'] == true) context.t('vendeur_fiable'),
+    if (v['actif'] == true) context.t('actif_recemment'),
+    if ((v['depannagesDonnes'] as int? ?? 0) > 0) context.t('aide_les_autres', {'n': v['depannagesDonnes']}),
+  ];
+  return morceaux.join('. ');
 }
 
 class _CarteBadge extends StatelessWidget {
