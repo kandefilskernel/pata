@@ -37,7 +37,18 @@ export const MESSAGE = {
   paiementLikelemba: 'paiement-likelemba',
   /** Échange de tour, remplacement, caisse sociale : un message court à quelques membres */
   infoLikelemba: 'info-likelemba',
+  /** « Je cherche une maison à Matete » : les commissionnaires qui couvrent ce quartier sont prévenus */
+  logement: 'logement',
+  /** Un commissionnaire répond à une demande de logement : la personne est prévenue */
+  reponseLogement: 'reponse-logement',
 } as const;
+
+export interface TravailLogement {
+  demandeLogementId: string;
+}
+export interface TravailReponseLogement {
+  reponseLogementId: string;
+}
 
 export interface TravailInfoLikelemba {
   likelembaId: string;

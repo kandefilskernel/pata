@@ -12,6 +12,7 @@ import { CommandesModule } from './commandes/commandes.module.js';
 import { validateEnv, type Env } from './config/env.js';
 import { DemandesModule } from './demandes/demandes.module.js';
 import { LimiteModule } from './limite/limite.module.js';
+import { LogementModule } from './logement/logement.module.js';
 import { MarchesModule } from './marches/marches.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ProduitsModule } from './produits/produits.module.js';
@@ -52,6 +53,7 @@ import { VendeursModule } from './vendeurs/vendeurs.module.js';
     MarchesModule,
     VendeursModule,
     BiensModule, // métiers, étape 2 : maisons à louer, maisons et terrains à vendre
+    LogementModule, // métiers, étape 3 : « je cherche une maison », réponses des commissionnaires
     ProduitsModule,
     StocksModule,
     RechercheModule,

@@ -1,0 +1,809 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0f554b4c-6c45-4471-a6bd-2abf2912bd88",
+  "prevIds": [
+    "ebecd5c5-34e8-47ff-b908-0618a49835cf"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "statut_demande_logement"
+      ],
+      "writes": [
+        "s|enum|public.statut_demande_logement",
+        "n|enum|public.statut_demande_logement",
+        "e|enum|public.statut_demande_logement",
+        "n|type|public.statut_demande_logement"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "type_notification"
+      ],
+      "writes": [
+        "s|enum|public.type_notification"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "demandes_logement"
+      ],
+      "writes": [
+        "s|tbl|public.demandes_logement",
+        "n|tbl|public.demandes_logement",
+        "e|tbl|public.demandes_logement",
+        "n|rel|public.demandes_logement",
+        "n|type|public.demandes_logement",
+        "n|rel|public.demandes_logement_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.devise",
+        "n|enum|public.statut_demande_logement"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "reponses_logement"
+      ],
+      "writes": [
+        "s|tbl|public.reponses_logement",
+        "n|tbl|public.reponses_logement",
+        "e|tbl|public.reponses_logement",
+        "n|rel|public.reponses_logement",
+        "n|type|public.reponses_logement",
+        "n|rel|public.reponses_logement_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "notifications",
+        "demande_logement_id"
+      ],
+      "writes": [
+        "s|col|public.notifications.demande_logement_id",
+        "n|col|public.notifications.demande_logement_id",
+        "e|col|public.notifications.demande_logement_id"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "demandes_logement",
+        "demandes_logement_ville_statut_idx"
+      ],
+      "writes": [
+        "s|idx|public.demandes_logement_ville_statut_idx",
+        "n|idx|public.demandes_logement_ville_statut_idx",
+        "e|idx|public.demandes_logement_ville_statut_idx",
+        "n|rel|public.demandes_logement_ville_statut_idx"
+      ],
+      "reads": [
+        "n|tbl|public.demandes_logement",
+        "n|sch|public",
+        "n|col|public.demandes_logement.ville",
+        "n|col|public.demandes_logement.statut",
+        "n|col|public.demandes_logement.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "demandes_logement",
+        "demandes_logement_auteur_idx"
+      ],
+      "writes": [
+        "s|idx|public.demandes_logement_auteur_idx",
+        "n|idx|public.demandes_logement_auteur_idx",
+        "e|idx|public.demandes_logement_auteur_idx",
+        "n|rel|public.demandes_logement_auteur_idx"
+      ],
+      "reads": [
+        "n|tbl|public.demandes_logement",
+        "n|sch|public",
+        "n|col|public.demandes_logement.auteur_id",
+        "n|col|public.demandes_logement.cree_le"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "reponses_logement",
+        "reponses_logement_unique"
+      ],
+      "writes": [
+        "s|idx|public.reponses_logement_unique",
+        "n|idx|public.reponses_logement_unique",
+        "e|idx|public.reponses_logement_unique",
+        "n|rel|public.reponses_logement_unique"
+      ],
+      "reads": [
+        "n|tbl|public.reponses_logement",
+        "n|sch|public",
+        "n|col|public.reponses_logement.demande_id",
+        "n|col|public.reponses_logement.commissionnaire_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "demandes_logement"
+      ],
+      "writes": [
+        "s|fk|public.demandes_logement.demandes_logement_auteur_id_vendeurs_id_fkey",
+        "n|fk|public.demandes_logement.demandes_logement_auteur_id_vendeurs_id_fkey",
+        "e|fk|public.demandes_logement.demandes_logement_auteur_id_vendeurs_id_fkey",
+        "n|con|public.demandes_logement.demandes_logement_auteur_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.demandes_logement",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.demandes_logement.auteur_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "notifications"
+      ],
+      "writes": [
+        "s|fk|public.notifications.notifications_demande_logement_id_demandes_logement_id_fkey",
+        "n|fk|public.notifications.notifications_demande_logement_id_demandes_logement_id_fkey",
+        "e|fk|public.notifications.notifications_demande_logement_id_demandes_logement_id_fkey",
+        "n|con|public.notifications.notifications_demande_logement_id_demandes_logement_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public",
+        "n|tbl|public.demandes_logement",
+        "n|sch|public",
+        "n|col|public.notifications.demande_logement_id",
+        "n|col|public.demandes_logement.id",
+        "e|uniqueness|public.demandes_logement.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "reponses_logement"
+      ],
+      "writes": [
+        "s|fk|public.reponses_logement.reponses_logement_demande_id_demandes_logement_id_fkey",
+        "n|fk|public.reponses_logement.reponses_logement_demande_id_demandes_logement_id_fkey",
+        "e|fk|public.reponses_logement.reponses_logement_demande_id_demandes_logement_id_fkey",
+        "n|con|public.reponses_logement.reponses_logement_demande_id_demandes_logement_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.reponses_logement",
+        "n|sch|public",
+        "n|tbl|public.demandes_logement",
+        "n|sch|public",
+        "n|col|public.reponses_logement.demande_id",
+        "n|col|public.demandes_logement.id",
+        "e|uniqueness|public.demandes_logement.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "reponses_logement"
+      ],
+      "writes": [
+        "s|fk|public.reponses_logement.reponses_logement_commissionnaire_id_vendeurs_id_fkey",
+        "n|fk|public.reponses_logement.reponses_logement_commissionnaire_id_vendeurs_id_fkey",
+        "e|fk|public.reponses_logement.reponses_logement_commissionnaire_id_vendeurs_id_fkey",
+        "n|con|public.reponses_logement.reponses_logement_commissionnaire_id_vendeurs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.reponses_logement",
+        "n|sch|public",
+        "n|tbl|public.vendeurs",
+        "n|sch|public",
+        "n|col|public.reponses_logement.commissionnaire_id",
+        "n|col|public.vendeurs.id",
+        "e|uniqueness|public.vendeurs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "reponses_logement"
+      ],
+      "writes": [
+        "s|fk|public.reponses_logement.reponses_logement_bien_id_biens_id_fkey",
+        "n|fk|public.reponses_logement.reponses_logement_bien_id_biens_id_fkey",
+        "e|fk|public.reponses_logement.reponses_logement_bien_id_biens_id_fkey",
+        "n|con|public.reponses_logement.reponses_logement_bien_id_biens_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.reponses_logement",
+        "n|sch|public",
+        "n|tbl|public.biens",
+        "n|sch|public",
+        "n|col|public.reponses_logement.bien_id",
+        "n|col|public.biens.id",
+        "e|uniqueness|public.biens.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "demandes_logement",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "reponses_logement",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "statut_demande_logement",
+        "values": [
+          "ouverte",
+          "trouvee"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "auteur_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "ville",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "quartier",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "budget_max",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "devise",
+        "type": "devise",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'USD'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "chambres",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "statut",
+        "type": "statut_demande_logement",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'ouverte'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "demande_logement_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reponses_logement",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reponses_logement",
+        "name": "demande_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reponses_logement",
+        "name": "commissionnaire_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reponses_logement",
+        "name": "bien_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reponses_logement",
+        "name": "cree_le",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "demandes_logement_ville_statut_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ville",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "statut",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "demandes_logement_auteur_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "auteur_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cree_le",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reponses_logement",
+        "name": "reponses_logement_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "demande_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "commissionnaire_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "demandes_logement_auteur_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "auteur_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "notifications_demande_logement_id_demandes_logement_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "demande_logement_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "demandes_logement",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reponses_logement",
+        "name": "reponses_logement_demande_id_demandes_logement_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "demande_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "demandes_logement",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reponses_logement",
+        "name": "reponses_logement_commissionnaire_id_vendeurs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "commissionnaire_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vendeurs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reponses_logement",
+        "name": "reponses_logement_bien_id_biens_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "bien_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "biens",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "demandes_logement",
+        "name": "demandes_logement_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reponses_logement",
+        "name": "reponses_logement_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"type_notification\"]",
+      "set": {
+        "values": [
+          "demande",
+          "reponse",
+          "rappel_stock",
+          "alerte",
+          "recommandation",
+          "commande",
+          "pret",
+          "credit",
+          "likelemba",
+          "annonce",
+          "logement"
+        ]
+      }
+    }
+  ]
+}

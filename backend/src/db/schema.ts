@@ -42,6 +42,7 @@ export const typeNotification = pgEnum('type_notification', [
   'credit', // des clients doivent payer aujourd'hui
   'likelemba', // ajouté à une likelemba, jour de cotisation, c'est votre tour
   'annonce', // message de l'équipe Pata ou avertissement (administration)
+  'logement', // un vendeur cherche une maison à louer dans un quartier couvert par un commissionnaire
 ]);
 export const langue = pgEnum('langue', ['fr', 'sw', 'ln']);
 /**
@@ -90,6 +91,8 @@ export const statutEchange = pgEnum('statut_echange', ['en_attente', 'accepte', 
 export const typeBien = pgEnum('type_bien', ['location', 'vente_maison', 'vente_terrain']);
 /** disponible : visible du réseau ; loue, vendu : gardé dans « Mes annonces », plus montré aux autres. */
 export const statutBien = pgEnum('statut_bien', ['disponible', 'loue', 'vendu']);
+/** ouverte : les commissionnaires sont prévenus et répondent ; trouvee : la personne a trouvé, on n'en parle plus. */
+export const statutDemandeLogement = pgEnum('statut_demande_logement', ['ouverte', 'trouvee']);
 
 const creeLe = () => timestamp('cree_le', { withTimezone: true }).notNull().defaultNow();
 
@@ -220,6 +223,7 @@ export const notifications = pgTable(
     pretId: uuid('pret_id').references(() => prets.id, { onDelete: 'cascade' }),
     likelembaId: uuid('likelemba_id').references(() => likelembas.id, { onDelete: 'cascade' }),
     annonceId: uuid('annonce_id').references(() => annonces.id, { onDelete: 'cascade' }),
+    demandeLogementId: uuid('demande_logement_id').references(() => demandesLogement.id, { onDelete: 'cascade' }),
     // Texte du message quand le type seul ne suffit pas (« Demain : 5 000 FC pour Mama Rose »).
     detail: text(),
     lue: boolean().notNull().default(false),
@@ -733,6 +737,46 @@ export const biens = pgTable(
   ],
 );
 
+/** « Je cherche 2 chambres à Matete, 100 $ max » : prévient les commissionnaires qui couvrent ce quartier. */
+export const demandesLogement = pgTable(
+  'demandes_logement',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    auteurId: uuid('auteur_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    ville: text().notNull(),
+    quartier: text().notNull(),
+    budgetMax: integer('budget_max').notNull(), // loyer par mois
+    devise: devise().notNull().default('USD'),
+    chambres: integer(), // nombre de chambres souhaité
+    note: text(),
+    statut: statutDemandeLogement().notNull().default('ouverte'),
+    creeLe: creeLe(),
+  },
+  (t) => [
+    index('demandes_logement_ville_statut_idx').on(t.ville, t.statut, t.creeLe),
+    index('demandes_logement_auteur_idx').on(t.auteurId, t.creeLe),
+  ],
+);
+
+/** Un commissionnaire répond à une demande : il montre une de ses maisons, ou dit seulement qu'il peut aider. */
+export const reponsesLogement = pgTable(
+  'reponses_logement',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    demandeId: uuid('demande_id')
+      .notNull()
+      .references(() => demandesLogement.id, { onDelete: 'cascade' }),
+    commissionnaireId: uuid('commissionnaire_id')
+      .notNull()
+      .references(() => vendeurs.id, { onDelete: 'cascade' }),
+    bienId: uuid('bien_id').references(() => biens.id, { onDelete: 'set null' }),
+    creeLe: creeLe(),
+  },
+  (t) => [uniqueIndex('reponses_logement_unique').on(t.demandeId, t.commissionnaireId)],
+);
+
 export const journalAdmin = pgTable(
   'journal_admin',
   {
@@ -841,6 +885,7 @@ export type FrequenceLikelemba = (typeof frequenceLikelemba.enumValues)[number];
 export type Role = (typeof role.enumValues)[number];
 export type Metier = (typeof metier.enumValues)[number];
 export type Bien = typeof biens.$inferSelect;
+export type DemandeLogement = typeof demandesLogement.$inferSelect;
 export type TypeBien = (typeof typeBien.enumValues)[number];
 export type Signalement = typeof signalements.$inferSelect;
 export type NiveauAdmin = (typeof niveauAdmin.enumValues)[number];

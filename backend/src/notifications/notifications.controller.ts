@@ -9,6 +9,7 @@ import {
   annonces,
   commandesGroupees,
   demandes,
+  demandesLogement,
   likelembas,
   notifications,
   prets,
@@ -105,6 +106,28 @@ export class NotificationsController {
           .where(inArray(annonces.id, idsAnnonces))
       : [];
     const annonceParId = parId(anns);
+    const idsLogement = [...new Set(liste.map((n) => n.demandeLogementId).filter((v): v is string => Boolean(v)))];
+    const logements = idsLogement.length
+      ? await this.db
+          .select({ demande: demandesLogement, auteur: vendeurs })
+          .from(demandesLogement)
+          .innerJoin(vendeurs, eq(vendeurs.id, demandesLogement.auteurId))
+          .where(inArray(demandesLogement.id, idsLogement))
+      : [];
+    const logementParId = new Map(
+      logements.map(({ demande: d, auteur }) => [
+        d.id,
+        {
+          id: d.id,
+          quartier: d.quartier,
+          budgetMax: d.budgetMax,
+          devise: d.devise,
+          chambres: d.chambres,
+          statut: d.statut,
+          auteur: { nom: auteur.nom, telephone: auteur.telephone },
+        },
+      ]),
+    );
     const [recoParId, repParId, demParId, prodParId, vendParId] = [
       parId(recos),
       parId(reps),
@@ -168,6 +191,7 @@ export class NotificationsController {
         commande: n.commandeId ? (commandeParId.get(n.commandeId) ?? null) : null,
         pret: pretNotif(n.pretId),
         annonce: n.annonceId ? (annonceParId.get(n.annonceId) ?? null) : null,
+        demandeLogement: n.demandeLogementId ? (logementParId.get(n.demandeLogementId) ?? null) : null,
         likelemba: (() => {
           const l = n.likelembaId ? likelembaParId.get(n.likelembaId) : undefined;
           return l ? { id: l.id, nom: l.nom, montant: l.montant, frequence: l.frequence } : null;

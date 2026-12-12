@@ -15,6 +15,7 @@ import 'client_cherche.dart';
 import 'commandes.dart';
 import 'demandes_reseau.dart';
 import 'historique.dart';
+import 'logement.dart';
 import '../widgets/icones.dart';
 
 /// Types de messages des fonctions absentes de la version MVP (carnet, likelemba, commandes).
@@ -216,6 +217,21 @@ class _CarteMessage extends StatelessWidget {
             sousTitre: message['detail'] as String? ??
                 '${fc(likelemba['montant'] as int)} ${context.t('par_${likelemba['frequence']}')} · '
                     '${context.t('likelemba_message_sous')}',
+            suite: const Icone(Ic.chevronRight, color: Couleurs.gris),
+          ),
+        );
+
+      // Quelqu'un cherche une maison dans un quartier que je couvre : je réponds sur « Demandes de logement ».
+      case 'logement':
+        final logement = message['demandeLogement'] as Map<String, dynamic>?;
+        if (logement == null) return const SizedBox.shrink();
+        final auteurLogement = logement['auteur'] as Map<String, dynamic>;
+        return Carte(
+          bordure: bordure,
+          onTap: () => ouvrir(const DemandesLogementEcran()),
+          child: _Ligne(
+            titre: context.t('logement_message', {'nom': auteurLogement['nom'] ?? '', 'quartier': logement['quartier'] ?? ''}),
+            sousTitre: context.t('budget_max_par_mois', {'prix': argent(logement['budgetMax'] as int, logement['devise'] as String?)}),
             suite: const Icone(Ic.chevronRight, color: Couleurs.gris),
           ),
         );

@@ -9,6 +9,7 @@ import {
   annonces,
   commandesGroupees,
   demandes,
+  demandesLogement,
   marches,
   notifications,
   likelembas,
@@ -19,11 +20,13 @@ import {
   produits,
   recommandations,
   reponses,
+  reponsesLogement,
   stocks,
   vendeurs,
 } from '../db/schema.js';
 import { argent } from '../carnet/devise.js';
 import { estArticleEnPhoto } from '../demandes/article-en-photo.js';
+import { couvreQuartier } from '../logement/quartiers.js';
 import { estOuvert } from '../vendeurs/heures.js';
 import { AlerteService } from './alerte.service.js';
 import {
@@ -36,8 +39,10 @@ import {
   type TravailPaiementLikelemba,
   type TravailDiffusion,
   type TravailPenurie,
+  type TravailLogement,
   type TravailPret,
   type TravailRecommandation,
+  type TravailReponseLogement,
   type TravailReponse,
 } from './files.js';
 
@@ -91,7 +96,85 @@ export class DiffusionProcessor extends WorkerHost {
         return this.paiementLikelemba(job.data as TravailPaiementLikelemba);
       case MESSAGE.infoLikelemba:
         return this.infoLikelemba(job.data as TravailInfoLikelemba, new Date(job.timestamp));
+      case MESSAGE.logement:
+        return this.logement(job.data as TravailLogement);
+      case MESSAGE.reponseLogement:
+        return this.reponseLogement(job.data as TravailReponseLogement);
     }
+  }
+
+  /**
+   * « Je cherche une maison à Matete » : les commissionnaires de la ville qui couvrent ce quartier sont prévenus
+   * (message dans l'application, push, et SMS s'ils n'ont pas le push). Un réessai ne prévient personne deux fois.
+   */
+  private async logement({ demandeLogementId }: TravailLogement): Promise<void> {
+    const [ligne] = await this.db
+      .select({ demande: demandesLogement, auteur: vendeurs })
+      .from(demandesLogement)
+      .innerJoin(vendeurs, eq(vendeurs.id, demandesLogement.auteurId))
+      .where(eq(demandesLogement.id, demandeLogementId));
+    if (!ligne || ligne.demande.statut !== 'ouverte') return;
+    const { demande, auteur } = ligne;
+    const commissionnaires = (
+      await this.db
+        .select()
+        .from(vendeurs)
+        .where(
+          and(
+            eq(vendeurs.metier, 'commissionnaire'),
+            sql`lower(trim(${vendeurs.ville})) = lower(${demande.ville.trim()})`,
+            eq(vendeurs.suspendu, false),
+            ne(vendeurs.id, auteur.id),
+            isNotNull(vendeurs.nom),
+          ),
+        )
+        .limit(500)
+    ).filter((c) => couvreQuartier(c.emplacement, demande.quartier));
+    if (commissionnaires.length === 0) return;
+
+    const deja = await this.db
+      .select({ vendeurId: notifications.vendeurId })
+      .from(notifications)
+      .where(and(eq(notifications.demandeLogementId, demande.id), eq(notifications.type, 'logement')));
+    const nouveaux = commissionnaires.filter((c) => !deja.some((d) => d.vendeurId === c.id));
+    if (nouveaux.length === 0) return;
+    await this.db
+      .insert(notifications)
+      .values(nouveaux.map((c) => ({ vendeurId: c.id, type: 'logement' as const, demandeLogementId: demande.id })));
+    const budget = argent(demande.budgetMax, demande.devise);
+    const chambres = demande.chambres ? `${demande.chambres} chambres, ` : '';
+    await this.alertes.prevenir(
+      nouveaux,
+      {
+        titre: `Cherche une maison à ${demande.quartier}`,
+        corps: `${auteur.nom ?? 'Un vendeur'} : ${chambres}${budget} par mois maximum`,
+        donnees: { type: 'logement', demandeLogementId: demande.id },
+      },
+      `Pata Leo : ${auteur.nom ?? 'un vendeur'} cherche une maison à ${demande.quartier} (${chambres}${budget} max). Ouvrez l'application pour répondre.`,
+    );
+  }
+
+  /** Un commissionnaire répond : la personne qui cherche est prévenue (push, SMS à défaut). */
+  private async reponseLogement({ reponseLogementId }: TravailReponseLogement): Promise<void> {
+    const [ligne] = await this.db
+      .select({ reponse: reponsesLogement, demande: demandesLogement, commissionnaire: vendeurs })
+      .from(reponsesLogement)
+      .innerJoin(demandesLogement, eq(demandesLogement.id, reponsesLogement.demandeId))
+      .innerJoin(vendeurs, eq(vendeurs.id, reponsesLogement.commissionnaireId))
+      .where(eq(reponsesLogement.id, reponseLogementId));
+    if (!ligne || ligne.demande.statut !== 'ouverte') return;
+    const [auteur] = await this.db.select().from(vendeurs).where(eq(vendeurs.id, ligne.demande.auteurId));
+    if (!auteur) return;
+    const nom = ligne.commissionnaire.nom ?? 'Un commissionnaire';
+    await this.alertes.prevenir(
+      [auteur],
+      {
+        titre: `${nom} a une réponse pour votre maison`,
+        corps: `Vous cherchiez à ${ligne.demande.quartier}`,
+        donnees: { type: 'logement', demandeLogementId: ligne.demande.id },
+      },
+      `Pata Leo : ${nom} peut vous aider pour votre maison à ${ligne.demande.quartier}. Ouvrez l'application.`,
+    );
   }
 
   /** Commandes groupées (section 5.3) : chacun est prévenu à chaque étape. Push, et SMS pour le grossiste. */

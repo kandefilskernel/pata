@@ -12,6 +12,7 @@ import '../widgets/icones.dart';
 import '../widgets/voix.dart';
 import 'carnet.dart' show argent;
 import 'likelemba.dart' show questionOuiNon;
+import 'logement.dart';
 
 /// Ce que contient une annonce : maison à louer, maison à vendre ou terrain à vendre.
 const _types = ['location', 'vente_maison', 'vente_terrain'];
@@ -19,42 +20,42 @@ const _types = ['location', 'vente_maison', 'vente_terrain'];
 Ico _iconeType(String type) => type == 'vente_terrain' ? Ic.terrain : Ic.maison;
 
 /// « 100 $ par mois » pour une location, « 5 000 $ » pour une vente.
-String _prixDit(BuildContext context, Map<String, dynamic> b) {
+String prixDit(BuildContext context, Map<String, dynamic> b) {
   final prix = argent(b['prix'] as int, b['devise'] as String?);
   return b['type'] == 'location' ? context.t('prix_par_mois', {'prix': prix}) : prix;
 }
 
 /// Ce que dit la voix pour une annonce : type, quartier, prix, chambres, garantie, commission.
-String _annonceParlee(BuildContext context, Map<String, dynamic> b) {
+String annonceParlee(BuildContext context, Map<String, dynamic> b) {
   final prix = argentParle(b['prix'] as int, b['devise'] as String?);
   return [
     context.t('type_${b['type']}'),
     b['quartier'] as String? ?? '',
     b['type'] == 'location' ? context.t('prix_par_mois', {'prix': prix}) : prix,
-    if (b['chambres'] != null) _chambres(context, b['chambres'] as int),
+    if (b['chambres'] != null) chambresDit(context, b['chambres'] as int),
     if (b['garantieMois'] != null) context.t('garantie_mois', {'n': b['garantieMois'] as Object}),
     if ((b['commission'] as String?)?.isNotEmpty ?? false) '${context.t('commission')} ${b['commission']}',
   ].join('. ');
 }
 
 /// Les lignes sous le prix : chambres, garantie, commission.
-List<String> _details(BuildContext context, Map<String, dynamic> b) => [
-  if (b['chambres'] != null) _chambres(context, b['chambres'] as int),
+List<String> detailsBien(BuildContext context, Map<String, dynamic> b) => [
+  if (b['chambres'] != null) chambresDit(context, b['chambres'] as int),
   if (b['garantieMois'] != null) context.t('garantie_mois', {'n': b['garantieMois'] as Object}),
   if ((b['commission'] as String?)?.isNotEmpty ?? false) '${context.t('commission')} : ${b['commission']}',
 ];
 
 /// « 1 chambre », « 3 chambres ».
-String _chambres(BuildContext context, int n) => n == 1 ? context.t('une_chambre') : context.t('n_chambres', {'n': n});
+String chambresDit(BuildContext context, int n) => n == 1 ? context.t('une_chambre') : context.t('n_chambres', {'n': n});
 
-class _CarteBien extends StatelessWidget {
-  const _CarteBien({required this.bien, this.pied});
+class CarteBien extends StatelessWidget {
+  const CarteBien({super.key, required this.bien, this.pied});
   final Map<String, dynamic> bien;
   final Widget? pied;
 
   @override
   Widget build(BuildContext context) {
-    final details = _details(context, bien);
+    final details = detailsBien(context, bien);
     final description = (bien['description'] as String?) ?? '';
     return Carte(
       child: Column(
@@ -86,7 +87,7 @@ class _CarteBien extends StatelessWidget {
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      _prixDit(context, bien),
+                      prixDit(context, bien),
                       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Couleurs.vertFonce),
                     ),
                   ],
@@ -156,6 +157,23 @@ class _BiensEcranState extends State<BiensEcran> {
               ),
               const SizedBox(height: 14),
             ],
+            GrosBouton(
+              couleur: Couleurs.orange,
+              couleurTexte: Couleurs.texte,
+              icone: Ic.search,
+              texte: context.t('je_cherche_maison'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CherchePourMaisonEcran())),
+            ),
+            if (session.metier == 'commissionnaire') ...[
+              const SizedBox(height: 14),
+              GrosBouton(
+                couleur: Couleurs.bleu,
+                icone: Ic.campaignOutlined,
+                texte: context.t('demandes_logement'),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DemandesLogementEcran())),
+              ),
+            ],
+            const SizedBox(height: 14),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -230,7 +248,7 @@ class _BiensEcranState extends State<BiensEcran> {
                 return Column(
                   children: [
                     for (final b in biens) ...[
-                      _CarteBien(
+                      CarteBien(
                         bien: b,
                         pied: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -242,7 +260,7 @@ class _BiensEcranState extends State<BiensEcran> {
                             LigneReputation(b['auteur'] as Map<String, dynamic>),
                             const SizedBox(height: 8),
                             BoutonsContact.pour(b['auteur'] as Map<String, dynamic>),
-                            Align(alignment: Alignment.centerLeft, child: BoutonEcouter(_annonceParlee(context, b), taille: 44)),
+                            Align(alignment: Alignment.centerLeft, child: BoutonEcouter(annonceParlee(context, b), taille: 44)),
                           ],
                         ),
                       ),
@@ -326,7 +344,7 @@ class _MesAnnoncesEcranState extends State<MesAnnoncesEcran> {
                 return Column(
                   children: [
                     for (final b in biens) ...[
-                      _CarteBien(
+                      CarteBien(
                         bien: b,
                         pied: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -335,7 +353,7 @@ class _MesAnnoncesEcranState extends State<MesAnnoncesEcran> {
                               children: [
                                 _PastilleStatut(b['statut'] as String),
                                 const Spacer(),
-                                BoutonEcouter(_annonceParlee(context, b), taille: 44),
+                                BoutonEcouter(annonceParlee(context, b), taille: 44),
                               ],
                             ),
                             const SizedBox(height: 8),
