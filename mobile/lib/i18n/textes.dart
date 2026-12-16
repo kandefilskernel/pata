@@ -680,6 +680,7 @@ const Map<String, Map<String, String>> _textes = {
     'objectif_progression': '{k} cotisations sur {n}',
     'objectif_pot': 'Vous recevrez {montant} au tour {tour}',
     'objectif_pot_recu': 'Vous avez déjà reçu {montant}',
+    'objectif_pot_attente': 'Votre pot de {montant} vous sera remis : confirmez-le quand vous l’avez reçu',
     'objectif_parcelle': 'Parcelle',
     'objectif_commerce': 'Commerce',
     'objectif_deuil': 'Deuil',

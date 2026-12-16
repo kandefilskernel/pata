@@ -131,9 +131,12 @@ class BlocObjectif extends StatelessWidget {
     final prochain = o['prochainTour'] as int?;
     final pot = argent(o['pot'] as num, devise);
     final progression = context.t('objectif_progression', {'k': faites, 'n': total});
-    final recevoir = prochain == null
+    final tousRecus = (o['recus'] as int) >= (o['jetons'] as List<dynamic>).where((e) => e == 'pot' || e == 'pot_recu').length;
+    final recevoir = tousRecus
         ? context.t('objectif_pot_recu', {'montant': pot})
-        : context.t('objectif_pot', {'montant': pot, 'tour': prochain});
+        : prochain == null
+            ? context.t('objectif_pot_attente', {'montant': pot})
+            : context.t('objectif_pot', {'montant': pot, 'tour': prochain});
     final mot = context.t('objectif_$cle');
     return Padding(
       padding: const EdgeInsets.only(top: 10),
@@ -176,11 +179,13 @@ class BlocObjectif extends StatelessWidget {
   }
 }
 
-/// Un jeton par tour, comme les cases cochées du carnet : payé (vert, coche), mon pot (doré, étoile),
+/// Un jeton par tour, comme les cases cochées du carnet : payé (vert, coche), mon pot (étoile dorée : pleine
+/// une fois le pot reçu et confirmé, vide avant),
 /// en retard (rouge, point d'exclamation), à venir (cercle vide). Couleur et forme : on lit sans lire.
 class Jetons extends StatelessWidget {
-  const Jetons({super.key, required this.etats});
+  const Jetons({super.key, required this.etats, this.taille = 30});
   final List<String> etats;
+  final double taille;
 
   @override
   Widget build(BuildContext context) {
@@ -190,19 +195,19 @@ class Jetons extends StatelessWidget {
       children: [
         for (final e in etats)
           Container(
-            width: 30,
-            height: 30,
+            width: taille,
+            height: taille,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: switch (e) {
                 'paye' => Couleurs.vert,
-                'pot' => const Color(0xFFD29A00),
+                'pot_recu' => const Color(0xFFD29A00),
                 _ => Colors.white,
               },
               border: Border.all(
                 color: switch (e) {
                   'paye' => Couleurs.vert,
-                  'pot' => const Color(0xFFD29A00),
+                  'pot' || 'pot_recu' => const Color(0xFFD29A00),
                   'retard' => Couleurs.rouge,
                   _ => Couleurs.bordure,
                 },
@@ -211,9 +216,10 @@ class Jetons extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: switch (e) {
-              'paye' => const Icone(Ic.check, size: 18, color: Colors.white),
-              'pot' => const Icone(Ic.starRounded, size: 18, color: Colors.white),
-              'retard' => const Icone(Ic.warningAmberRounded, size: 18, color: Couleurs.rouge),
+              'paye' => Icone(Ic.check, size: taille * 0.6, color: Colors.white),
+              'pot_recu' => Icone(Ic.starRounded, size: taille * 0.6, color: Colors.white),
+              'pot' => Icone(Ic.starRounded, size: taille * 0.6, color: const Color(0xFFD29A00)),
+              'retard' => Icone(Ic.warningAmberRounded, size: taille * 0.6, color: Couleurs.rouge),
               _ => null,
             },
           ),
@@ -243,7 +249,7 @@ class _CarteFelicitationsState extends State<CarteFelicitations> {
     final montant = argentParle(l['tourPartage'] == true ? cagnotte ~/ 2 : cagnotte, l['devise'] as String?);
     final phrases = [t('felicitations_tour', {'nom': widget.nom, 'montant': montant})];
     final cle = (l['monObjectif'] as Map<String, dynamic>?)?['cle'] as String?;
-    if (cle != null) phrases.add(t('felicitations_but', {'but': t('objectif_$cle')}));
+    if (cle != null) phrases.add(t('felicitations_but', {'but': t('objectif_$cle').toLowerCase()}));
     return phrases.join(' ');
   }
 
@@ -277,6 +283,32 @@ class _CarteFelicitationsState extends State<CarteFelicitations> {
             BoutonEcouter(message),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Mon pot de ce tour est déjà remis et confirmé : plus besoin de le fêter ni de le réclamer.
+bool potRecuCeTour(Map<String, dynamic> l, String? moiId) => ((l['remises'] as List<dynamic>?) ?? const [])
+    .cast<Map<String, dynamic>>()
+    .any((r) => r['tour'] == l['tour'] && r['beneficiaireId'] == moiId && r['statut'] == 'recue');
+
+/// Sur la liste des tontines : l'icône de mon but et mes jetons en petit.
+class MiniObjectif extends StatelessWidget {
+  const MiniObjectif({super.key, required this.objectif});
+  final Map<String, dynamic> objectif;
+
+  @override
+  Widget build(BuildContext context) {
+    final cle = objectif['cle'] as String;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Icone(_iconeObjectif(cle), size: 22, color: Couleurs.marque),
+          const SizedBox(width: 8),
+          Expanded(child: Jetons(etats: (objectif['jetons'] as List<dynamic>).cast<String>(), taille: 20)),
+        ],
       ),
     );
   }

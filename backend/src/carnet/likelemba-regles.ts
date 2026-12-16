@@ -100,6 +100,8 @@ export function progressionObjectif(p: {
   nombreTours: number;
   sesTours: readonly number[];
   toursCotises: readonly number[];
+  /** Mes tours dont le pot m'a été remis et que j'ai confirmé reçu. */
+  toursRecus: readonly number[];
   demiParts: number;
   cagnotte: number;
   tourEnCours: number;
@@ -108,7 +110,8 @@ export function progressionObjectif(p: {
   total: number;
   pot: number;
   prochainTour: number | null;
-  jetons: ('pot' | 'paye' | 'retard' | 'avenir')[];
+  recus: number;
+  jetons: ('pot_recu' | 'pot' | 'paye' | 'retard' | 'avenir')[];
 } {
   const total = p.nombreTours - p.sesTours.length;
   const faites = new Set(p.toursCotises.filter((t) => !p.sesTours.includes(t))).size;
@@ -118,9 +121,10 @@ export function progressionObjectif(p: {
     total,
     pot: parTour * p.sesTours.length,
     prochainTour: p.sesTours.find((t) => t >= p.tourEnCours) ?? null,
+    recus: p.sesTours.filter((t) => p.toursRecus.includes(t)).length,
     // Un jeton par tour, comme les cases cochées d'un carnet : le pot à recevoir, payé, en retard, à venir.
     jetons: Array.from({ length: p.nombreTours }, (_, i) => i + 1).map((t) =>
-      p.sesTours.includes(t) ? 'pot' : p.toursCotises.includes(t) ? 'paye' : t < p.tourEnCours ? 'retard' : 'avenir',
+      p.sesTours.includes(t) ? (p.toursRecus.includes(t) ? 'pot_recu' : 'pot') : p.toursCotises.includes(t) ? 'paye' : t < p.tourEnCours ? 'retard' : 'avenir',
     ),
   };
 }

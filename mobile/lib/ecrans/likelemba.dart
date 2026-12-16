@@ -242,6 +242,8 @@ class _CarteLikelemba extends StatelessWidget {
               child: Text(context.t('je_dois_cotiser', {'montant': _aDonner(context, l, moi)}),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Couleurs.orange)),
             ),
+          // Mon but et mes jetons, d'un coup d'œil, sans ouvrir la tontine.
+          if (l['monObjectif'] != null) MiniObjectif(objectif: l['monObjectif'] as Map<String, dynamic>),
           if (aConfirmer > 0)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -575,7 +577,7 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                   ),
               ],
               // C'est mon tour de recevoir : on fête.
-              if (monTour)
+              if (monTour && !potRecuCeTour(l, moiId))
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: CarteFelicitations(

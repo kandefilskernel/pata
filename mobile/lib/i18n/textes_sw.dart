@@ -657,6 +657,7 @@ const Map<String, String> textesSw = {
   'objectif_progression': 'Umechangia mara {k} kati ya {n}',
   'objectif_pot': 'Utapokea {montant} zamu ya {tour}',
   'objectif_pot_recu': 'Umeshapokea {montant}',
+  'objectif_pot_attente': 'Pot yako ya {montant} utakabidhiwa: thibitisha ukiipokea',
   'objectif_parcelle': 'Kiwanja',
   'objectif_commerce': 'Biashara',
   'objectif_deuil': 'Msiba',

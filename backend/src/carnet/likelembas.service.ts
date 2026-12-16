@@ -336,6 +336,9 @@ export class LikelembasService {
                   nombreTours: tours.nombre,
                   sesTours: tours.de(moi.id),
                   toursCotises: sesCotisations.filter((c) => c.vendeurId === moi.id).map((c) => c.tour),
+                  toursRecus: sesRemises
+                    .filter((r) => r.beneficiaireId === moi.id && r.statut === 'recue')
+                    .map((r) => r.tour),
                   demiParts: moiMembre.membre.demiParts,
                   cagnotte: l.montant * tours.nombre,
                   tourEnCours: pos.terminee ? tours.nombre + 1 : tourAffiche,

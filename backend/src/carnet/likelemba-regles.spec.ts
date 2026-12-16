@@ -96,7 +96,7 @@ describe('cotisationDe', () => {
 });
 
 describe('progressionObjectif', () => {
-  const base = { nombreTours: 6, cagnotte: 30_000, tourEnCours: 2 };
+  const base = { nombreTours: 6, cagnotte: 30_000, tourEnCours: 2, toursRecus: [] as number[] };
 
   it('compte les cotisations faites sur celles à faire, sans le tour où l’on reçoit', () => {
     const p = progressionObjectif({ ...base, sesTours: [4], toursCotises: [1, 2, 4], demiParts: 2 });
@@ -105,6 +105,7 @@ describe('progressionObjectif', () => {
       total: 5,
       pot: 30_000,
       prochainTour: 4,
+      recus: 0,
       jetons: ['paye', 'paye', 'avenir', 'pot', 'avenir', 'avenir'],
     });
   });
@@ -121,6 +122,7 @@ describe('progressionObjectif', () => {
       total: 4,
       pot: 60_000,
       prochainTour: 5,
+      recus: 0,
       jetons: ['pot', 'paye', 'avenir', 'avenir', 'pot', 'avenir'],
     });
   });
@@ -133,5 +135,12 @@ describe('progressionObjectif', () => {
   it('un tour passé sans cotisation est en retard', () => {
     const p = progressionObjectif({ ...base, tourEnCours: 4, sesTours: [6], toursCotises: [1, 3], demiParts: 2 });
     expect(p.jetons).toEqual(['paye', 'retard', 'paye', 'avenir', 'avenir', 'pot']);
+  });
+
+  it('un pot remis et confirmé devient un jeton reçu', () => {
+    const p = progressionObjectif({ ...base, tourEnCours: 3, sesTours: [1, 5], toursCotises: [2], toursRecus: [1], demiParts: 4 });
+    expect(p.recus).toBe(1);
+    expect(p.jetons[0]).toBe('pot_recu');
+    expect(p.jetons[4]).toBe('pot');
   });
 });

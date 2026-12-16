@@ -657,6 +657,7 @@ const Map<String, String> textesLn = {
   'objectif_progression': 'Ofutaki mbala {k} na {n}',
   'objectif_pot': 'Okozwa {montant} na tour {tour}',
   'objectif_pot_recu': 'Ozwi yango {montant}',
+  'objectif_pot_attente': 'Likelemba na yo ya {montant} ekopesama: yebisa soki ozwi yango',
   'objectif_parcelle': 'Lopango',
   'objectif_commerce': 'Mombongo',
   'objectif_deuil': 'Maloko',
