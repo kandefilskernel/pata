@@ -148,15 +148,13 @@ class _BiensEcranState extends State<BiensEcran> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
           children: [
-            if (session.metier == 'commissionnaire' || session.metier == 'terrains') ...[
-              GrosBouton(
-                couleur: Couleurs.marque,
-                icone: Ic.add,
-                texte: context.t('mes_annonces'),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MesAnnoncesEcran())),
-              ),
-              const SizedBox(height: 14),
-            ],
+            GrosBouton(
+              couleur: Couleurs.marque,
+              icone: Ic.add,
+              texte: context.t('publier_maison'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MesAnnoncesEcran())),
+            ),
+            const SizedBox(height: 14),
             GrosBouton(
               couleur: Couleurs.orange,
               couleurTexte: Couleurs.texte,
@@ -319,8 +317,6 @@ class _MesAnnoncesEcranState extends State<MesAnnoncesEcran> {
 
   @override
   Widget build(BuildContext context) {
-    final session = context.watch<Session>();
-    final aLouer = session.metier == 'commissionnaire';
     return Scaffold(
       appBar: AppBar(title: Text(context.t('mes_annonces')), actions: const [EcouterEcran('aide_mes_annonces')]),
       body: SafeArea(
@@ -364,10 +360,10 @@ class _MesAnnoncesEcranState extends State<MesAnnoncesEcran> {
                                       ? FilledButton(
                                           onPressed: () => _agir(() async {
                                             await context.read<ApiClient>().patch('/biens/${b['id']}', {
-                                              'statut': aLouer ? 'loue' : 'vendu',
+                                              'statut': b['type'] == 'location' ? 'loue' : 'vendu',
                                             });
                                           }),
-                                          child: Text(context.t(aLouer ? 'marquer_loue' : 'marquer_vendu')),
+                                          child: Text(context.t(b['type'] == 'location' ? 'marquer_loue' : 'marquer_vendu')),
                                         )
                                       : OutlinedButton(
                                           onPressed: () => _agir(() async {
@@ -438,7 +434,7 @@ class PublierBienEcran extends StatefulWidget {
 
 class _PublierBienEcranState extends State<PublierBienEcran> {
   final _formulaire = GlobalKey<FormState>();
-  late String _type = context.read<Session>().metier == 'commissionnaire' ? 'location' : 'vente_maison';
+  String _type = 'location';
   String _devise = 'USD';
   final _quartier = TextEditingController();
   final _prix = TextEditingController();
@@ -469,7 +465,14 @@ class _PublierBienEcranState extends State<PublierBienEcran> {
   Future<void> _publier() async {
     if (!_formulaire.currentState!.validate()) return;
     final api = context.read<ApiClient>();
-    final langue = context.read<Session>().langue;
+    final session = context.read<Session>();
+    final langue = session.langue;
+    // Sans ville (ni marché), le serveur refuse : on le dit tout de suite, dans la langue de la personne.
+    final sansVille = (session.profil?['ville'] as String?)?.trim().isEmpty ?? true;
+    if (sansVille && session.profil?['marcheId'] == null) {
+      annoncer(context, texte(langue, 'ville_manquante'));
+      return;
+    }
     setState(() => _occupe = true);
     try {
       final bien =
@@ -504,8 +507,7 @@ class _PublierBienEcranState extends State<PublierBienEcran> {
 
   @override
   Widget build(BuildContext context) {
-    final metier = context.watch<Session>().metier;
-    final types = metier == 'commissionnaire' ? ['location'] : ['vente_maison', 'vente_terrain'];
+    const types = ['location', 'vente_maison', 'vente_terrain'];
     String? requis(String? v) => (v == null || v.trim().isEmpty) ? context.tHorsBuild('champ_requis') : null;
     String? nombreRequis(String? v) => (int.tryParse((v ?? '').trim()) ?? 0) <= 0 ? context.tHorsBuild('champ_requis') : null;
 

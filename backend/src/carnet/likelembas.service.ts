@@ -26,7 +26,7 @@ import { collegueDto } from '../vendeurs/vendeurs.dto.js';
 import { position } from './calendrier-likelemba.js';
 import { jourLocal } from './etat-credit.js';
 import { fiabilite } from './fiabilite.js';
-import { amendeDeRetard, cotisationDe, Tours } from './likelemba-regles.js';
+import { amendeDeRetard, cotisationDe, progressionObjectif, Tours } from './likelemba-regles.js';
 import { potARemettre } from './remise-pot.js';
 
 /** Lecture des likelembas, partagée par le suivi des cotisations et les paiements. */
@@ -328,6 +328,20 @@ export class LikelembasService {
           tourPartage: beneficiaires.length > 1,
           cotisesCeTour: siens.filter((m) => aCotise(m.vendeur.id, tourAffiche))
             .length,
+          // Mon objectif et où j'en suis : privé, jamais montré aux autres membres.
+          monObjectif: moiMembre?.membre.objectif
+            ? {
+                cle: moiMembre.membre.objectif,
+                ...progressionObjectif({
+                  nombreTours: tours.nombre,
+                  sesTours: tours.de(moi.id),
+                  toursCotises: sesCotisations.filter((c) => c.vendeurId === moi.id).map((c) => c.tour),
+                  demiParts: moiMembre.membre.demiParts,
+                  cagnotte: l.montant * tours.nombre,
+                  tourEnCours: pos.terminee ? tours.nombre + 1 : tourAffiche,
+                }),
+              }
+            : null,
           // Ma clé, pour afficher le code des remises en espèces même sans réseau. Jamais celle des autres.
           maCle: moiMembre?.membre.cleConfirmation ?? null,
           membres: siens.map((m) => {

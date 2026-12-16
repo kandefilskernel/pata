@@ -208,15 +208,14 @@ class _AccueilEcranState extends State<AccueilEcran> {
                     ),
                     const SizedBox(height: 16),
                   ],
-                  if (session.metier == 'commissionnaire' || session.metier == 'terrains') ...[
-                    GrosBouton(
-                      couleur: Couleurs.vertFonce,
-                      icone: Ic.maison,
-                      texte: context.t('mes_annonces'),
-                      onTap: () => _ouvrir(const MesAnnoncesEcran()),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
+                  // Tout le monde peut enregistrer une maison ou un terrain, quel que soit son métier.
+                  GrosBouton(
+                    couleur: Couleurs.vertFonce,
+                    icone: Ic.maison,
+                    texte: context.t('publier_maison'),
+                    onTap: () => _ouvrir(const MesAnnoncesEcran()),
+                  ),
+                  const SizedBox(height: 16),
                   // La tontine fait partie du cœur de l'app : un grand bouton pour tous les métiers.
                   GrosBouton(
                     couleur: Couleurs.vertFonce,

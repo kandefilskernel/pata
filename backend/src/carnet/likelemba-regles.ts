@@ -90,6 +90,41 @@ export function cotisationDe(montant: number, demiParts: number): number {
   return (montant * demiParts) / 2;
 }
 
+/**
+ * Où en est un membre vers son pot : cotisations faites sur celles à faire (on ne cotise pas
+ * aux tours où l'on reçoit), le pot qu'il touchera en tout et son prochain tour à recevoir.
+ * `jetons` : l'état de chaque tour, pour le carnet à cases. `tourEnCours` dépasse le nombre de tours quand c'est fini.
+ * `cagnotte` est ce que touche un tour entier ; une demi-part en reçoit la moitié.
+ */
+export function progressionObjectif(p: {
+  nombreTours: number;
+  sesTours: readonly number[];
+  toursCotises: readonly number[];
+  demiParts: number;
+  cagnotte: number;
+  tourEnCours: number;
+}): {
+  faites: number;
+  total: number;
+  pot: number;
+  prochainTour: number | null;
+  jetons: ('pot' | 'paye' | 'retard' | 'avenir')[];
+} {
+  const total = p.nombreTours - p.sesTours.length;
+  const faites = new Set(p.toursCotises.filter((t) => !p.sesTours.includes(t))).size;
+  const parTour = p.demiParts === 1 ? p.cagnotte / 2 : p.cagnotte;
+  return {
+    faites,
+    total,
+    pot: parTour * p.sesTours.length,
+    prochainTour: p.sesTours.find((t) => t >= p.tourEnCours) ?? null,
+    // Un jeton par tour, comme les cases cochées d'un carnet : le pot à recevoir, payé, en retard, à venir.
+    jetons: Array.from({ length: p.nombreTours }, (_, i) => i + 1).map((t) =>
+      p.sesTours.includes(t) ? 'pot' : p.toursCotises.includes(t) ? 'paye' : t < p.tourEnCours ? 'retard' : 'avenir',
+    ),
+  };
+}
+
 /** Qui reçoit à chaque tour, lu dans tours_likelemba. */
 export class Tours {
   private readonly parTour = new Map<number, string[]>();

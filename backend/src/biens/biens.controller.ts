@@ -26,7 +26,7 @@ import { motifRecherche } from '../recherche/motif.js';
 import { ReputationService } from '../reputation/reputation.service.js';
 import { collegueDto } from '../vendeurs/vendeurs.dto.js';
 import { VendeursRepository } from '../vendeurs/vendeurs.repository.js';
-import { normaliser, verifierPeutPublier } from './biens.regles.js';
+import { normaliser } from './biens.regles.js';
 
 const texteCourt = (max: number) => z.string().trim().min(1).max(max);
 const facultatif = (max: number) =>
@@ -105,7 +105,6 @@ export class BiensController {
 
   @Post()
   async publier(@CurrentUser() moi: Vendeur, @Body({ schema: publierSchema }) body: z.infer<typeof publierSchema>) {
-    verifierPeutPublier(moi.metier, body.type);
     const ville = await this.vendeurs.villeDe(moi);
     if (!ville) throw new BadRequestException('Choisissez d’abord votre ville dans votre profil');
     const champs = normaliser(body.type, body);

@@ -480,6 +480,8 @@ export const membresLikelemba = pgTable(
     // Où ce membre reçoit l'argent quand c'est son tour (par défaut : son téléphone).
     operateur: operateurMobile(),
     numeroMobile: text('numero_mobile'),
+    // Son but personnel dans cette tontine (loyer, rentrée, deuil, dot…) : il n'est visible que de lui.
+    objectif: text(),
     reglesAccepteesLe: timestamp('regles_acceptees_le', { withTimezone: true }),
     // Secret de ce membre pour calculer, même sans réseau, le code des remises en espèces.
     cleConfirmation: text('cle_confirmation')
@@ -490,8 +492,15 @@ export const membresLikelemba = pgTable(
     uniqueIndex('membres_likelemba_unique').on(t.likelembaId, t.vendeurId),
     index('membres_likelemba_vendeur_idx').on(t.vendeurId),
     check('membres_likelemba_parts', sql`${t.demiParts} in (1, 2, 4)`),
+    check(
+      'membres_likelemba_objectif',
+      sql`${t.objectif} is null or ${t.objectif} in ('loyer', 'ecole', 'parcelle', 'commerce', 'moto', 'deuil', 'dot', 'soins', 'autre')`,
+    ),
   ],
 );
+
+/** Les buts qu'un membre peut se fixer (une icône chacun dans l'app). */
+export const OBJECTIFS_LIKELEMBA = ['loyer', 'ecole', 'parcelle', 'commerce', 'moto', 'deuil', 'dot', 'soins', 'autre'] as const;
 
 /** Qui reçoit à chaque tour : un membre, ou deux membres à demi-part qui partagent la cagnotte. */
 export const toursLikelemba = pgTable(

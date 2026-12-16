@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "73ae9841-0687-4454-830e-94c109228613",
+  "prevIds": [
+    "0f554b4c-6c45-4471-a6bd-2abf2912bd88"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "membres_likelemba",
+        "objectif"
+      ],
+      "writes": [
+        "s|col|public.membres_likelemba.objectif",
+        "n|col|public.membres_likelemba.objectif",
+        "e|col|public.membres_likelemba.objectif"
+      ],
+      "reads": [
+        "n|tbl|public.membres_likelemba",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "membres_likelemba"
+      ],
+      "writes": [
+        "s|ck|public.membres_likelemba.membres_likelemba_objectif",
+        "n|ck|public.membres_likelemba.membres_likelemba_objectif",
+        "e|ck|public.membres_likelemba.membres_likelemba_objectif",
+        "n|con|public.membres_likelemba.membres_likelemba_objectif"
+      ],
+      "reads": [
+        "n|tbl|public.membres_likelemba",
+        "n|sch|public",
+        "n|col|public.membres_likelemba.objectif"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "objectif",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "membres_likelemba",
+        "name": "membres_likelemba_objectif",
+        "value": "\"objectif\" is null or \"objectif\" in ('loyer', 'ecole', 'parcelle', 'commerce', 'moto', 'deuil', 'dot', 'soins', 'autre')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

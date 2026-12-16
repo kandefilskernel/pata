@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 // material_ui exporte déjà sa propre GlobalMaterialLocalizations (reprise de Flutter) : on ne
 // garde de flutter_localizations que GlobalWidgetsLocalizations, pour éviter le conflit de noms.
@@ -23,6 +25,8 @@ Future<void> main() async {
   final session = Session(api, db, synchro);
   final stock = StockEtat(db, api, synchro);
   await session.charger(); // depuis le téléphone : l'app s'ouvre même sans réseau
+  // Profil gardé incomplet : il a peut-être été fini ailleurs, on demande au serveur sans bloquer l'ouverture.
+  if (session.connecte && !session.profilComplet) unawaited(session.rafraichir());
 
   runApp(
     MultiProvider(

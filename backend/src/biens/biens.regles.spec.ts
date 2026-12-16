@@ -1,24 +1,6 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { normaliser, verifierPeutPublier } from './biens.regles.js';
-
-describe('verifierPeutPublier', () => {
-  it('le commissionnaire publie des locations, pas des ventes', () => {
-    expect(() => verifierPeutPublier('commissionnaire', 'location')).not.toThrow();
-    expect(() => verifierPeutPublier('commissionnaire', 'vente_terrain')).toThrow(ForbiddenException);
-  });
-
-  it('le vendeur de terrains publie des maisons et des terrains à vendre', () => {
-    expect(() => verifierPeutPublier('terrains', 'vente_maison')).not.toThrow();
-    expect(() => verifierPeutPublier('terrains', 'vente_terrain')).not.toThrow();
-    expect(() => verifierPeutPublier('terrains', 'location')).toThrow(ForbiddenException);
-  });
-
-  it('les autres métiers ne publient pas', () => {
-    expect(() => verifierPeutPublier('vendeur', 'location')).toThrow(ForbiddenException);
-    expect(() => verifierPeutPublier('transporteur', 'vente_maison')).toThrow(ForbiddenException);
-  });
-});
+import { normaliser } from './biens.regles.js';
 
 describe('normaliser', () => {
   it('pas de chambres pour un terrain, pas de garantie pour une vente', () => {

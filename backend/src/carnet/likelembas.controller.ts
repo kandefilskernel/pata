@@ -24,6 +24,7 @@ import {
   echangesTour,
   likelembas,
   membresLikelemba,
+  OBJECTIFS_LIKELEMBA,
   remplacementsLikelemba,
   sortiesCaisseSociale,
   toursLikelemba,
@@ -84,6 +85,8 @@ const moiSchema = z.object({
     .nullable()
     .optional(),
   accepteRegles: z.literal(true).optional(),
+  // Mon but dans cette tontine (null : l'effacer).
+  objectif: z.enum(OBJECTIFS_LIKELEMBA).nullable().optional(),
 });
 const cotisationSchema = z.object({
   vendeurId: z.uuid(),
@@ -222,6 +225,7 @@ export class LikelembasController {
     const changements: Partial<typeof membresLikelemba.$inferInsert> = {};
     if (body.operateur !== undefined) changements.operateur = body.operateur;
     if (body.numeroMobile !== undefined) changements.numeroMobile = body.numeroMobile;
+    if (body.objectif !== undefined) changements.objectif = body.objectif;
     if (Object.keys(changements).length > 0) {
       await this.db
         .update(membresLikelemba)
@@ -455,6 +459,7 @@ export class LikelembasController {
           reglesAccepteesLe: null,
           operateur: null,
           numeroMobile: null,
+          objectif: null,
           cleConfirmation: sql`replace(gen_random_uuid()::text, '-', '')`,
         })
         .where(and(eq(membresLikelemba.likelembaId, id), eq(membresLikelemba.vendeurId, body.sortantId)));

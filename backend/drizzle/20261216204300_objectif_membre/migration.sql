@@ -1,0 +1,2 @@
+ALTER TABLE "membres_likelemba" ADD COLUMN "objectif" text;--> statement-breakpoint
+ALTER TABLE "membres_likelemba" ADD CONSTRAINT "membres_likelemba_objectif" CHECK ("objectif" is null or "objectif" in ('loyer', 'ecole', 'parcelle', 'commerce', 'moto', 'deuil', 'dot', 'soins', 'autre'));

@@ -13,6 +13,7 @@ import '../widgets/elements.dart';
 import '../widgets/voix.dart';
 import 'carnet.dart';
 import 'likelemba_plus.dart';
+import 'objectif_tontine.dart';
 import 'paiement_likelemba.dart';
 import 'remise_pot.dart';
 import '../widgets/icones.dart';
@@ -573,6 +574,16 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                     ),
                   ),
               ],
+              // C'est mon tour de recevoir : on fête.
+              if (monTour)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: CarteFelicitations(
+                    key: ValueKey('fel-${l['id']}-${l['tour']}'),
+                    likelemba: l,
+                    nom: '${moi?['nom'] ?? ''}',
+                  ),
+                ),
               // Règles du groupe : acceptées par chacun avant de payer.
               if (l['regles'] != null) ...[
                 const SizedBox(height: 12),
@@ -641,6 +652,8 @@ class _LikelembaEcranState extends State<LikelembaEcran> {
                   },
                 ),
               ],
+              // Mon but dans cette tontine (loyer, école…) : privé.
+              BlocObjectif(likelemba: l, occupe: _occupe, appeler: _appeler),
               if (l['caisseSociale'] != null) ...[
                 const SizedBox(height: 10),
                 CarteCaisseSociale(likelemba: l, occupe: _occupe, appeler: _appeler),
